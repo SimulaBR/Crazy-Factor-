@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226141132';
-import { trocarCor, CORES } from './trocaCor.js?v=261226141132';
-import { montarNave } from './nave.js?v=261226141132';
-import * as N from './mapa.js?v=261226141132';
-import { clone } from './lib/SkeletonUtils.js?v=261226141132';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226141132';
-import { Rede, LIMITE } from './rede.js?v=261226141132';
-import * as R from './partida.js?v=261226141132';
-import { MUSICAS } from './radio.js?v=261226141132';
-import * as Som from './audio.js?v=261226141132';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226141132';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226145333';
+import { trocarCor, CORES } from './trocaCor.js?v=261226145333';
+import { montarNave } from './nave.js?v=261226145333';
+import * as N from './mapa.js?v=261226145333';
+import { clone } from './lib/SkeletonUtils.js?v=261226145333';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226145333';
+import { Rede, LIMITE } from './rede.js?v=261226145333';
+import * as R from './partida.js?v=261226145333';
+import { MUSICAS } from './radio.js?v=261226145333';
+import * as Som from './audio.js?v=261226145333';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226145333';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão']];
@@ -527,9 +527,10 @@ function moverCarro(dt) {
     if (meu) { // parede no caminho do carrinho empurra o jogador de volta
       const c = { x, z }; N.colidir(c, .62, jogador.andar, N.carro); jogador.pos.x += c.x - x; jogador.pos.z += c.z - z; N.colidir(jogador.pos, RAIO, jogador.andar, N.carro);
       carro.x = jogador.pos.x + Math.sin(jogador.rumo) * CABO; carro.z = jogador.pos.z + Math.cos(jogador.rumo) * CABO;
-    } else { carro.x = x; carro.z = z; }
-    carro.rumo = o.rumo; carro.y = o.pos.y;
+    } else if (!online) { carro.x = x; carro.z = z; }
+    if (meu || !online) { carro.rumo = o.rumo; carro.y = o.pos.y; }
   }
+  if (online && !meu && carro.vai) { const v = carro.vai, k = Math.hypot(v[0] - carro.x, v[1] - carro.z) > 3 ? 1 : 1 - Math.exp(-dt * 10); anda = !!carro.q && Math.hypot(v[0] - carro.x, v[1] - carro.z) > .04; carro.x += (v[0] - carro.x) * k; carro.z += (v[1] - carro.z) * k; carro.rumo += difAng(carro.rumo, v[2]) * k; carro.y += (v[3] - carro.y) * k; }
   carro.rola = carro.q && anda ? 1 : Math.max(0, (carro.rola || 0) - dt * 5); // segura um instante, para não picotar
   { const [v, l] = meu ? [.8, 0] : chegada_(carro, 13); Som.carrinho(carro.rola > .3 && !menu ? v * .75 : 0, l); }
   N.carro.x = carro.x; N.carro.z = carro.z; N.carroNoAndar(Math.min(3, N.andarDe(carro.y)));
@@ -1083,10 +1084,10 @@ export function girarVitrine(dx, puxa) { if (vitrine) { vitrine.giro += dx; vitr
 export const somLigado = () => comSom;
 export const trocarSom = () => $('btSom').click();
 export const traje = () => ({ animal: escolhido, cor });
-$('btMenu').addEventListener('click', () => { if (!jogador.ocupado && !R.emPartida(J)) { tocar('Parado'); jogador.gesto = ''; abrirMenu(true); } });
+$('btMenu').addEventListener('click', () => { if (!online && !jogador.ocupado && !R.emPartida(J)) { tocar('Parado'); jogador.gesto = ''; abrirMenu(true); } });
 
 // ---------- jogar junto
-let meuNome = '', salaAtual = '', chegada = Date.now(), jaEntrou = false, enviado = '', relogio = 0, falando = false, recado = { i: 0, x: '' };
+let meuNome = '', salaAtual = '', chegada = Date.now(), jaEntrou = false, enviado = '', relogio = 0, falando = false, recado = { i: Math.floor(Date.now() / 100) % 1e9, x: '' };
 const outros = new Map();
 const num = (v, min, max, p = 0) => (Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : p);
 const arred = (v) => Math.round(v * 100) / 100;
@@ -1096,6 +1097,7 @@ function sentar() {
   const a = Math.floor(Math.random() * LIMITE) / LIMITE * Math.PI * 2;
   jogador.pos.set(Math.sin(a) * 3.6, 0, Math.cos(a) * 3.6); jogador.andar = 0; jogador.sobe = jogador.duto = null; jogador.rumo = a + Math.PI;
 }
+let online = null; // partida no servidor: { nome, proxima(), sair() }
 const meuEstado = () => ({
   an: escolhido, c: cor, n: meuNome, t: chegada, w: jogador.armario ? (jogador.armario.fase === 'dentro' ? 1 : -1) * (jogador.armario.i + 1) : 0,
   p: [arred(jogador.pos.x), arred(jogador.pos.z), arred(Math.atan2(Math.sin(jogador.rumo), Math.cos(jogador.rumo))), arred(jogador.pos.y)],
@@ -1103,7 +1105,7 @@ const meuEstado = () => ({
   d: digitandoAgora() ? 1 : 0, f: lanternaVale() ? 1 : 0, m: recado, o: N.PORTAS.map((p) => p.n), q: pedidos, h: batida, z: pisca, k: [carro.v, arred(carro.x), arred(carro.z), arred(carro.rumo), carro.q, arred(carro.y)], e: [N.elevador.n, N.elevador.de, N.elevador.para],
   j: souDono ? J : null, b: souDono && bonecos.length ? bonecos.map(resumoBoneco) : null, r: souDono ? robos.map((r) => [arred(r.pos.x), arred(r.pos.z), arred(Math.atan2(Math.sin(r.rumo), Math.cos(r.rumo))), arred(r.pos.y), r.anim, r.vezes, r.ritmo, r.tipo, r.alvo, r.etapa]) : null,
 });
-const rede = new Rede({
+const redeLocal = new Rede({
   aoEstado: mostrarSala,
   aoMudar(lista) {
     const vistos = new Set();
@@ -1113,6 +1115,7 @@ const rede = new Rede({
     combinar(); mostrarSala(); atualizarQuadro();
   },
 });
+let rede = redeLocal;
 function tirarOutro(o) { cena.remove(o.grupo); largar(o.corpo); o.rotulo.remove(); outros.delete(o.id); }
 function atualizarOutro(id, d) {
   let o = outros.get(id);
@@ -1121,7 +1124,7 @@ function atualizarOutro(id, d) {
     o = { id, grupo: new THREE.Group(), fila: [], pos: new THREE.Vector3(), rumo: 0, animal: '', cor: '', vezes: -1, recado: 0, acoes: {}, atual: '', rotulo: criarRotulo() };
     cena.add(o.grupo); outros.set(id, o);
   }
-  o.armario = num(d.w, -40, 40) | 0; o.lanterna = d.f === 1; o.nome = limpo(d.n, 12) || 'Tripulante'; o.t = num(d.t, 0, 1e14); o.digitando = d.d === 1;
+  o.armario = num(d.w, -40, 40) | 0; o.lanterna = d.f === 1; o.nome = limpo(d.n, 12) || 'Tripulante'; o.t = num(d.t, 0, 1e14); o.digitando = d.d === 1; o.oculto = d.oc === 1; if (d.off !== undefined) o.fora = d.off === 1;
   o.rotulo.nome.textContent = o.nome; o.bot = !!d.bot; o.cru = d;
   if (o.batida !== d.h) { o.batida = d.h; o.visto = performance.now(); }
   if (Object.hasOwn(CORES, d.c) && d.c !== o.cor) { o.cor = d.c; if (o.corpo) trocarCor(o.corpo, CORES[o.cor]); }
@@ -1162,6 +1165,7 @@ function animarOutro(o) {
 const pessoas = () => [...outros.values()].filter((o) => !o.bot);
 const antesDeMim = (o) => o.t < chegada || (o.t === chegada && o.id < rede.eu);
 function combinar() {
+  if (online) return;
   if (pessoas().filter(antesDeMim).length >= LIMITE) {
     rede.sair(); salaAtual = ''; J = R.novo(); aoMudarFase(); abrirMenu(true); avisoMenu(`A sala já tem ${LIMITE} jogadores. Tente outro nome de sala.`); return;
   }
@@ -1175,6 +1179,7 @@ function combinar() {
 function avisoMenu(t) { $('recadoMenu').textContent = t; $('recadoMenu').hidden = !t; }
 let mostrado = null;
 function mostrarSala() {
+  if (online) { mostrado = local; $('estado').textContent = (rede.estado === 'junto' ? online.nome : 'Voltando à partida…') + (!menu && local.sala ? `\n${local.nome}` : ''); return; }
   const e = rede.estado, n = pessoas().length + 1;
   const onde = !menu && local.sala ? `\n${local.nome}` : ''; mostrado = local;
   $('estado').textContent = (e === 'junto' ? `${salaAtual} (${n})` : e === 'ligando' ? 'Conectando…' : 'Jogando sozinho') + onde;
@@ -1234,7 +1239,7 @@ function arrumarRotulos() {
 function desenharRotulos() {
   porRotulo(meuRotulo, jogador.grupo.position, !menu && (meuRotulo.baloes.childElementCount > 0));
   for (const o of outros.values()) {
-    const oculto = (ehAlma(o.id) && !fantasma()) || o.armario > 0, ve = !oculto && (fantasma() || enxerga(o.pos));
+    const oculto = o.oculto || (ehAlma(o.id) && !fantasma()) || o.armario > 0, ve = !oculto && (fantasma() || enxerga(o.pos));
     if (o.alma !== ehAlma(o.id)) { o.alma = ehAlma(o.id); if (o.corpo) assombrar(o.corpo, o.alma); }
     o.rotulo.classList.toggle('parceiro', J.i.includes(o.id) && J.i.includes(eu()));
     o.rotulo.classList.toggle('digitando', !!o.digitando && ouve(o));
@@ -1261,7 +1266,7 @@ function moverOutros(dt) {
 }
 function transmitir(dt) {
   relogio += dt;
-  if (relogio < .08 || !rede.sala || menu && !jaEntrou) return;
+  if (relogio < (online ? .125 : .08) || !rede.sala || menu && !jaEntrou) return;
   relogio = 0;
   const r = meuEstado(), j = JSON.stringify(r);
   if (j !== enviado) { enviado = j; rede.publicar(r); }
@@ -1481,7 +1486,7 @@ function atualizarQuadro() {
 const verFoto = (id, x) => { const q = quem(id), f = foto(q.animal || 'Guaxinim', q.cor || 'branco'), s = el('span', `retrato${x ? (x === 2 ? ' preso' : ' morto') : ''}`); s.style.setProperty('--c', hexCor(q.cor)); if (f.url) s.style.backgroundImage = `url(${f.url})`; return s; };
 
 // ---------- partida
-let J = R.novo(), souDono = false, pedidos = [], pedidoN = 0, batida = 0, bonecos = [];
+let J = R.novo(), souDono = false, pedidos = [], pedidoN = Math.floor(Date.now() / 100) % 1e9, batida = 0, bonecos = [];
 let faseFim = 0, facaEm = 0, botaoEm = 0, votos = new Map(), meuVoto = null, escolha = null, desde = performance.now(), ultimoPasso = performance.now();
 let esperasFaca = new Map(), testemunhas = new Map(), ausentes = new Map(), nomes = new Map();
 const corpos = new Map();
@@ -1598,8 +1603,8 @@ function decidir(id, t, a) {
     esperasFaca.set(id, h + J.o.faca);
     for (const b of bonecos) if (b.id !== a && b.id !== id && !J.d.includes(b.id) && !J.i.includes(b.id) && Math.hypot(b.x - q.x, b.z - q.z) < 6 && linha(b, q)) testemunhas.set(b.id, id);
   } else if (t === 'reunir') {
-    if (!a && agoraS() < botaoEm - 1.5) return;
-    const p = posDe(id), c = a ? J.c.find((x) => x[0] === a) : null, o_ = c && pontoCorpo(c);
+    const p = posDe(id); if (!a && (agoraS() < botaoEm - 1.5 || !p || N.andarDe(p.y) || Math.hypot(p.x, p.z) > 5)) return; // o botão fica na mesa
+    const c = a ? J.c.find((x) => x[0] === a) : null, o_ = c && pontoCorpo(c);
     if (a && (!c || !p || N.andarDe(p.y) !== N.andarDe(o_.y) || Math.hypot(p.x - o_.x, p.z - o_.z) > R.VER_CORPO + 1.6)) return;
     let base = J; for (const g of J.g) if (g[5] && g[5] !== 'carro') { const o = posDe(g[5]); if (o) base = R.soltar(base, g[5], ...chaoDe(o)); }
     for (const r of J.rs) if (r[3] && r[3] !== 'carro') { const o = posDe(r[3]); if (o) base = R.largarRadio(base, r[3], ...chaoDe(o)); }
@@ -1681,7 +1686,7 @@ function rodarPartida(dt) {
     o.pedidoN = Math.max(o.pedidoN, ...l.map((r) => num(r?.n, 0, 1e9)));
     if (souDono) for (const r of novos) decidir(o.id, String(r.t), String(r.a ?? ''));
   }
-  const sou = !menu && rede.estado !== 'ligando' && rede.estado !== 'fora' && dono() === eu() && h - desde > (outros.size || rede.estado === 'junto' ? 2500 : 0);
+  const sou = !online && !menu && rede.estado !== 'ligando' && rede.estado !== 'fora' && dono() === eu() && h - desde > (outros.size || rede.estado === 'junto' ? 2500 : 0);
   if (sou !== souDono) {
     souDono = sou; enviado = ''; for (const r of robos) { r.rota = null; r.t = 0; delete r.quer; }
     if (sou) {
@@ -1710,14 +1715,14 @@ function comandar(dt) {
   // quem saiu da sala conta como fora da partida depois de um tempo
   if (R.emPartida(J)) for (const id of R.vivos(J)) {
     const o = outros.get(id);
-    if (id === eu() || (o && (o.bot || performance.now() - o.visto < 45000))) { ausentes.delete(id); continue; }
+    if (id === eu() || (o && (o.bot || performance.now() - o.visto < AUSENTE))) { ausentes.delete(id); continue; }
     if (!ausentes.has(id)) ausentes.set(id, h); else if (h - ausentes.get(id) > 8) { ausentes.delete(id); mudarPartida(R.sair(J, id)); }
   }
   // boneco morto termina as tarefas aos poucos, para não travar a tripulação
   if (J.f === 'jogo' && h > proximoMorto) { proximoMorto = h + 12; const b = bonecos.find((q) => J.d.includes(q.id) && !J.i.includes(q.id) && R.deles(J, q.id).some((k) => !((J.t[q.id] >> k) & 1))); if (b) { const n = R.deles(J, b.id).find((k) => !((J.t[b.id] >> k) & 1)); mudarPartida(R.tarefa(J, b.id, n)); } }
   moverBonecos(dt); for (const r of robos) mandarRobo(r, dt);
 }
-let proximoMorto = 0;
+let proximoMorto = 0; const AUSENTE = 45000;
 
 // bonecos de treino: andam, denunciam, votam e podem ser impostores
 const NOMES_BOT = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete', 'Bigode', 'Pudim', 'Turbina', 'Mochi', 'Pitanga'];
@@ -2035,7 +2040,7 @@ function desenharRelogio() {
   if (b.hidden === v) b.hidden = !v;
   if (v) { const f = Math.ceil(facaEm - agoraS()), t = f > 0 ? String(f) : 'Matar'; if (b.textContent !== t) b.textContent = t; b.disabled = f > 0 || !alvoFaca(); }
   if (J.f !== 'espera' && !$('opcoes').hidden) $('opcoes').hidden = true;
-  const l = !menu && J.f === 'espera'; if ($('btAdmin').hidden === souDono) $('btAdmin').hidden = !souDono; if ((!l || !souDono) && !$('admin').hidden) $('admin').hidden = true;
+  const l = !menu && !online && J.f === 'espera'; if ($('btAdmin').hidden === souDono) $('btAdmin').hidden = !souDono; if ((!l || !souDono) && !$('admin').hidden) $('admin').hidden = true;
   if ($('comando').hidden === l) $('comando').hidden = !l;
   if (l) {
     const n = pessoas().length + 1 + (souDono ? bonecos.length : [...outros.values()].filter((o) => o.bot).length), falta = R.MINIMO - n;
@@ -2089,7 +2094,7 @@ function desenharPapel() {
   $('papel').classList.toggle('imp', imp);
   $('papelNome').textContent = imp ? 'Impostor' : 'Tripulante';
   $('papelTexto').textContent = imp ? (par.length ? `Seu parceiro é ${lista(par)}. Elimine a tripulação sem ser visto.` : 'Elimine a tripulação sem ser visto.')
-    : J.i.length > 1 ? `Há ${J.i.length} impostores entre nós. Descubra quem são.` : 'Há 1 impostor entre nós. Descubra quem é.';
+    : (J.ni ?? J.i.length) > 1 ? `Há ${J.ni ?? J.i.length} impostores entre nós. Descubra quem são.` : 'Há 1 impostor entre nós. Descubra quem é.';
 }
 function desenharMesa() {
   const v = R.naMesa(J) && !preso(); $('mesa').hidden = !v;
@@ -2184,7 +2189,7 @@ function desenharFim() {
   const imp = J.i.includes(eu()), jogou = J.j.includes(eu()), ganhei = jogou && (J.w === 'impostor') === imp;
   $('fim').classList.toggle('imp', J.w === 'impostor');
   $('fimTitulo').textContent = !jogou ? 'Fim da partida' : ganhei ? 'Vitória!' : 'Derrota';
-  desenharResumo(); $('btProxima').disabled = !souDono; $('btProxima').textContent = souDono ? 'Próxima partida' : 'Esperando o dono da sala';
+  desenharResumo(); $('btProxima').disabled = !souDono && !online; $('btProxima').textContent = souDono || online ? 'Próxima partida' : 'Esperando o dono da sala';
   $('fimTexto').textContent = `${J.q === 'oxigenio' ? 'O oxigênio acabou e o impostor venceu.' : J.w === 'impostor' ? (J.i.length > 1 ? 'Os impostores tomaram a nave.' : 'O impostor tomou a nave.') : J.q === 'tarefas' ? 'A tripulação completou as tarefas.' : 'A tripulação salvou a nave.'}`;
 }
 
@@ -2199,15 +2204,37 @@ function desenharResumo() {
   }
   t.append(cab, corpo); $('resumo').replaceChildren(t); $('resumo').scrollTop = 0;
 }
-$('btProxima').addEventListener('click', () => { if (!souDono || J.f !== 'fim') return; mudarPartida(R.avancar(J, votos)); comecarPartida(); });
-function sairDaPartida() { // volta para a tela inicial; os outros seguem jogando
+$('btProxima').addEventListener('click', () => { if (online) return sairDaPartida(true); if (!souDono || J.f !== 'fim') return; mudarPartida(R.avancar(J, votos)); comecarPartida(); });
+function sairDaPartida(outra = false) { // volta para a tela inicial; os outros seguem jogando
   $('confirmaSair').hidden = true; fecharTarefa(); if (carro.q === eu()) soltarCarro();
-  rede.sair(); salaAtual = ''; esquecerPartida(); sentar(); abrirMenu(true);
+  const o = online; if (o) { if (outra !== true) o.sair(); rede.sair(); online = null; rede = redeLocal; for (const q of [...outros.values()]) tirarOutro(q); N.PORTAS.forEach((p) => { p.n = 0; delete p.dif; }); }
+  salaAtual = ''; if (!o) rede.sair(); esquecerPartida(); sentar(); abrirMenu(true); if (o && outra === true) o.proxima(); else if (o) o.voltou?.();
 }
-$('btSairFim').addEventListener('click', sairDaPartida);
-$('btSair').addEventListener('click', () => { $('confirmaSair').hidden = false; });
+$('btSairFim').addEventListener('click', () => sairDaPartida());
+$('btSair').addEventListener('click', () => { $('confirmaSair').querySelector('p').textContent = online && J.j.includes(eu()) && !J.d.includes(eu()) ? 'Sair agora conta como abandono.' : 'Ela continua sem você.'; $('confirmaSair').hidden = false; });
 $('btFicar').addEventListener('click', () => { $('confirmaSair').hidden = true; });
-$('btSairMesmo').addEventListener('click', sairDaPartida);
+$('btSairMesmo').addEventListener('click', () => sairDaPartida());
+// ---------- partida no servidor: ele manda o que este jogador pode ver, e o celular só desenha e pede
+export function entrarOnline(ligacao) {
+  Som.iniciar(); redeLocal.sair(); for (const o of [...outros.values()]) tirarOutro(o);
+  online = ligacao; rede = ligacao.rede; rede.aoEstado = mostrarSala; rede.aoPacote = receberPacote; rede.aoFim = (motivo) => { if (online === ligacao) { const f = J.f === 'fim'; if (f && motivo === 'acabou') return; sairDaPartida(); if (!f) ligacao.caiu?.(motivo); } };
+  meuNome = ligacao.eu.nome; escolhido = ligacao.eu.animal; pintar(ligacao.eu.cor); vestir(); salaAtual = ligacao.nome; chegada = Date.now(); esquecerPartida(); navePor = 0;
+  N.PORTAS.forEach((p) => { p.n = 0; delete p.dif; }); Object.assign(carro, { v: 0, x: -5.2, z: 4.7, rumo: .6, q: '', y: 0, vai: null }); N.viajar(0, 0, 0, true); sentar(); jaEntrou = true; primeiroPacote = true;
+  if (TOQUE) (async () => { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* segue girando a página */ } })();
+  fecharVitrine(); abrirMenu(false); cam.giro = jogador.rumo + Math.PI; tocar('Parado'); jogador.gesto = ''; enviado = ''; mostrarSala(); rede.comecar();
+}
+let primeiroPacote = false;
+function receberPacote(p, dados) { // dados: tudo que já se sabe de cada um
+  const h = performance.now(), el_ = N.elevador;
+  if (Array.isArray(p.l)) for (const [id] of p.l) if (typeof id === 'string' && dados.has(id)) atualizarOutro(id, dados.get(id));
+  if (Array.isArray(p.o)) rede.portas = p.o; if (Array.isArray(p.e)) rede.elevador = p.e; if (p.r) lerRobos(p.r);
+  if (rede.portas) N.PORTAS.forEach((q, k) => { const v = rede.portas[k]; if (!Number.isSafeInteger(v)) return; if (v > q.n || primeiroPacote) q.n = v; if (v === q.n) delete q.dif; else if (h - (q.dif ??= h) > 1500) { q.n = v; delete q.dif; } }); // o que o servidor não aceitou volta atrás
+  if (rede.elevador) { const [n, de, para] = rede.elevador; if (n > el_.n || primeiroPacote) N.viajar(n, de, para, primeiroPacote); if (n === el_.n) delete rede.difE; else if (h - (rede.difE ??= h) > 1500) { N.viajar(n, de, para, true); delete rede.difE; } }
+  if (Array.isArray(p.k)) { const [v, x, z, r, q, y] = p.k; carro.vai = [x, z, r, y]; if (v >= carro.v) { const era = carro.q === eu(); carro.v = v; carro.q = String(q ?? ''); if (era && carro.q !== eu()) avisar('Você soltou o carrinho', 1500); } if (primeiroPacote) Object.assign(carro, { x, z, rumo: r, y }); }
+  if (p.lu && !fantasma()) { const [x, z, y] = p.lu; Object.assign(jogador, { sobe: null, duto: null, caixa: null, armario: null, tombo: null, ocupado: !!tarefaAberta }); jogador.pos.set(x, y, z); jogador.andar = N.andarDe(y); cam.foco.set(x, y + 1.4, z); }
+  if (p.j && R.valido(p.j)) mudarPartida(p.j);
+  primeiroPacote = false;
+}
 // ---------- laço
 function passo(dt) {
   const j = jogador, q = !menu && !j.ocupado && !travado() ? vontade() : null, alma = fantasma();
@@ -2284,7 +2311,7 @@ render.setAnimationLoop((t) => {
 sentar(); cam.giro = jogador.rumo + Math.PI; mostrarSala(); atualizarQuadro();
 vestir().then(mobiliar);
 // para testes
-window.__nave = { subirCaixa, descerCaixa, tombar, trocarLanterna, refletores, CAIXAS, lugarCaixa, abrirCarga, get mus() { return MUSICAS; }, fogueiras, EXTINTORES, pontoFogo, entrarArmario, sairArmario, abrirAdmin, get fogoDesde() { return fogoDesde; }, robos, robosNaBase, get L() { return J.l; }, marcarRota, marcarTarefa, desmarcar, get gps() { return gps; }, seta, pedirElevador, get mapaT() { return mapaT; }, quadro, fotos, piscas, consertos, abrirConserto, usarPoder, get giro() { return giro.intensity; }, get nevoa() { return cena.fog.far; }, preso, fantasma, get sabFim() { return sabFim; }, set sabFim(v) { sabFim = v; }, liberar() { poderEm = sabotarEm = 0; }, Som, carro, pistas, TAREFAS, acoesPerto, abrirTarefa, get tarefaAberta() { return tarefaAberta; }, get feitas() { return feitas; }, R, camera, tocarEm, segurarFaca, entrarDuto, sairDuto, facaOk: () => !!facaModelo, get J() { return J; }, get dono() { return souDono; }, get bonecos() { return bonecos; }, FACA, corpos, pedir, eu, prontoJa() { facaEm = botaoEm = 0; esperasFaca.clear(); }, acabarFase() { faseFim = 0; }, por(N) { mudarPartida(N); }, outros, rede, nave, N, jogador, usarEscada, get local() { return local; }, get cor() { return cor; }, cam, render, passo, desenhar: () => { desenharVista(); render.render(cena, camera); }, parar: () => render.setAnimationLoop(null), agir, trocarCamera, cena };
+window.__nave = { pedir, N, subirCaixa, descerCaixa, tombar, trocarLanterna, refletores, CAIXAS, lugarCaixa, abrirCarga, get mus() { return MUSICAS; }, fogueiras, EXTINTORES, pontoFogo, entrarArmario, sairArmario, abrirAdmin, get fogoDesde() { return fogoDesde; }, robos, robosNaBase, get L() { return J.l; }, marcarRota, marcarTarefa, desmarcar, get gps() { return gps; }, seta, pedirElevador, get mapaT() { return mapaT; }, quadro, fotos, piscas, consertos, abrirConserto, usarPoder, get giro() { return giro.intensity; }, get nevoa() { return cena.fog.far; }, preso, fantasma, get sabFim() { return sabFim; }, set sabFim(v) { sabFim = v; }, liberar() { poderEm = sabotarEm = 0; }, Som, carro, pistas, TAREFAS, acoesPerto, abrirTarefa, get tarefaAberta() { return tarefaAberta; }, get feitas() { return feitas; }, R, camera, tocarEm, segurarFaca, entrarDuto, sairDuto, facaOk: () => !!facaModelo, get J() { return J; }, get dono() { return souDono; }, get bonecos() { return bonecos; }, FACA, corpos, pedir, eu, prontoJa() { facaEm = botaoEm = 0; esperasFaca.clear(); }, acabarFase() { faseFim = 0; }, por(N) { mudarPartida(N); }, outros, rede, nave, N, jogador, usarEscada, get local() { return local; }, get cor() { return cor; }, cam, render, passo, desenhar: () => { desenharVista(); render.render(cena, camera); }, parar: () => render.setAnimationLoop(null), agir, trocarCamera, cena };
 // tocar fora de um campo de texto fecha o teclado e devolve o painel ao lugar
 document.addEventListener('pointerdown', (e) => {
   const c = document.activeElement;

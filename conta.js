@@ -1,7 +1,8 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { usarConta, entrarNaNave, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226141132';
-import { CORES } from './trocaCor.js?v=261226141132';
-import * as S from './servidor.js?v=261226141132';
+import { usarConta, entrarNaNave, entrarOnline, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226145333';
+import { CORES } from './trocaCor.js?v=261226145333';
+import * as S from './servidor.js?v=261226145333';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226145333';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -72,7 +73,7 @@ function telaNick(usado) {
   recado(usado ? 'O nick que você queria já está em uso. Escolha outro.' : REGRA_NICK);
 }
 function telaAviso(titulo, t, b = 'Voltar para entrar', faz = () => telaEntrar()) { tela('entrada', titulo, [el('p', 'explica', t), botao(b, 'forte', faz)]); }
-async function sairDaConta() { tela('entrada', '', [el('p', 'explica', 'Saindo…')]); await S.sair(); telaEntrar(); }
+async function sairDaConta() { sairDaFila(); tela('entrada', '', [el('p', 'explica', 'Saindo…')]); await S.sair(); telaEntrar(); }
 
 // ---------- depois de entrar
 async function abrir(nick) {
@@ -82,7 +83,7 @@ async function abrir(nick) {
     if (d.erro === 'nick') return telaNick(d.valido); if (d.erro) { await S.sair(); return telaEntrar(RECADO[d.erro] ?? RECADO.outro); }
     eu = d; perfil = null; if (d.cor in CORES) pintarTraje(d.cor);
     S.meuPerfil().then((p) => { perfil = p; pintarAvatar(); }).catch(() => {});
-    if (!d.meus.length) return personagens(); escolher(meu()); inicio();
+    if (!d.meus.length) return personagens(); escolher(meu()); if (temSalas && (convite || pendente())) return classico(); inicio();
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); telaAviso('Não deu para entrar', texto(e), 'Tentar de novo', () => abrir(nick)); }
 }
 const meu = () => (eu.meus.includes(eu.personagem) ? eu.personagem : eu.meus[0]);
@@ -114,11 +115,66 @@ function inicio() {
   const jogar = botao('Jogar', 'jogar', partidas);
   mostrar('inicio', .46, [t, barra, jogar]); pintarAvatar();
 }
-// só entram na lista os modos que já funcionam; Clássico e Rank chegam com o servidor da partida
-const MODOS = [['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
+const MODOS = [...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', () => classico()]] : []), ['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
 function partidas() {
   const l = el('div', 'modos'); for (const [nome, t, faz] of MODOS) { const b = botao('', 'modo', () => { if (!ultimaCarga) faz(); }); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
-  mostrar('partidas', .24, [topo('Partidas', inicio), l, el('p', 'nota', 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);
+  mostrar('partidas', .24, [topo('Partidas', inicio), l, el('p', 'nota', temSalas ? 'O Rank chega em breve.' : 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);
+}
+// ---------- Clássico: grupo de amigos, fila e entrada na partida
+let convite = (/^#convite=([A-Za-z0-9]{6})$/.exec(location.hash) ?? [])[1] ?? ''; if (convite) history.replaceState(null, '', location.pathname);
+let portaria = null, sala = null, fila = null;
+const AVISO_FILA = { codigo: 'Esse código não existe ou já venceu.', cheio: 'Esse grupo já está cheio.', buscando: 'Esse grupo já está procurando partida. Peça para cancelarem e tente de novo.', lider: 'Só o líder do grupo procura a partida.', outro: 'Sua conta abriu o jogo em outro aparelho.', servidor: 'O servidor não respondeu. Tente de novo.', conta: 'Escolha um personagem antes de jogar.', sessao: RECADO.sessao, internet: RECADO.internet };
+const FIM_SALA = { outro: 'Você entrou na partida por outro aparelho.', vencida: 'Essa partida já acabou.', acabou: 'Essa partida já acabou.', internet: 'A conexão caiu e a partida seguiu sem você.' };
+function sairDaFila() { portaria?.fechar(); portaria = null; fila = null; }
+function classico({ recado: r = '', buscar = false } = {}) {
+  const antes = fila?.grupo ?? { c: '', l: [] }, codigo = convite; convite = '';
+  fila = { passo: 'ligando', grupo: antes, n: 0, ate: 0, recado: r, volta: null, digita: false };
+  mostrar('classico', .24, [topo('Clássico', () => { sairDaFila(); partidas(); }), el('section', 'lateral')]); pintarFila();
+  if (portaria?.pronta) { fila.passo = 'livre'; portaria.mandar({ t: 'livre' }); if (codigo) portaria.mandar({ t: 'entrar', c: codigo }); else if (buscar && (!antes.c || antes.lider)) portaria.mandar({ t: 'buscar' }); return pintarFila(); }
+  portaria?.fechar(); fila.buscar = buscar; portaria = new Portaria(S.vale, ouvirPortaria); portaria.ligar(codigo || antes.c);
+}
+function ouvirPortaria(d) {
+  if (!fila) return;
+  if (d.t === 'erro' && d.e === 'sessao') { sairDaFila(); return telaEntrar(RECADO.sessao); }
+  if (d.t === 'pronto' && fila.passo === 'ligando') { fila.passo = 'livre'; if (fila.buscar && !fila.volta && (!fila.grupo.c || fila.grupo.lider)) portaria.mandar({ t: 'buscar' }); fila.buscar = false; }
+  else if (d.t === 'grupo') fila.grupo = d; else if (d.t === 'fila') { fila.passo = 'fila'; fila.n = d.n; fila.ate = Date.now() + d.falta * 1000; fila.recado = ''; }
+  else if (d.t === 'parou') { if (fila.passo === 'fila') fila.passo = 'livre'; } else if (d.t === 'caiu') { if (fila.passo !== 'sala') { fila.passo = 'ligando'; if (d.n > 2) fila.recado = 'Sem resposta do servidor. Tentando de novo…'; } }
+  else if (d.t === 'erro') { fila.recado = AVISO_FILA[d.e] ?? RECADO.outro; if (['outro', 'conta'].includes(d.e)) fila.passo = 'parado'; }
+  else if (d.t === 'volta') fila.volta = d; else if (d.t === 'sala') return entrarNaSala(d);
+  pintarFila();
+}
+function entrarNaSala(d, sairLogo = false) {
+  fila.passo = 'sala'; fila.volta = null; fila.recado = ''; fila.n = 0; fila.de = d.n ?? 0; pintarFila();
+  sala = new RedeSala(d.sala, d.b, (m) => {
+    if (m.t === 'dentro' && sairLogo) { sala.abandonar(); sala = null; classico(); }
+    else if (m.t === 'espera' && fila) { fila.n = m.n; fila.de = m.de; pintarFila(); } else if (m.t === 'gravada') perfil = null;
+    else if (m.t === 'comecou') { const r = sala; entrarOnline({ rede: r, nome: 'Clássico', eu: r.quem, sair: () => { r.abandonar(); depois(); }, proxima: () => { r.terminou(); depois(); classico({ buscar: true }); }, caiu: (x) => { depois(); classico({ recado: FIM_SALA[x] ?? '' }); } }); }
+    else if (m.t === 'fim') { sala = null; classico({ recado: FIM_SALA[m.motivo] ?? '' }); }
+  });
+  const depois = () => { sala = null; if (traje().animal !== meu()) escolher(meu()); if (eu.cor in CORES) pintarTraje(eu.cor); S.minhaConta().then((c) => { if (!c.erro && eu) eu = c; }).catch(() => {}); S.meuPerfil().then((p) => { perfil = p; }).catch(() => {}); };
+}
+async function convidar() {
+  const c = fila?.grupo.c; if (!c) return; const url = `${location.origin}${location.pathname}#convite=${c}`, text = `Entra no meu grupo no Crazy Factor! Código: ${c}`;
+  try { if (navigator.share) return await navigator.share({ title: 'Crazy Factor', text, url }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); fila.recado = 'Convite copiado. Cole na conversa com seu amigo.'; } catch { fila.recado = `Passe este código para seus amigos: ${c}`; } pintarFila();
+}
+let relogioFila = 0;
+function pintarFila() {
+  const d = lobby.querySelector('.classico .lateral'); if (vista !== 'classico' || !d || !fila) return; const { passo, grupo: g } = fila, em = !!g.c, r = el('p', 'recado', fila.recado); r.hidden = !fila.recado; r.setAttribute('role', 'status'); clearTimeout(relogioFila);
+  const turma = el('div', 'turma'); for (const q of g.l) { const x = el('span', q.eu ? 'eu' : '', q.nick + (q.lider ? ' (líder)' : '') + (q.fora ? ' (na partida)' : '')); const i = el('i'); i.style.background = `#${(CORES[q.cor] ?? 0xffffff).toString(16).padStart(6, '0')}`; x.prepend(i); turma.append(x); }
+  let l = [];
+  if (passo === 'ligando') l = [el('p', 'grande', 'Conectando…'), r];
+  else if (passo === 'parado') l = [r, botao('Tentar de novo', 'forte', () => { sairDaFila(); classico(); })];
+  else if (passo === 'sala') l = [el('p', 'grande', 'Partida encontrada!'), el('p', 'meio', fila.de ? `Esperando todos entrarem: ${fila.n} de ${fila.de}` : 'Entrando…')];
+  else if (fila.volta) { const v = fila.volta; l = [el('p', 'grande', 'Sua partida ainda está rolando'), el('p', 'meio', 'Se sair agora, ela conta como abandono, a não ser que você já tenha morrido.'), botao('Voltar à partida', 'forte', () => entrarNaSala(v)), botao('Abandonar', 'claro', () => entrarNaSala(v, true))]; }
+  else if (passo === 'fila') { const s = Math.max(0, Math.ceil((fila.ate - Date.now()) / 1000)); l = [el('p', 'grande', 'Procurando partida…'), el('p', 'meio', `${fila.n === 1 ? '1 pessoa' : `${fila.n} pessoas`} na fila. Começa em até ${s} s, com bonecos nas vagas que sobrarem.`), em ? turma : '', r, botao('Cancelar', 'claro', () => portaria.mandar({ t: 'parar' }))]; relogioFila = setTimeout(pintarFila, 1000); }
+  else if (fila.digita) { const f = el('form', 'codigo'), i = el('input'), b = el('button', 'forte', 'Entrar no grupo'); Object.assign(i, { maxLength: 6, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código' }); i.setAttribute('aria-label', 'Código do grupo'); f.append(i, b); f.addEventListener('submit', (e) => { e.preventDefault(); i.blur(); fila.digita = false; fila.recado = ''; portaria.mandar({ t: 'entrar', c: i.value }); pintarFila(); }); l = [f, botao('Voltar', 'claro', () => { fila.digita = false; pintarFila(); })]; }
+  else {
+    const procurar = botao(em && !g.lider ? 'O líder começa a busca' : 'Procurar partida', 'forte', () => portaria.mandar({ t: 'buscar' })); procurar.disabled = em && !g.lider;
+    l = em ? [el('p', 'sigla', g.c), turma, r, procurar, linha(botao('Convidar', 'claro', convidar), botao('Sair do grupo', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'sair' }); }))]
+      : [r, procurar, botao('Jogar com amigos', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'criar' }); }), botao('Tenho um código', 'claro', () => { fila.digita = true; fila.recado = ''; pintarFila(); lobby.querySelector('.codigo input')?.focus(); })];
+  }
+  d.replaceChildren(...l.filter(Boolean));
 }
 let comprando = false;
 function personagens() {
@@ -147,10 +203,18 @@ function trajes() {
   for (const [id, hex] of Object.entries(CORES)) { const b = botao('', '', () => { pintarTraje(id); pinta(); }); b.dataset.id = id; b.style.background = `#${hex.toString(16).padStart(6, '0')}`; b.setAttribute('aria-label', `Traje ${id}`); g.append(b); }
   lado.append(g, ok); mostrar('trajes', .24, [topo('Trajes', inicio), lado]); pinta();
 }
-function verPerfil() {
-  const f = lerFoto(), foto = el('img', 'preso'), d = el('section', 'lateral'), dl = el('dl'); foto.alt = `Foto de ${eu.nick} segurando a placa com o nome`; const item = (a, b) => { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); };
+let lendoPerfil = 0;
+function verPerfil(ja) {
+  if (ja !== true) { const n = ++lendoPerfil, antes = JSON.stringify(perfil); S.meuPerfil().then((p) => { const mudou = JSON.stringify(p) !== antes; perfil = p; if (mudou && n === lendoPerfil && lobby.querySelector('.meuperfil')) verPerfil(true); }).catch(() => {}); }
+  const f = lerFoto(), foto = el('img', 'preso'), d = el('section', 'lateral meuperfil'), dl = el('dl'); foto.alt = `Foto de ${eu.nick} segurando a placa com o nome`; const item = (a, b) => { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); };
+  if (perfil?.n) { const n = perfil.n; item('Partidas', moeda(n.partidas)); item('Vitórias e derrotas', `${moeda(n.ganhou)} e ${moeda(n.perdeu)}`); item('Abandonos (AFK)', moeda(n.afk)); item('Eliminações / mortes / votos certos', `${moeda(n.elim)} / ${moeda(n.mortes)} / ${moeda(n.certos)}`); }
   item('Personagens', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`); if (perfil?.desde) item('Na nave desde', new Date(perfil.desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })); if (eu.cargo !== 'jogador') item('Cargo', eu.cargo === 'administrador' ? 'Administrador' : 'Moderador');
-  d.append(el('h2', '', eu.nick), dl, botao('Trocar foto', 'forte', trocarFoto)); mostrar('perfil', -.24, [topo('Perfil', inicio), foto, d]); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { foto.src = u; }).catch(() => {});
+  d.append(el('h2', '', eu.nick), dl, perfil?.ultimas?.length ? linha(botao('Últimas partidas', 'claro', ultimas), botao('Trocar foto', 'forte', trocarFoto)) : botao('Trocar foto', 'forte', trocarFoto)); mostrar('perfil', -.24, [topo('Perfil', inicio), foto, d]); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { foto.src = u; }).catch(() => {});
+}
+function ultimas() {
+  const t = el('div', 'historico'), R_ = { ganhou: 'Vitória', perdeu: 'Derrota', afk: 'Abandono', anulada: 'Anulada' };
+  for (const q of perfil.ultimas) { const x = el('div', q.resultado); x.append(el('b', '', R_[q.resultado] ?? ''), el('span', '', q.imp ? 'Impostor' : 'Tripulante'), el('span', '', q.imp ? `${q.elim} elimin.` : `${q.tarefas} ${q.tarefas === 1 ? 'tarefa' : 'tarefas'}, ${q.certos} ${q.certos === 1 ? 'voto certo' : 'votos certos'}`), el('time', '', new Date(q.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }))); t.append(x); }
+  const d = el('section', 'lateral largo'); d.append(t); mostrar('perfil', -.24, [topo('Últimas partidas', verPerfil), d]);
 }
 function trocarFoto() {
   const f = lerFoto(), foto = el('img', 'preso'), d = el('section', 'lateral'), r = el('p', 'recado'); foto.alt = 'Prévia da foto'; r.hidden = true; f.cor = eu.cor; if (!eu.meus.includes(f.animal)) f.animal = meu(); let vez = 0;

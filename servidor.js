@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261226141132';
+import { ENDERECO, CHAVE } from './config.js?v=261226145333';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -30,7 +30,7 @@ function renovar() {
     catch (e) { if (['internet', 'espere', 'servidor'].includes(e.tipo)) throw e; guardar(null); throw new Falha('sessao'); }
   })().finally(() => { renovando = null; });
 }
-async function vale() { if (!sessao) throw new Falha('sessao'); if (sessao.ate < Date.now() + 60000) await renovar(); return sessao.a; }
+export async function vale() { if (!sessao) throw new Falha('sessao'); if (sessao.ate < Date.now() + 60000) await renovar(); return sessao.a; }
 
 const volta = () => encodeURIComponent(location.origin + location.pathname);
 const ehGmail = (t) => /^[a-z0-9.+_-]+@gmail\.com$/i.test(t);

@@ -1,0 +1,24 @@
+# Configuração do servidor das partidas na Cloudflare
+name = "crazy-factor"
+main = "servidor/worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+keep_vars = true
+
+[vars]
+SITES = "https://simulabr.github.io"
+
+[[durable_objects.bindings]]
+name = "PORTARIA"
+class_name = "Portaria"
+
+[[durable_objects.bindings]]
+name = "SALA"
+class_name = "Sala"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Portaria", "Sala"]
+
+[observability]
+enabled = true

@@ -180,7 +180,7 @@ input:focus{outline:0;border-color:#12a3a8}
 #ordens button,#admin button,#radio button,#carga button{min-height:46px;padding:4px 12px;border-radius:14px;background:#ff8a1f;color:#10232c;font-size:16px;line-height:1.1}#ordens .claro,#admin .claro,#radio .claro,#carga .claro{background:#f4f6f4;font-size:15px;min-height:44px}
 .pc #ordens,.pc #admin,.pc #radio,.pc #carga{right:28px;bottom:28px}
 #admin .verde{background:#2f9e63;color:#fff}
-#linhaComando{display:flex;gap:6px;justify-content:center}#linhaComando button{white-space:nowrap}#btPreparar:disabled{white-space:normal;line-height:1.1}.baixo #btPreparar{padding:0 14px}.baixo #estado{max-width:114px}#btAdmin{min-height:44px;padding:0 12px;border-radius:22px;background:#10232ce6;color:#fff}
+#linhaComando{display:flex;gap:6px;justify-content:center}#linhaComando button{white-space:nowrap}#btPreparar:disabled{white-space:normal;line-height:1.1}.baixo #btPreparar{padding:0 14px}.baixo #estado{max-width:none;white-space:pre}#btAdmin{min-height:44px;padding:0 12px;border-radius:22px;background:#10232ce6;color:#fff}
 #frestas{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0a1216 0 9%,#0000 13% 87%,#0a1216 91%),repeating-linear-gradient(#0a1216 0 4.6%,#0000 5.2% 16%,#0a1216 16.6%)}
 #andares{position:absolute;z-index:2;right:22px;bottom:134px;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px;border-radius:20px;background:#10232cf2;width:260px}
 #andares button{height:46px;border-radius:13px;background:#ff8a1f;font-size:17px}#andares button:disabled{background:#51636a;color:#fff}

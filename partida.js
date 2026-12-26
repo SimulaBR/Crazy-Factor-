@@ -69,7 +69,7 @@ export function deles(J, id) {
 }
 const mascara = (J, id) => deles(J, id).reduce((m, n) => m | (1 << n), 0);
 // aparente: conta só o que o preso fez de verdade, para a barra não entregar que ele era inocente
-export const progresso = (J, aparente = false) => { const l = tripulantes(J); return l.length ? l.reduce((s, x) => s + (!aparente && J.y.includes(x) ? deles(J, x).length : bits((J.t[x] | 0) & mascara(J, x))), 0) / l.reduce((s, x) => s + deles(J, x).length, 0) : 0; };
+export const progresso = (J, aparente = false) => { if (Array.isArray(J.pr)) return J.pr[aparente ? 1 : 0]; const l = tripulantes(J); return l.length ? l.reduce((s, x) => s + (!aparente && J.y.includes(x) ? deles(J, x).length : bits((J.t[x] | 0) & mascara(J, x))), 0) / l.reduce((s, x) => s + deles(J, x).length, 0) : 0; };
 const conferir = (J) => {
   if (J.j.length && progresso(J) >= 1) return fase(J, 'fim', { w: 'tripulacao', q: 'tarefas' });
   const w = vencedor(J); return w ? fase(J, 'fim', { w }) : J;

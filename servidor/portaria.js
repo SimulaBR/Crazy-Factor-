@@ -1,0 +1,84 @@
+// A portaria: confere quem é cada um, junta os amigos em grupos e forma as partidas.
+import { ENDERECO, CHAVE } from '../config.js';
+const CHEIA = 14, COMPLETA = 10, ESPERA = 30000, DURA_GRUPO = 6 * 3600e3, DURA_VOLTA = 2 * 3600e3, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const agora = () => Date.now(), sorte = (n) => crypto.getRandomValues(new Uint8Array(n)), hexa = (n) => [...sorte(n)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const codigo = () => { let s = ''; while (s.length < 6) for (const b of sorte(12)) if (b < 248 && s.length < 6) s += LETRAS[b % 31]; return s; };
+
+export class Portaria {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.s = ctx.storage; ctx.setWebSocketAutoResponse?.(new WebSocketRequestResponsePair('{"t":"p"}', '{"t":"p"}')); }
+  async fetch(req) {
+    const u = new URL(req.url);
+    if (u.pathname === '/terminou' || u.pathname === '/soltou') { const { sala, uids } = await req.json(); for (const id of uids) { const v = await this.s.get(`j:${id}`); if (v?.sala === sala) await this.s.delete(`j:${id}`); } return new Response('ok'); }
+    const par = new WebSocketPair(), [cliente, fio] = Object.values(par); this.ctx.acceptWebSocket(fio); fio.serializeAttachment({ id: '', em: agora() }); return new Response(null, { status: 101, webSocket: cliente });
+  }
+  todos() { return this.ctx.getWebSockets().map((f) => [f, f.deserializeAttachment() ?? {}]).filter(([, a]) => a.id && !a.velho); }
+  mandar(f, o) { try { f.send(JSON.stringify(o)); } catch { /* já caiu */ } }
+  por(f, a, m) { Object.assign(a, m); f.serializeAttachment(a); }
+
+  async webSocketMessage(f, txt) {
+    if (typeof txt !== 'string' || txt.length > 6000) return; let d; try { d = JSON.parse(txt); } catch { return; } const a = f.deserializeAttachment() ?? {}; if (!d || typeof d !== 'object' || a.velho) return;
+    const h = agora(); a.n = h - (a.t ?? 0) > 5000 ? 1 : (a.n ?? 0) + 1; if (a.n === 1) a.t = h; f.serializeAttachment(a); if (a.n > 25) return;
+    if (d.t === 'p') return this.mandar(f, { t: 'p' });
+    if (d.t === 'oi') return this.oi(f, a, d); if (!a.id) return;
+    if (d.t === 'criar') return this.criar(f, a); if (d.t === 'entrar') return this.entrar(f, a, String(d.c ?? '')); if (d.t === 'sair') return this.sairGrupo(f, a);
+    if (d.t === 'livre') { if (a.fora) { this.por(f, a, { fora: 0 }); await this.avisarGrupo(a.g); } return; }
+    if (d.t === 'buscar') return this.buscar(f, a); if (d.t === 'parar') return this.parar(a);
+  }
+  async webSocketClose(f) { const a = f.deserializeAttachment() ?? {}; if (!a.id || a.velho) return; this.por(f, a, { velho: 1 }); if (a.busca) await this.parar(a); await this.avisarGrupo(a.g); this.avisarFila(); }
+  async webSocketError(f) { return this.webSocketClose(f); }
+
+  async oi(f, a, d) {
+    if (a.id) return; const token = String(d.token ?? ''); let c;
+    try { // o Supabase confere a entrada; só depois disso o número de dentro dela vale
+      const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/minha_conta`, { method: 'POST', headers: { apikey: CHAVE.trim(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' });
+      if (r.status === 401 || r.status === 403) return this.mandar(f, { t: 'erro', e: 'sessao' }); if (!r.ok) throw new Error(`banco ${r.status}`); c = await r.json();
+    } catch (e) { console.error('oi', e); return this.mandar(f, { t: 'erro', e: 'servidor' }); }
+    if (c.erro || !c.meus?.length) return this.mandar(f, { t: 'erro', e: 'conta' });
+    let id = ''; try { id = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch { /* sem número */ } if (typeof id !== 'string' || !id) return this.mandar(f, { t: 'erro', e: 'sessao' });
+    let g = ''; for (const [q, b] of this.todos()) if (b.id === id) { g = b.g || g; this.por(q, b, { velho: 1 }); this.mandar(q, { t: 'erro', e: 'outro' }); q.close(4001, 'outro aparelho'); }
+    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, g: '', busca: 0 });
+    const v = await this.s.get(`j:${id}`); if (v && agora() - v.em < DURA_VOLTA) this.mandar(f, { t: 'volta', sala: v.sala, b: v.b });
+    g = String(d.g || g || ''); if (g) await this.entrar(f, a, g, true); if (!a.g) this.mandar(f, { t: 'grupo', c: '', l: [] }); this.mandar(f, { t: 'pronto' });
+  }
+  // ---------- grupo de amigos
+  async criar(f, a) {
+    if (a.g) return this.avisarGrupo(a.g); let c; do c = codigo(); while (await this.s.get(`g:${c}`));
+    await this.s.put(`g:${c}`, { l: a.id, em: agora() }); this.por(f, a, { g: c }); await this.avisarGrupo(c); await this.limpar();
+  }
+  async entrar(f, a, c, calado = false) {
+    c = c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); const g = c.length === 6 && await this.s.get(`g:${c}`), diz = (e) => { if (!calado) this.mandar(f, { t: 'erro', e }); };
+    if (!g || agora() - g.em > DURA_GRUPO) return diz('codigo'); const l = this.todos().filter(([, b]) => b.g === c); if (l.length >= CHEIA && a.g !== c) return diz('cheio'); if (l.some(([, b]) => b.busca)) return diz('buscando');
+    if (a.busca) await this.parar(a, f); const antes = a.g; this.por(f, a, { g: c, busca: 0 }); if (antes && antes !== c) await this.avisarGrupo(antes); await this.avisarGrupo(c);
+  }
+  async sairGrupo(f, a) { const g = a.g; if (!g) return; if (a.busca) await this.parar(a); this.por(f, a, { g: '', busca: 0 }); this.mandar(f, { t: 'grupo', c: '', l: [] }); await this.avisarGrupo(g); }
+  async avisarGrupo(c) {
+    if (!c) return; const l = this.todos().filter(([, b]) => b.g === c), g = await this.s.get(`g:${c}`); if (!g || !l.length) return;
+    if (!l.some(([, b]) => b.id === g.l)) { g.l = l[0][1].id; } g.em = agora(); await this.s.put(`g:${c}`, g); // o líder saiu: passa para o próximo
+    for (const [f, b] of l) this.mandar(f, { t: 'grupo', c, lider: b.id === g.l, l: l.map(([, q]) => ({ nick: q.nick, animal: q.animal, cor: q.cor, lider: q.id === g.l, eu: q.id === b.id, fora: !!q.fora })) });
+  }
+  // ---------- fila
+  async buscar(f, a) {
+    if (a.busca) return; let l = [[f, a]]; if (a.g) { const g = await this.s.get(`g:${a.g}`); if (g && g.l !== a.id) return this.mandar(f, { t: 'erro', e: 'lider' }); l = this.todos().filter(([, b]) => b.g === a.g && !b.fora); }
+    this.por(f, a, { fora: 0 }); if (!l.some(([q]) => q === f)) l.push([f, a]); const h = agora(); for (const [q, b] of l) this.por(q, b, { busca: h }); await this.formar();
+  }
+  async parar(a, so = null) { const l = this.todos().filter(([, b]) => b.busca && (b.id === a.id || (a.g && b.g === a.g))); for (const [q, b] of l) { this.por(q, b, { busca: 0 }); if (q !== so) this.mandar(q, { t: 'parou' }); } a.busca = 0; this.avisarFila(); }
+  fila() { return this.todos().filter(([, b]) => b.busca).sort((p, q) => p[1].busca - q[1].busca); }
+  avisarFila() { const l = this.fila(); if (!l.length) return; const falta = Math.max(0, l[0][1].busca + ESPERA - agora()); for (const [f] of l) this.mandar(f, { t: 'fila', n: l.length, falta: Math.ceil(falta / 1000) }); }
+  async formar() {
+    for (;;) {
+      const l = this.fila(); if (!l.length) return; const h = agora(), primeiro = l[0][1].busca;
+      const vai = [], unidades = new Map(); for (const q of l) { const k = q[1].g || q[1].id; if (!unidades.has(k)) unidades.set(k, []); unidades.get(k).push(q); } for (const u of unidades.values()) if (vai.length + u.length <= CHEIA) vai.push(...u);
+      if (vai.length < CHEIA && h - primeiro < ESPERA - 200) { await this.s.setAlarm(primeiro + ESPERA); return this.avisarFila(); }
+      for (const [f, b] of vai) this.por(f, b, { busca: 0, fora: 1 }); await this.abrir(vai);
+    }
+  }
+  async abrir(vai) {
+    const id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, b: hexa(16) }));
+    try {
+      const r = await this.env.SALA.get(this.env.SALA.idFromName(id), { locationHint: 'sam' }).fetch('https://sala/preparar', { method: 'POST', body: JSON.stringify({ id, modo: 'classico', gente, bots: Math.max(0, COMPLETA - gente.length) }) }); if (!r.ok) throw new Error(`sala ${r.status}`);
+      for (const [i, [f]] of vai.entries()) { await this.s.put(`j:${gente[i].uid}`, { sala: id, b: gente[i].b, em: agora() }); this.mandar(f, { t: 'sala', sala: id, b: gente[i].b, n: gente.length }); }
+    } catch (e) { console.error('abrir', e); for (const [f] of vai) { this.por(f, f.deserializeAttachment(), { fora: 0 }); this.mandar(f, { t: 'parou' }); this.mandar(f, { t: 'erro', e: 'servidor' }); } }
+  }
+  async alarm() { await this.formar(); }
+  async limpar() { const h = agora(); for (const [k, v] of await this.s.list({ limit: 200 })) if (h - (v.em ?? 0) > DURA_GRUPO) await this.s.delete(k); }
+}
