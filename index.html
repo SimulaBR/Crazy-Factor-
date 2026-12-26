@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="comconta">
 <head>
-<script>window.VERSAO="261226191009";fetch("versao.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(/^\d+$/.test(v)&&v>"261226191009"&&!location.search.includes(v))location.replace(location.pathname+"?"+v+location.hash)}).catch(()=>{})</script>
+<script>window.VERSAO="261226193142";fetch("versao.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(/^\d+$/.test(v)&&v>"261226193142"&&!location.search.includes(v))location.replace(location.pathname+"?"+v+location.hash)}).catch(()=>{})</script>
 <meta charset="utf-8">
 <title>Crazy Factor</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=261226191009">
-<link rel="stylesheet" href="conta.css?v=261226191009">
+<link rel="stylesheet" href="estilo.css?v=261226193142">
+<link rel="stylesheet" href="conta.css?v=261226193142">
 </head>
 <body>
 <div id="palco">
@@ -46,6 +46,8 @@
   <div id="radio" class="painel" role="dialog" aria-label="Rádio" hidden></div>
   <div id="admin" class="painel" role="dialog" aria-label="Menu do administrador" hidden></div>
   <div id="ordens" class="painel" role="dialog" aria-label="Ordens do robô" hidden></div>
+  <button id="btClasse" data-tecla="G" hidden></button>
+  <div id="classe" class="painel" role="dialog" aria-label="Poder da classe" hidden></div>
   <div id="sabotar" hidden>
     <button data-s="luz">Apagar as luzes</button><button data-s="oxi">Cortar o oxigênio</button><button data-s="grav">Tirar a gravidade de uma sala</button>
     <div id="salasGrav" hidden></div>
@@ -65,7 +67,7 @@
   <div id="tarefaCaixa"></div>
 </section>
 
-<section id="papel" class="cheia" hidden><p>Você é</p><h2 id="papelNome"></h2><p id="papelTexto"></p></section>
+<section id="papel" class="cheia" hidden><p>Você é</p><h2 id="papelNome"></h2><p id="papelTexto"></p><p id="papelClasse" hidden></p></section>
 
 <section id="mesa" hidden>
   <div id="mesaVotos">
@@ -107,6 +109,6 @@
 </section>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="conta.js?v=261226191009"></script>
+<script type="module" src="conta.js?v=261226193142"></script>
 </body>
 </html>

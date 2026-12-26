@@ -9,6 +9,7 @@
 //   fo fogos [sala, x, z], xt extintores fora do lugar [n, dono, x, z, andar], aa último armário aberto por alguém [vez, n], rs rádios [vez, ligado, faixa, dono, x, z, andar, rumo] (andar -1 = no lugar de origem; dono 'carro' = no carrinho),
 //   cx caixas [dono, x, z, andar] (mesma regra dos rádios), pg quem está de carona no carrinho; em c, posição 7 = 9 é saco no carrinho,
 //   ab eliminações e ac votos certos, um número por participante na ordem de j,
+//   cl classe de cada um {id: classe}, df disfarce [quem, como], mt [vítima, culpado] (segredo do servidor), ex exames de cada investigador {id: [[fato, vítima, segundos]]},
 //   y presos (expulsos), x sabotagem [número, tipo, sala, partes consertadas] e a última usada em xn
 export const FASES = { papel: 5, reuniao: 30, votos: 90, resultado: 8, fim: 60 };
 export const MINIMO = 3, ESPERA_BOTAO = 20, ALCANCE = 1.9, VER_CORPO = 3;
@@ -18,7 +19,7 @@ export const CAIXAS = 5;
 export const simbolo = (t) => (t >= 325 ? 9 : t >= 275 ? 8 : t >= 225 ? 7 : t >= 175 ? 6 : Math.min(5, Math.floor(t / 25)));
 const caixasEmCasa = () => Array.from({ length: CAIXAS }, () => ['', 0, 0, -1]);
 const radiosEmCasa = (rs) => Array.from({ length: RADIOS }, (_, i) => [(rs?.[i]?.[0] ?? 0) + (rs ? 1 : 0), rs?.[i]?.[1] ?? 0, rs?.[i]?.[2] ?? 0, '', 0, 0, -1, 0]);
-export const OPCOES = { imp: 1, bot: 0, faca: 30, and: 0, mus: 7, vel: 100, ver: 0, vei: 0, conv: 30, vot: 90, tar: 4, reu: 1, dis: 1, sec: 0, rev: 1, pul: 0 };
+export const OPCOES = { imp: 1, bot: 0, faca: 30, and: 0, mus: 7, vel: 100, ver: 0, vei: 0, conv: 30, vot: 90, tar: 4, reu: 1, dis: 1, sec: 0, rev: 1, pul: 0, cla: 1 };
 // ver e vei: visão da tripulação e do impostor (posição em VISAO, 0 = livre); conv e vot: segundos; tar e reu: por pessoa;
 // dis: alcance da faca; sec: voto secreto; rev: contar se o preso era impostor; pul: pular vale como voto e pode vencer
 export const VISAO = [0, 20, 16, 12, 8], FACADAS = [1.45, 1.9, 2.6];
@@ -26,11 +27,11 @@ export const alcance = (J) => FACADAS[J.o.dis] ?? ALCANCE;
 export const tarefasPor = (o, a) => Math.min(o.tar, a === 4 ? 8 : 4);
 const jaChamou = (J, quem) => J.e.filter((x) => x === quem).length;
 export const reunioesDe = (J, quem) => Math.max(0, J.o.reu - jaChamou(J, quem));
-export const novo = (o = OPCOES) => ({ v: 0, p: 0, f: 'espera', s: 0, k: 0, j: [], i: [], d: [], c: [], e: [], m: null, z: [], r: null, w: '', q: '', t: {}, g: [], h: [], u: 0, y: [], x: null, xn: 0, a: 4, l: [], fo: [], xt: [], aa: [0, 0], rs: radiosEmCasa(), cx: caixasEmCasa(), pg: '', ab: [], ac: [], o: { ...OPCOES, ...o } });
+export const novo = (o = OPCOES) => ({ v: 0, p: 0, f: 'espera', s: 0, k: 0, j: [], i: [], d: [], c: [], e: [], m: null, z: [], r: null, w: '', q: '', t: {}, g: [], h: [], u: 0, y: [], x: null, xn: 0, a: 4, l: [], fo: [], xt: [], aa: [0, 0], rs: radiosEmCasa(), cx: caixasEmCasa(), pg: '', ab: [], ac: [], cl: {}, df: null, mt: [], ex: {}, o: { ...OPCOES, ...o } });
 export const andares = (o, n) => o.and || (n <= 8 ? 2 : 4); // nave menor para grupo pequeno
 export const CABE = 6;
 
-const fase = (J, f, mais = {}) => ({ ...J, ...mais, v: J.v + 1, p: J.p + 1, f, s: f === 'reuniao' ? J.o.conv : f === 'votos' ? J.o.vot : FASES[f] ?? 0 });
+const fase = (J, f, mais = {}) => ({ ...J, df: null, ...mais, v: J.v + 1, p: J.p + 1, f, s: f === 'reuniao' ? J.o.conv : f === 'votos' ? J.o.vot : FASES[f] ?? 0 });
 export const maxImpostores = (n) => Math.max(1, Math.min(3, Math.floor((n - 1) / 2)));
 export const vivos = (J) => J.j.filter((x) => !J.d.includes(x));
 export const emPartida = (J) => J.f !== 'espera';
@@ -43,16 +44,47 @@ function sorteio(n) { // sem viés, com o gerador seguro do navegador
 }
 export function embaralhar(l) { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const k = sorteio(i + 1); [l[i], l[k]] = [l[k], l[i]]; } return l; }
 
-export function comecar(J, ids, nunca = []) { // nunca: quem não pode ser impostor (bonecos no Rank)
+// ---------- classes: poderes sorteados a cada partida. Só gente recebe; os outros só descobrem no fim
+export const CLASSES = {
+  med: { nome: 'Médico', poder: 'Sinais', texto: 'Vê de longe quem ainda está vivo.' }, mec: { nome: 'Mecânico', poder: '', texto: 'Também pode andar pelos dutos.' }, inv: { nome: 'Investigador', poder: '', texto: 'Examina o corpo e recebe uma pista só sua.' },
+  dis: { nome: 'Disfarçado', imp: 1, poder: 'Disfarce', texto: 'Pode ficar com a aparência de outro por um tempo.' }, pro: { nome: 'Programador', imp: 1, poder: 'Robôs', texto: 'Dá ordens aos robôs de qualquer lugar.' },
+};
+export const DISFARCE = 20, ESPERA_CLASSE = { med: 20, dis: 30, pro: 25 }, INICIO_CLASSE = 15, SINAIS = 8;
+export const quantasClasses = (n) => (n <= 8 ? 2 : n <= 12 ? 3 : 4);
+const pesado = (l, peso) => { const p = l.map(peso), t = p.reduce((a, b) => a + b, 0); let r = sorteio(1e6) / 1e6 * t; for (let i = 0; i < l.length; i++) if ((r -= p[i]) < 0) return l[i]; return l.at(-1); };
+// antes: a classe de cada um na partida anterior. O que saiu há pouco pesa menos, e ninguém repete a própria se der para evitar
+export function sortearClasses(j, i, gente, antes = {}) {
+  const cl = {}, saiu = new Set(Object.values(antes)), da = (quem, n, imp) => {
+    let ps = [...quem], ks = Object.keys(CLASSES).filter((k) => !!CLASSES[k].imp === imp); n = Math.min(n, Math.max(1, ks.length - 1)); // sempre fica uma de fora: ninguém tem certeza do que existe na nave
+    while (n-- > 0 && ps.length && ks.length) {
+      const k = pesado(ks, (x) => (saiu.has(x) ? .35 : 1)), outros = ps.filter((x) => antes[x] !== k), p = pesado(outros.length ? outros : ps, (x) => (antes[x] ? .5 : 1));
+      cl[p] = k; ps = ps.filter((x) => x !== p); ks = ks.filter((x) => x !== k);
+    }
+  };
+  da(j.filter((x) => gente.includes(x) && !i.includes(x)), quantasClasses(j.length), false); da(i.filter((x) => gente.includes(x)), 1, true); return cl;
+}
+export const podeDuto = (J, quem) => !J.d.includes(quem) && (J.i.includes(quem) || J.cl[quem] === 'mec');
+export const disfarcar = (J, quem, como) => (pode(J, quem) && J.cl[quem] === 'dis' && !J.df && quem !== como && vivos(J).includes(como) ? { ...J, v: J.v + 1, df: [quem, como] } : J);
+export const tirarDisfarce = (J) => (J.df ? { ...J, v: J.v + 1, df: null } : J);
+export const parece = (J, quem) => (J.df?.[0] === quem ? J.df[1] : quem); // quem os outros acham que é
+export const jaExaminou = (J, quem, vitima) => !!J.ex[quem]?.some((e) => e[1] === vitima);
+export function examinar(J, quem, vitima, ficha, seg) { // uma pista a mais, diferente das que caíram no chão
+  const m = J.mt.find((x) => x[0] === vitima); if (!m || !pode(J, quem) || J.cl[quem] !== 'inv' || jaExaminou(J, quem, vitima) || !J.c.some((c) => c[0] === vitima)) return J;
+  const todos = J.j.map((x) => fatosDe(ficha(x))), ja = new Set([...J.g.filter((p) => p[7] === vitima).map((p) => p[6]), ...J.h.filter((q) => q[1] === vitima).map((q) => q[0])]);
+  const f = embaralhar(fatosDe(ficha(m[1]))).map((x) => ({ x, n: todos.filter((q) => q.includes(x)).length })).sort((a, b) => ja.has(a.x) - ja.has(b.x) || (a.n === J.j.length) - (b.n === J.j.length) || (a.n < 2) - (b.n < 2))[0].x;
+  return { ...J, v: J.v + 1, ex: { ...J.ex, [quem]: [...(J.ex[quem] ?? []), [f, vitima, seg]] } };
+}
+
+export function comecar(J, ids, nunca = [], gente = [], antes = {}) { // nunca: quem não pode ser impostor (bonecos no Rank)
   if (J.f !== 'espera' || ids.length < MINIMO) return J;
   const j = embaralhar(ids.slice(0, 14)), i = embaralhar(j.filter((x) => !nunca.includes(x))).slice(0, Math.min(J.o.imp, maxImpostores(j.length)));
-  return fase(J, 'papel', { a: andares(J.o, j.length), k: J.k + 1, j, i, d: [], c: [], e: [], m: null, z: [], r: null, w: '', q: '', t: {}, g: [], h: [], u: 0, y: [], x: null, xn: 0, l: [], fo: [], xt: [], rs: radiosEmCasa(J.rs), cx: caixasEmCasa(), pg: '', ab: j.map(() => 0), ac: j.map(() => 0) });
+  return fase(J, 'papel', { cl: J.o.cla ? sortearClasses(j, i, gente, antes) : {}, mt: [], ex: {}, a: andares(J.o, j.length), k: J.k + 1, j, i, d: [], c: [], e: [], m: null, z: [], r: null, w: '', q: '', t: {}, g: [], h: [], u: 0, y: [], x: null, xn: 0, l: [], fo: [], xt: [], rs: radiosEmCasa(J.rs), cx: caixasEmCasa(), pg: '', ab: j.map(() => 0), ac: j.map(() => 0) });
 }
 // quem sai deixa de travar a barra: os 8 primeiros bits ficam cheios, e o que ele fez de verdade vai guardado depois deles
 const cheio = (J, id) => ((J.t[id] | 0) > 255 ? J.t[id] : 65791 | (((J.t[id] | 0) & 255) << 8));
 const mais1 = (J, l, quem) => l.map((n, i) => n + (J.j[i] === quem ? 1 : 0));
 // resumo de cada um para a tela do fim: papel, como terminou, eliminações, tarefas e votos certos
-export const resumo = (J) => J.j.map((id, i) => ({ id, imp: J.i.includes(id), fim: J.y.includes(id) ? 'Preso' : J.d.includes(id) ? 'Morto' : 'Vivo', elim: J.ab[i] | 0, certos: J.ac[i] | 0, fez: J.i.includes(id) ? 0 : bits(((J.t[id] | 0) > 255 ? J.t[id] >> 8 : J.t[id] | 0) & mascara(J, id)), de: J.i.includes(id) ? 0 : deles(J, id).length }));
+export const resumo = (J) => J.j.map((id, i) => ({ id, imp: J.i.includes(id), cl: J.cl[id] ?? '', fim: J.y.includes(id) ? 'Preso' : J.d.includes(id) ? 'Morto' : 'Vivo', elim: J.ab[i] | 0, certos: J.ac[i] | 0, fez: J.i.includes(id) ? 0 : bits(((J.t[id] | 0) > 255 ? J.t[id] >> 8 : J.t[id] | 0) & mascara(J, id)), de: J.i.includes(id) ? 0 : deles(J, id).length }));
 export function vencedor(J) {
   const v = vivos(J), n = v.filter((x) => J.i.includes(x)).length;
   return n === 0 ? 'tripulacao' : n >= v.length - n ? 'impostor' : '';
@@ -184,11 +216,11 @@ export function deixarPistas(J, vitima, lista) { // lista: [fato, x, z, andar]
 export function matar(J, quem, vitima, corpo) {
   const v = vivos(J);
   if (J.f !== 'jogo' || !v.includes(quem) || !v.includes(vitima) || !J.i.includes(quem) || J.i.includes(vitima)) return J;
-  return conferir({ ...J, v: J.v + 1, ...semCarga(J, vitima), xt: semExtintor(J, vitima), rs: largarRadio(J, vitima, corpo[0] + .7, corpo[1] + .3, corpo[5], corpo[2]).rs, ab: mais1(J, J.ab, quem), d: [...J.d, vitima], c: [...J.c, [vitima, ...corpo]] });
+  return conferir({ ...J, v: J.v + 1, ...semCarga(J, vitima), xt: semExtintor(J, vitima), rs: largarRadio(J, vitima, corpo[0] + .7, corpo[1] + .3, corpo[5], corpo[2]).rs, ab: mais1(J, J.ab, quem), d: [...J.d, vitima], mt: [...J.mt, [vitima, quem]], c: [...J.c, [vitima, ...corpo]] });
 }
 export function sair(J, quem) {
   if (!emPartida(J) || J.f === 'fim' || !vivos(J).includes(quem)) return J;
-  const p = levando(J, quem), N = { ...J, v: J.v + 1, ...semCarga(J, quem), xt: semExtintor(J, quem), rs: voltaRadio(J, quem), d: [...J.d, quem], t: J.i.includes(quem) ? J.t : { ...J.t, [quem]: cheio(J, quem) }, g: p ? J.g.map((q) => (q === p ? dono(q, '') : q)) : J.g };
+  const p = levando(J, quem), N = { ...J, v: J.v + 1, df: J.df?.[0] === quem ? null : J.df, ...semCarga(J, quem), xt: semExtintor(J, quem), rs: voltaRadio(J, quem), d: [...J.d, quem], t: J.i.includes(quem) ? J.t : { ...J.t, [quem]: cheio(J, quem) }, g: p ? J.g.map((q) => (q === p ? dono(q, '') : q)) : J.g };
   return J.f === 'resultado' ? N : conferir(N);
 }
 export function reunir(J, quem, corpo = null) {
@@ -222,7 +254,7 @@ export function avancar(J, votos) {
   if (J.f === 'reuniao') return fase(J, 'votos', { z: [] });
   if (J.f === 'votos') return contar(J, votos);
   if (J.f === 'resultado') { if (progresso(J) >= 1) return fase(J, 'fim', { w: 'tripulacao', q: 'tarefas' }); const w = vencedor(J); return w ? fase(J, 'fim', { w }) : fase(J, 'jogo', { m: null, r: null, z: [] }); }
-  if (J.f === 'fim') return fase(J, 'espera', { j: [], i: [], d: [], c: [], e: [], m: null, r: null, z: [], w: '', q: '', t: {}, g: [], h: [], u: 0, y: [], x: null, a: 4, l: [], fo: [], xt: [], rs: radiosEmCasa(J.rs), cx: caixasEmCasa(), pg: '', ab: [], ac: [] });
+  if (J.f === 'fim') return fase(J, 'espera', { j: [], i: [], d: [], c: [], e: [], m: null, r: null, z: [], w: '', q: '', t: {}, g: [], h: [], u: 0, y: [], x: null, a: 4, l: [], fo: [], xt: [], rs: radiosEmCasa(J.rs), cx: caixasEmCasa(), pg: '', ab: [], ac: [], cl: {}, mt: [], ex: {} });
   return J;
 }
 // confere o que chega pela rede antes de usar
@@ -235,6 +267,8 @@ export function valido(J) {
     && !!J.t && typeof J.t === 'object' && Object.values(J.t).every(Number.isInteger) && l(J.g) && J.g.every((p) => l(p) && p.length === 8 && p.slice(0, 5).every(Number.isFinite) && typeof p[5] === 'string' && Number.isInteger(p[6]) && typeof p[7] === 'string')
     && l(J.h) && J.h.every((q) => l(q) && Number.isInteger(q[0]) && typeof q[1] === 'string') && Number.isSafeInteger(J.u)
     && l(J.ab) && l(J.ac) && [...J.ab, ...J.ac].every(Number.isInteger) && t(J.y) && t(J.l) && l(J.fo) && J.fo.every((f) => l(f) && typeof f[0] === 'string' && Number.isFinite(f[1]) && Number.isFinite(f[2])) && l(J.xt) && J.xt.every((x) => l(x) && Number.isInteger(x[0]) && typeof x[1] === 'string' && x.slice(2).every(Number.isFinite))
+    && !!J.cl && typeof J.cl === 'object' && Object.entries(J.cl).every(([k, v]) => k.length < 40 && Object.hasOwn(CLASSES, v)) && (J.df === null || (t(J.df) && J.df.length === 2)) && l(J.mt) && J.mt.every((x) => t(x) && x.length === 2)
+    && !!J.ex && typeof J.ex === 'object' && Object.values(J.ex).every((x) => l(x) && x.every((e) => l(e) && Number.isInteger(FATOS[e[0]] ? e[0] : NaN) && typeof e[1] === 'string' && Number.isFinite(e[2])))
     && typeof J.pg === 'string' && l(J.cx) && J.cx.length === CAIXAS && J.cx.every((c) => l(c) && c.length === 4 && typeof c[0] === 'string' && c.slice(1).every(Number.isFinite)) && l(J.aa) && J.aa.every(Number.isSafeInteger) && l(J.rs) && J.rs.length === RADIOS && J.rs.every((r) => l(r) && r.length === 8 && typeof r[3] === 'string' && [0, 1, 2, 4, 5, 6, 7].every((k) => Number.isFinite(r[k]))) && Number.isSafeInteger(J.xn) && (J.x === null || (l(J.x) && J.x.length === 4 && Number.isSafeInteger(J.x[0]) && ['luz', 'oxi', 'grav'].includes(J.x[1]) && typeof J.x[2] === 'string' && Number.isInteger(J.x[3])))
     && !!J.o && (J.a === 2 || J.a === 4) && Object.keys(OPCOES).every((k) => Number.isFinite(J.o[k]));
 }

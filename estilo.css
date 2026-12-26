@@ -82,7 +82,7 @@ input:focus{outline:0;border-color:#12a3a8}
 #btAcao.alerta{background:#c81e2b;color:#fff}
 .partida #btMenu,.partida .forajogo{display:none}#hud:not(.partida) #btSair{display:none}
 .rotulo.parceiro .nome{background:#c81e2b}
-#hud:has(~#mesa:not([hidden])) :is(#btMapa,#topo,#gps,#andares,#btPoder,#sabotar,#ordens,#admin,#radio,#carga,#btLuz,#alarme,#btFalar,#base,#estado,#lista){display:none}
+#hud:has(~#mesa:not([hidden])) :is(#btMapa,#topo,#gps,#andares,#btPoder,#btClasse,#classe,#sabotar,#ordens,#admin,#radio,#carga,#btLuz,#alarme,#btFalar,#base,#estado,#lista){display:none}
 
 .cheia{position:absolute;z-index:4;inset:0;display:grid;align-content:center;justify-items:center;gap:6px;padding:28px;text-align:center;background:#0d5f63e8;color:#fff}
 .cheia.imp{background:#7d101aea}
@@ -174,11 +174,11 @@ input:focus{outline:0;border-color:#12a3a8}
 #alarme{pointer-events:auto;cursor:pointer}
 #gps{position:absolute;left:38%;bottom:14px;transform:translateX(-50%);max-width:36cqw;min-height:44px;padding:4px 8px 4px 16px;border-radius:22px;background:#7a1fd0e6;color:#fff;font-size:15px;line-height:1.15;display:flex;align-items:center;gap:8px;text-align:left}
 #gps i{font-style:normal;font-size:22px;line-height:1;padding:0 6px}
-#ordens,#admin,#radio,#carga{position:absolute;z-index:3;right:12px;bottom:12px;width:min(60cqw,430px);max-height:calc(100% - 74px);overflow:auto;padding:12px;border-radius:22px;background:#10232cf2;color:#fff;pointer-events:auto;touch-action:pan-y}
-#ordens header,#admin header,#radio header,#carga header{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:17px}#ordens header b,#admin header b,#radio header b,#carga header b{flex:1}
-#ordens div,#admin div,#radio div,#carga div{display:grid;grid-template-columns:1fr 1fr;gap:7px}#ordens i,#admin i,#radio i,#carga i{grid-column:1/-1;font-style:normal;font-size:14px;opacity:.8;margin-top:3px}
-#ordens button,#admin button,#radio button,#carga button{min-height:46px;padding:4px 12px;border-radius:14px;background:#ff8a1f;color:#10232c;font-size:16px;line-height:1.1}#ordens .claro,#admin .claro,#radio .claro,#carga .claro{background:#f4f6f4;font-size:15px;min-height:44px}
-.pc #ordens,.pc #admin,.pc #radio,.pc #carga{right:28px;bottom:28px}
+#ordens,#admin,#radio,#carga,#classe{position:absolute;z-index:3;right:12px;bottom:12px;width:min(60cqw,430px);max-height:calc(100% - 74px);overflow:auto;padding:12px;border-radius:22px;background:#10232cf2;color:#fff;pointer-events:auto;touch-action:pan-y}
+#ordens header,#admin header,#radio header,#carga header,#classe header{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:17px}#ordens header b,#admin header b,#radio header b,#carga header b,#classe header b{flex:1}
+#ordens div,#admin div,#radio div,#carga div,#classe div{display:grid;grid-template-columns:1fr 1fr;gap:7px}#ordens i,#admin i,#radio i,#carga i,#classe i{grid-column:1/-1;font-style:normal;font-size:14px;opacity:.8;margin-top:3px}
+#ordens button,#admin button,#radio button,#carga button,#classe button{min-height:46px;padding:4px 12px;border-radius:14px;background:#ff8a1f;color:#10232c;font-size:16px;line-height:1.1}#ordens .claro,#admin .claro,#radio .claro,#carga .claro,#classe .claro{background:#f4f6f4;font-size:15px;min-height:44px}
+.pc #ordens,.pc #admin,.pc #radio,.pc #carga,.pc #classe{right:28px;bottom:28px}
 #admin .verde{background:#2f9e63;color:#fff}
 #linhaComando{display:flex;gap:6px;justify-content:center}#linhaComando button{white-space:nowrap}#btPreparar:disabled{white-space:normal;line-height:1.1}.baixo #btPreparar{padding:0 14px}.baixo #estado{max-width:none;white-space:pre}#btAdmin{min-height:44px;padding:0 12px;border-radius:22px;background:#10232ce6;color:#fff}
 #frestas{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0a1216 0 9%,#0000 13% 87%,#0a1216 91%),repeating-linear-gradient(#0a1216 0 4.6%,#0000 5.2% 16%,#0a1216 16.6%)}
@@ -219,7 +219,7 @@ input:focus{outline:0;border-color:#12a3a8}
 .pc #mesa{inset:24px;grid-template-columns:minmax(0,560px) minmax(280px,400px);justify-content:space-between}.pc #mesaVotos,.pc #mesaChat{border-radius:26px;padding:16px}
 @container (max-aspect-ratio:1){#mesa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(200px,1fr)}#mesaVotos{border-radius:0 0 26px 26px}}
 /* com a tela girada, o dedo corre no outro eixo */
-.girado :is(#conversa,#prontas,#votantes,#movs,#sabotar,#ordens,#admin,#radio,#carga,#ajustes){touch-action:pan-x pan-y}
+.girado :is(#conversa,#prontas,#votantes,#movs,#sabotar,#ordens,#admin,#radio,#carga,#classe,#ajustes){touch-action:pan-x pan-y}
 .pc #estado{font-size:17px}
 .pc #falar{top:auto;bottom:24px}
 .pc #tela{cursor:grab}.pc #tela:active{cursor:grabbing}
@@ -253,3 +253,20 @@ input:focus{outline:0;border-color:#12a3a8}
 #fimMoedas{margin:0;align-self:center;font-weight:800;color:#ffd257}#fimMoedas[hidden]{display:none}
 /* símbolo do rank ao lado do nome */
 .comrank{background-repeat:no-repeat}.nome.comrank{background-size:26px;background-position:5px 50%;padding:5px 11px 5px 35px}.votante .comrank{background-size:24px;background-position:0 50%;padding:4px 0 4px 28px}#resumo .comrank{background-size:24px;background-position:0 50%;padding:3px 0 3px 29px}
+
+/* classes */
+#btClasse{position:absolute;right:110px;bottom:227px;width:74px;height:74px;padding:0 6px;border-radius:40px;background:#0f7d83;color:#fff;font-size:15px;line-height:1.1;font-weight:700}
+#btClasse:disabled{background:#10232ce6;opacity:.75}
+@container (max-height:350px){#btClasse{right:292px;bottom:136px}}
+#hud:not(:has(#btMatar:not([hidden]))) #btClasse{right:104px;bottom:136px;width:84px;height:84px}
+.pc #btClasse,.pc #hud:not(:has(#btMatar:not([hidden]))) #btClasse{right:28px;bottom:250px;width:auto;min-width:150px;height:52px;padding:0 18px;border-radius:26px;font-size:17px}
+#hud:has(:is(#classe,#ordens):not([hidden])) :is(#btMatar,#btPoder){visibility:hidden}
+#hud:has(#classe:not([hidden])) #btClasse{visibility:hidden}
+#classe .retrato{width:34px;height:34px;flex:none}
+#classe .pessoa,#classe .sinal{display:flex;align-items:center;gap:8px;text-align:left}
+#classe .pessoa b,#classe .sinal b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#classe .sinal{min-height:44px;padding:3px 10px 3px 6px;border-radius:14px;background:#ffffff1c}
+#classe .sinal em{font-style:normal;font-size:14px;font-weight:700;color:#7ee2a0}#classe .sinal.morto em{color:#ff9a9f}#classe .sinal.preso em{color:#ffd479}
+#papelClasse{margin-top:10px;padding:10px 18px;border-radius:16px;background:#ffffff24;max-width:460px}#papelClasse b{display:block;font-size:1.25em}
+#lista .classe{color:#7ee2e6}
+#resumo td.papel small{display:block;font-size:.82em;opacity:.8;font-weight:600}

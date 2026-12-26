@@ -10,6 +10,7 @@ export class Portaria {
   async fetch(req) {
     const u = new URL(req.url);
     if (u.pathname === '/rank') { const q = await req.json(); for (const [f, a] of this.todos()) if (Number.isInteger(q[a.id])) this.por(f, a, { rk: q[a.id] }); return new Response('ok'); }
+    if (u.pathname === '/classes') { const q = await req.json(); for (const [id, c] of Object.entries(q)) { if (c) await this.s.put(`c:${id}`, { c, em: agora() }); else await this.s.delete(`c:${id}`); } return new Response('ok'); } // para a próxima partida não repetir
     if (u.pathname === '/terminou' || u.pathname === '/soltou') { const { sala, uids } = await req.json(); for (const id of uids) { const v = await this.s.get(`j:${id}`); if (v?.sala === sala) await this.s.delete(`j:${id}`); } return new Response('ok'); }
     const par = new WebSocketPair(), [cliente, fio] = Object.values(par); this.ctx.acceptWebSocket(fio); fio.serializeAttachment({ id: '', em: agora() }); return new Response(null, { status: 101, webSocket: cliente });
   }
@@ -102,7 +103,7 @@ export class Portaria {
     if (alarme) await this.s.setAlarm(alarme); this.avisarFila();
   }
   async abrir(vai, tam, modo) {
-    const id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, b: hexa(16) }));
+    const id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, b: hexa(16) })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
     try {
       const r = await this.env.SALA.get(this.env.SALA.idFromName(id), { locationHint: 'sam' }).fetch('https://sala/preparar', { method: 'POST', body: JSON.stringify({ id, modo, gente, bots: Math.max(0, tam - gente.length) }) }); if (!r.ok) throw new Error(`sala ${r.status}`);
       for (const [i, [f]] of vai.entries()) { await this.s.put(`j:${gente[i].uid}`, { sala: id, b: gente[i].b, em: agora() }); this.mandar(f, { t: 'sala', sala: id, b: gente[i].b, n: gente.length }); }

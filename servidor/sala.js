@@ -23,11 +23,11 @@ export class Sala {
   async preparar({ id, modo, gente, bots }) {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
     this.g = { id, modo, criada: agora(), inicio: 0, gravada: false,
-      gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, afk: false, saiu: false, caiu: agora() })) };
+      gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', afk: false, saiu: false, caiu: agora() })) };
     this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') }));
     this.m = criarMotor({ ausente: CAIU }); this.povoar(); await this.guardar(); this.rodar();
   }
-  povoar() { for (const p of this.g.gente) this.m.pessoa(p.id, p); this.g.bots.forEach((b, i) => this.m.boneco(i, b)); this.m.regras({ imp: impostores(this.g.gente.length + this.g.bots.length) }); }
+  povoar() { for (const p of this.g.gente) this.m.pessoa(p.id, p); this.g.bots.forEach((b, i) => this.m.boneco(i, b)); this.m.regras({ imp: impostores(this.g.gente.length + this.g.bots.length), cla: this.g.modo === 'classico' ? 1 : 0 }); }
   async guardar() { if (!this.g) return; this.g.motor = this.m.J.f === 'espera' ? null : this.m.guardar(); await this.ctx.storage.put('partida', this.g); await this.ctx.storage.setAlarm(agora() + 10000); }
   async alarm() { if (this.g && this.m) await this.guardar(); } // mantém a sala acordada e a cópia de segurança em dia
   rodar() { clearInterval(this.relogio); this.antes = agora(); this.vez = 0; this.relogio = setInterval(() => { try { this.passo(); } catch (e) { console.error('passo', e?.stack ?? e); } }, PASSO); }
@@ -64,7 +64,7 @@ export class Sala {
   portaria(rota, d) { const r = this.env.PORTARIA.get(this.env.PORTARIA.idFromName('unica')).fetch(`https://portaria${rota}`, { method: 'POST', body: JSON.stringify(d) }).catch((e) => console.error(rota, e)); this.ctx.waitUntil?.(r); return r; }
   passo() {
     const h = agora(), dt = Math.min(.25, (h - this.antes) / 1000); this.antes = h; const { m, g } = this; if (!m) return;
-    if (m.J.f === 'espera' && !g.inicio) { if ((this.fios.size && this.fios.size === g.gente.length) || h - g.criada > JUNTAR) { if (!this.fios.size) return h - g.criada > JUNTAR + 15000 ? this.fechar() : undefined; g.inicio = h; m.comecar(g.modo === 'rank'); this.guardar(); } else return; }
+    if (m.J.f === 'espera' && !g.inicio) { if ((this.fios.size && this.fios.size === g.gente.length) || h - g.criada > JUNTAR) { if (!this.fios.size) return h - g.criada > JUNTAR + 15000 ? this.fechar() : undefined; g.inicio = h; m.comecar(g.modo === 'rank', Object.fromEntries(g.gente.filter((p) => p.cl).map((p) => [p.id, p.cl]))); if (g.modo === 'classico') this.portaria('/classes', Object.fromEntries(g.gente.map((p) => [p.uid, m.J.cl[p.id] ?? '']))); this.guardar(); } else return; }
     for (const [id, f] of this.fios) if (h - f.visto > MUDO) { f.close(4002, 'sem sinal'); this.fios.delete(id); const p = g.gente.find((q) => q.id === id); p.caiu = h; m.ligar(id, false); }
     const vivos = g.gente.filter((p) => !m.J.d.includes(p.id));
     for (let r = dt; r > .001; r -= .05) m.passo(Math.min(.05, r));
