@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226114309';
-import { trocarCor, CORES } from './trocaCor.js?v=261226114309';
-import { montarNave } from './nave.js?v=261226114309';
-import * as N from './mapa.js?v=261226114309';
-import { clone } from './lib/SkeletonUtils.js?v=261226114309';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226114309';
-import { Rede, LIMITE } from './rede.js?v=261226114309';
-import * as R from './partida.js?v=261226114309';
-import { MUSICAS } from './radio.js?v=261226114309';
-import * as Som from './audio.js?v=261226114309';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226114309';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226141132';
+import { trocarCor, CORES } from './trocaCor.js?v=261226141132';
+import { montarNave } from './nave.js?v=261226141132';
+import * as N from './mapa.js?v=261226141132';
+import { clone } from './lib/SkeletonUtils.js?v=261226141132';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226141132';
+import { Rede, LIMITE } from './rede.js?v=261226141132';
+import * as R from './partida.js?v=261226141132';
+import { MUSICAS } from './radio.js?v=261226141132';
+import * as Som from './audio.js?v=261226141132';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226141132';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão']];
@@ -1604,7 +1604,7 @@ function decidir(id, t, a) {
     let base = J; for (const g of J.g) if (g[5] && g[5] !== 'carro') { const o = posDe(g[5]); if (o) base = R.soltar(base, g[5], ...chaoDe(o)); }
     for (const r of J.rs) if (r[3] && r[3] !== 'carro') { const o = posDe(r[3]); if (o) base = R.largarRadio(base, r[3], ...chaoDe(o)); }
     for (const c of J.cx) if (c[0] && c[0] !== 'carro') { const o = posDe(c[0]); if (o) { const [x, z, an] = chaoDe(o), q = { x, z }; N.colidir(q, .56, an); base = R.largarCaixa(base, c[0], arred(q.x), arred(q.z), an); } }
-    Q = R.reunir(base, id, a || null); if (Q === base) return; votos = new Map(); guardarLugares(o_);
+    Q = R.reunir(base, id, a || null); if (Q === base) return; votos = new Map(); suspeitas.clear(); guardarLugares(o_);
   } else if (t === 'sabotar') {
     const [tipo, sala] = String(a).split(':'), e = N.porId[sala]; if (agoraS() < sabotarEm - 1.5 || (tipo === 'grav' && (!e?.sala || e.fechada))) return;
     Q = R.sabotar(J, id, tipo, tipo === 'grav' ? sala : '');
@@ -1690,7 +1690,7 @@ function rodarPartida(dt) {
       if (J.f === 'votos' && J.z.length) mudarPartida({ ...J, v: J.v + 1, z: [] });
     } else bonecos = [];
     if (sou && J.f === 'espera') { const m = Number(ler('nave-musicas', '')) | 0, o = primeiraVez ? lerRegras(J.o) : { ...J.o }; primeiraVez = false; if (m > 0) o.mus = m; if (JSON.stringify(o) !== JSON.stringify(J.o)) mudarPartida({ ...J, v: J.v + 1, o }); }
-    mostrarSala();
+    mostrarSala(); if (J.f === 'fim') desenharFim();
   }
   if (souDono) { comandar(dt); } 
   desenharRelogio(); desenharAlarme(); desenharPoder();
@@ -1746,12 +1746,11 @@ function moverBonecos(dt) {
     if (mesa) {
       const l = lugar(Math.max(0, J.j.indexOf(b.id)));
       if (!morto || (J.f === 'resultado' && J.r?.x === b.id)) { b.x = l.x; b.z = l.z; b.y = 0; b.andar = 0; b.sobe = null; b.rota = []; b.rumo = l.rumo; animarBoneco(b, 'Parado'); b.alvo = null; b.pausa = 1 + Math.random() * 3; b.denuncia = 0; b.fazT = b.vaiT = -1; if (J.f === 'papel') b.fingiu = 0; }
-      if (J.f === 'reuniao') { b.votaEm = 0; const s = testemunhas.get(b.id); if (s && !morto && !b.contou && h > faseFim - 24) { b.contou = true; falaBoneco(b, `Foi ${quem(s).nome}! Eu vi!`); } }
+      if (J.f === 'reuniao') { b.votaEm = 0; if (b.sorteP !== J.p) { b.sorteP = J.p; b.sorte = Math.random(); } const s = testemunhas.get(b.id); if (s && !morto && !b.contou && h > faseFim - 24) { b.contou = true; falaBoneco(b, `Foi ${quem(s).nome}! Eu vi!`); } else if (!s && !morto && !b.contou && h > faseFim - J.s * (.25 + .5 * b.sorte)) { b.contou = true; palpite(b); } }
       if (J.f === 'votos' && !morto && !J.z.includes(b.id)) {
         if (!b.votaEm) b.votaEm = h + 4 + Math.random() * 12;
         else if (h > b.votaEm) {
-          const alvos = R.vivos(J).filter((x) => x !== b.id && !(J.i.includes(b.id) && J.i.includes(x))), s = testemunhas.get(b.id);
-          decidir(b.id, 'voto', s && alvos.includes(s) ? s : Math.random() < .55 || !alvos.length ? '' : alvos[Math.floor(Math.random() * alvos.length)]);
+          decidir(b.id, 'voto', votoDoBoneco(b));
           if (J.f !== 'votos') break;
         }
       }
@@ -2059,7 +2058,7 @@ const AJUSTES = [
   ['vel', 'Velocidade', 'Jogadores', [75, 150, 25], (v) => `${v}%`], ['ver', 'Visão da tripulação', '', [0, 4, 1], metros], ['vei', 'Visão do impostor', '', [0, 4, 1], metros],
   ['faca', 'Espera da faca', '', [10, 60, 5], seg], ['dis', 'Alcance da faca', '', [0, 2, 1], (v) => ['Curto', 'Médio', 'Longo'][v]],
   ['reu', 'Reuniões por pessoa', 'Reunião', [0, 5, 1], (v) => v], ['conv', 'Tempo de conversa', '', [15, 120, 15], seg], ['vot', 'Tempo de votação', '', [15, 180, 15], seg],
-  ['sec', 'Voto secreto', '', [0, 1, 1], simNao], ['rev', 'Contar se era impostor', '', [0, 1, 1], simNao],
+  ['sec', 'Voto secreto', '', [0, 1, 1], simNao], ['rev', 'Contar se era impostor', '', [0, 1, 1], simNao], ['pul', 'Pular pode vencer', '', [0, 1, 1], simNao],
 ];
 const guardarRegras = (o) => guardar('nave-regras', JSON.stringify(Object.fromEntries(AJUSTES.map(([k]) => [k, o[k]]))));
 const mudarRegras = (o) => { guardarRegras(o); mudarPartida({ ...J, v: J.v + 1, o }); };
@@ -2077,11 +2076,12 @@ function lerRegras(o) { // regras da última vez, conferidas uma a uma
 }
 $('btPadrao').addEventListener('click', () => { if (souDono && J.f === 'espera') mudarRegras({ ...R.OPCOES, mus: J.o.mus, bot: J.o.bot }); });
 $('btFecharOpcoes').addEventListener('click', () => { $('opcoes').hidden = true; });
-$('btComecar').addEventListener('click', () => {
+$('btComecar').addEventListener('click', comecarPartida);
+function comecarPartida() {
   if (!souDono) return;
   $('opcoes').hidden = true; testemunhas.clear(); ausentes.clear();
   mudarPartida(R.comecar(J, [eu(), ...pessoas().map((o) => o.id), ...bonecos.map((b) => b.id)]));
-});
+}
 function desenharPapel() {
   const v = J.f === 'papel' && J.j.includes(eu()); $('papel').hidden = !v;
   if (!v) return;
@@ -2096,9 +2096,9 @@ function desenharMesa() {
   if (!v) return;
   const [chamou, morto] = J.m ?? [], posso = J.f === 'votos' && !J.d.includes(eu()) && !J.z.includes(eu()) && meuVoto === null;
   const res = J.f === 'resultado' && J.r;
-  $('mesaTitulo').textContent = res ? (J.r.x ? `${quem(J.r.x).nome} vai para a prisão` : J.r.e ? 'Empate' : 'Ninguém foi preso')
+  $('mesaTitulo').textContent = res ? (J.r.x ? `${quem(J.r.x).nome} vai para a prisão` : J.r.e === 1 ? 'Empate' : 'Ninguém foi preso')
     : morto ? `${quem(chamou).nome} achou o corpo de ${quem(morto).nome}` : `${quem(chamou).nome} chamou a reunião`;
-  $('mesaFase').textContent = res ? (J.r.x ? (!J.o.rev ? 'Ninguém sabe se era impostor.' : J.i.includes(J.r.x) ? 'Era impostor.' : 'Não era impostor.') : J.r.e ? 'Ninguém foi preso.' : 'A nave segue viagem.')
+  $('mesaFase').textContent = res ? (J.r.x ? (!J.o.rev ? 'Ninguém sabe se era impostor.' : J.i.includes(J.r.x) ? 'Era impostor.' : 'Não era impostor.') : ['A nave segue viagem.', 'Ninguém foi preso.', 'Faltaram votos: são precisos 2 para prender alguém.', 'Pular teve mais votos.', 'Todos pularam.'][J.r.e] ?? '')
     : J.f === 'reuniao' ? 'Conversem. A votação já vai abrir.' : fantasma() ? 'Os vivos estão votando.' : posso ? 'Toque em quem você quer prender.' : 'Voto feito. Esperando os outros.';
   $('barra').style.setProperty('--p', `${Math.round(R.progresso(J, !J.o.rev) * 100)}%`); $('barraTexto').textContent = `Tarefas da tripulação: ${Math.round(R.progresso(J, !J.o.rev) * 100)}%`;
   $('mesa').classList.toggle('muitos', J.j.length > 9); $('votantes').replaceChildren(...J.j.map((id) => {
@@ -2112,6 +2112,8 @@ function desenharMesa() {
     b.addEventListener('click', () => { escolha = escolha === id ? null : id; desenharMesa(); });
     return b;
   }));
+  const pl = res ? J.r.l.filter(([, a]) => !a) : []; $('pularam').hidden = !pl.length; // quem pulou também aparece
+  if (pl.length) $('pularam').replaceChildren(el('span', '', pl.length === 1 ? '1 pulou' : `${pl.length} pularam`), ...pl.map(([q2]) => { const p = el('i'); p.style.background = q2 ? hexCor(quem(q2).cor) : '#7b888d'; p.title = q2 ? quem(q2).nome : 'Voto secreto'; return p; }));
   $('btVotar').hidden = $('btPular').hidden = !posso;
   $('btVotar').disabled = !escolha; $('btVotar').textContent = escolha ? `Votar em ${quem(escolha).nome}` : 'Escolha alguém';
   $('tempoCaixa').hidden = !!res;
@@ -2124,7 +2126,7 @@ function anotar(id, x) {
   const q = quem(id), p = el('p', id === eu() ? 'minha' : ''), n = el('b', '', id === eu() ? 'Você' : q.nome), i = el('i'); i.style.background = hexCor(q.cor);
   p.append(i, n, ` ${x}`); const c = $('conversa'); c.querySelector('.vazia')?.remove(); c.append(p);
   while (c.children.length > 40) c.firstChild.remove();
-  c.scrollTop = 1e6; if (souDono) responderBonecos(id, x);
+  c.scrollTop = 1e6; if (souDono) { acusar(id, x); responderBonecos(id, x); }
 }
 // ---------- frases prontas: tocar envia; as que terminam em … pedem uma sala ou uma pessoa
 const NO = { ref: 'no', lab: 'no', oxi: 'no', rea: 'no', dep: 'no', lim: 'no', obs: 'no', dor: 'no', han: 'no', tan: 'nos', bat: 'nas' };
@@ -2140,6 +2142,22 @@ function desenharFrases(k = -1) {
 // os bonecos respondem às perguntas prontas (ou parecidas). O impostor inventa onde estava
 let ondeCorpo = '';
 function guardarLugares(corpo) { ondeCorpo = corpo ? N.espacoEm(corpo.x, corpo.z, N.andarDe(corpo.y), .6)?.id ?? '' : ''; for (const b of bonecos) b.estava = N.espacoEm(b.x, b.z, b.andar, .6)?.id ?? ''; }
+// quem é acusado na conversa vira suspeito para os bonecos; "eu vi" pesa mais
+const suspeitas = new Map(), liso = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function acusar(id, x) {
+  const t = liso(x); if (J.d.includes(id) || J.f === 'resultado' || !/\b(foi|votem|votar|vote|vi|viu|impostor|matou|suspeito|suspeita)\b/.test(t) || /nao foi|estava com|\?/.test(t)) return;
+  for (const q of R.vivos(J)) { const n = liso(quem(q).nome); if (q !== id && n.length > 1 && ` ${t.replace(/[^a-z0-9_ ]/g, ' ')} `.includes(` ${n} `)) suspeitas.set(q, (suspeitas.get(q) || 0) + (/\bvi\b/.test(t) ? 2 : 1)); }
+}
+function palpite(b) { // de vez em quando um boneco desconfia de alguém; o impostor faz isso mais, para despistar
+  const imp = J.i.includes(b.id), alvos = R.vivos(J).filter((x) => x !== b.id && !(imp && J.i.includes(x))); if (!alvos.length || Math.random() > (imp ? .35 : .14)) return;
+  const x = quem(alvos[Math.floor(Math.random() * alvos.length)]).nome; falaBoneco(b, [`Acho que foi ${x}`, `Votem em ${x}`, `${x} é suspeito`][Math.floor(Math.random() * 3)]);
+}
+function votoDoBoneco(b) { // viu o crime: vota nele. Senão, quase sempre segue as acusações; sem nenhuma, às vezes arrisca
+  const alvos = R.vivos(J).filter((x) => x !== b.id && !(J.i.includes(b.id) && J.i.includes(x))), s = testemunhas.get(b.id); if (s && alvos.includes(s)) return s; if (!alvos.length) return '';
+  const l = alvos.map((x) => [x, suspeitas.get(x) || 0]).filter((q) => q[1]), soma = l.reduce((n, q) => n + q[1], 0), segue = Math.min(.8, .15 + .2 * Math.max(0, ...l.map((q) => q[1]))), sorte = Math.random(); // uma acusação só convence poucos
+  if (soma && sorte < segue) { let r = Math.random() * soma; for (const [x, n] of l) if ((r -= n) < 0) return x; }
+  return Math.random() < .45 ? '' : alvos[Math.floor(Math.random() * alvos.length)];
+}
 function responderBonecos(id, x) {
   if (/^b/.test(id) || J.d.includes(id) || J.f === 'resultado') return;
   const t = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), vivos = R.embaralhar(bonecos.filter((b) => !J.d.includes(b.id))), fase = J.p, salas = N.ESPACOS.filter((e) => e.sala && !e.fechada && N.abertos.has(e.andar)); let l = [];
@@ -2166,9 +2184,30 @@ function desenharFim() {
   const imp = J.i.includes(eu()), jogou = J.j.includes(eu()), ganhei = jogou && (J.w === 'impostor') === imp;
   $('fim').classList.toggle('imp', J.w === 'impostor');
   $('fimTitulo').textContent = !jogou ? 'Fim da partida' : ganhei ? 'Vitória!' : 'Derrota';
-  $('fimTexto').textContent = `${J.q === 'oxigenio' ? 'O oxigênio acabou e o impostor venceu.' : J.w === 'impostor' ? (J.i.length > 1 ? 'Os impostores tomaram a nave.' : 'O impostor tomou a nave.') : J.q === 'tarefas' ? 'A tripulação completou as tarefas.' : 'A tripulação salvou a nave.'} ${J.i.length > 1 ? 'Eram' : 'Era'} ${lista(J.i.map((x) => (x === eu() ? 'você' : quem(x).nome)))}.`;
+  desenharResumo(); $('btProxima').disabled = !souDono; $('btProxima').textContent = souDono ? 'Próxima partida' : 'Esperando o dono da sala';
+  $('fimTexto').textContent = `${J.q === 'oxigenio' ? 'O oxigênio acabou e o impostor venceu.' : J.w === 'impostor' ? (J.i.length > 1 ? 'Os impostores tomaram a nave.' : 'O impostor tomou a nave.') : J.q === 'tarefas' ? 'A tripulação completou as tarefas.' : 'A tripulação salvou a nave.'}`;
 }
 
+// quem era quem e o que cada um fez: impostores primeiro, depois quem mais ajudou
+function desenharResumo() {
+  const l = R.resumo(J).sort((a, b) => b.imp - a.imp || b.elim - a.elim || b.certos - a.certos || b.fez - a.fez), t = el('table'), h = el('tr');
+  for (const [c, x] of [['', 'Jogador'], ['', 'Era'], ['', 'Fim'], ['n', 'Elimin.'], ['n', 'Tarefas'], ['n', 'Votos certos']]) { const e = el('th', c, x); e.scope = 'col'; h.append(e); }
+  const cab = el('thead'), corpo = el('tbody'); cab.append(h);
+  for (const q of l) {
+    const p = quem(q.id), r = el('tr', `${q.imp ? 'impostor' : ''}${q.id === eu() ? ' eu' : ''}`), n = el('td'), f = verFoto(q.id, 0), d = el('div'); d.append(f, el('b', '', q.id === eu() ? `${p.nome} (você)` : p.nome)); n.append(d);
+    r.append(n, el('td', 'papel', q.imp ? 'Impostor' : 'Tripulante'), el('td', '', q.fim), el('td', 'n', q.imp ? q.elim : '–'), el('td', 'n', q.imp ? '–' : `${q.fez}/${q.de}`), el('td', 'n', q.imp ? '–' : q.certos)); corpo.append(r);
+  }
+  t.append(cab, corpo); $('resumo').replaceChildren(t); $('resumo').scrollTop = 0;
+}
+$('btProxima').addEventListener('click', () => { if (!souDono || J.f !== 'fim') return; mudarPartida(R.avancar(J, votos)); comecarPartida(); });
+function sairDaPartida() { // volta para a tela inicial; os outros seguem jogando
+  $('confirmaSair').hidden = true; fecharTarefa(); if (carro.q === eu()) soltarCarro();
+  rede.sair(); salaAtual = ''; esquecerPartida(); sentar(); abrirMenu(true);
+}
+$('btSairFim').addEventListener('click', sairDaPartida);
+$('btSair').addEventListener('click', () => { $('confirmaSair').hidden = false; });
+$('btFicar').addEventListener('click', () => { $('confirmaSair').hidden = true; });
+$('btSairMesmo').addEventListener('click', sairDaPartida);
 // ---------- laço
 function passo(dt) {
   const j = jogador, q = !menu && !j.ocupado && !travado() ? vontade() : null, alma = fantasma();

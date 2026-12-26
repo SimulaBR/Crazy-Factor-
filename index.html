@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="comconta">
 <head>
-<script>fetch("versao.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(/^\d+$/.test(v)&&v>"261226114309"&&!location.search.includes(v))location.replace(location.pathname+"?"+v+location.hash)}).catch(()=>{})</script>
+<script>fetch("versao.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(/^\d+$/.test(v)&&v>"261226141132"&&!location.search.includes(v))location.replace(location.pathname+"?"+v+location.hash)}).catch(()=>{})</script>
 <meta charset="utf-8">
 <title>Crazy Factor</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=261226114309">
-<link rel="stylesheet" href="conta.css?v=261226114309">
+<link rel="stylesheet" href="estilo.css?v=261226141132">
+<link rel="stylesheet" href="conta.css?v=261226141132">
 </head>
 <body>
 <div id="palco">
@@ -23,6 +23,7 @@
     <button id="btMapa" class="redondo" data-tecla="M">Mapa</button>
     <button id="btMenu" class="redondo" aria-label="Trocar animal e cor">Traje</button>
     <button id="btCamera" class="redondo" data-tecla="C" aria-label="Trocar câmera">Câmera</button>
+    <button id="btSair" class="redondo">Sair</button>
     <button id="btMov" class="redondo" aria-label="Testar movimentos">Gestos</button>
   </div>
   <div id="aviso" role="status"></div>
@@ -71,6 +72,7 @@
   <header><div><h2 id="mesaTitulo"></h2><p id="mesaFase" role="status"></p></div><div id="tempoCaixa"><b id="tempo">0</b> s</div></header>
   <div id="barra"><span id="barraTexto"></span></div>
   <div id="votantes"></div>
+  <div id="pularam" hidden></div>
   <div id="votar"><button id="btVotar">Escolha alguém</button><button id="btPular">Pular voto</button></div>
   </div>
   <div id="mesaChat">
@@ -80,7 +82,8 @@
   </div>
 </section>
 
-<section id="fim" class="cheia" hidden><h2 id="fimTitulo"></h2><p id="fimTexto"></p><p class="fraco">A sala volta sozinha em instantes.</p></section>
+<section id="fim" class="cheia" hidden><h2 id="fimTitulo"></h2><p id="fimTexto"></p><div id="resumo" tabindex="0" role="region" aria-label="Resumo da partida"></div><div id="fimBotoes"><button id="btSairFim">Sair</button><button id="btProxima">Próxima partida</button></div></section>
+<div id="confirmaSair" role="dialog" aria-label="Sair da partida" hidden><div><b>Sair da partida?</b><p>Ela continua sem você.</p><div><button id="btFicar">Ficar</button><button id="btSairMesmo">Sair</button></div></div></div>
 
 </div>
 
@@ -103,6 +106,6 @@
 </section>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="conta.js?v=261226114309"></script>
+<script type="module" src="conta.js?v=261226141132"></script>
 </body>
 </html>
