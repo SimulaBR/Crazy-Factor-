@@ -1,0 +1,47 @@
+name: Robô do jogo
+# abre os pacotes .zip enviados para o repositório e coloca o jogo no ar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: jogo
+  cancel-in-progress: false
+jobs:
+  jogo:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Abrir pacotes
+        id: pacotes
+        run: |
+          shopt -s nullglob
+          [ -f config.js ] && cp config.js /tmp/config.js
+          n=0
+          for z in *.zip; do unzip -o -q "$z"; rm "$z"; n=$((n+1)); done
+          [ -f /tmp/config.js ] && cp /tmp/config.js config.js
+          if [ "$n" -gt 0 ]; then
+            git config user.name "robo-do-jogo"
+            git config user.email "robo@users.noreply.github.com"
+            git add -A && git commit -q -m "Pacotes abertos pelo robô" && git push
+          fi
+          if [ ! -f index.html ]; then echo "Ainda não tem jogo aqui: envie o jogo.zip"; exit 0; fi
+          mkdir -p _site
+          cp -r *.html *.css *.js lib modelos _site/
+          echo "tem=sim" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pacotes.outputs.tem == 'sim'
+        with:
+          path: _site
+      - id: pages
+        if: steps.pacotes.outputs.tem == 'sim'
+        uses: actions/deploy-pages@v4
