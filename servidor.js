@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261226161042';
+import { ENDERECO, CHAVE } from './config.js?v=261226172943';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -51,6 +51,9 @@ export async function novaSenha(senha) { await pedir('/auth/v1/user', { password
 export async function sair() { try { await pedir('/auth/v1/logout?scope=local', undefined, { dono: true }); } catch { /* sai deste aparelho de qualquer jeito */ } guardar(null); }
 export const minhaConta = (nick) => pedir('/rest/v1/rpc/minha_conta', nick ? { p_nick: nick } : {}, { dono: true });
 export const comprar = (id) => pedir('/rest/v1/rpc/comprar_personagem', { p_id: id }, { dono: true });
+export const meuRank = () => pedir('/rest/v1/rpc/meu_rank', {}, { dono: true });
+export const melhores = () => pedir('/rest/v1/rpc/melhores', {}, { dono: true });
+export const trocarNick = (nick) => pedir('/rest/v1/rpc/trocar_nick', { p_nick: nick }, { dono: true });
 export const usar = (id, cor) => pedir('/rest/v1/rpc/usar_personagem', { p_id: id, p_cor: cor }, { dono: true });
 // quem chega pelo link do Gmail traz a sessão no endereço; devolve 'senha', 'entrou', 'vencido' ou ''
 export function lerEndereco() {

@@ -728,13 +728,14 @@ export function criarMotor({ ausente = 120000 } = {}) {
 }
   // ---------- daqui para baixo, só existe no servidor
   const D = () => performance.now(), LADO = N.PASSO + .8;
-  let ultimaV = -1, encerrado = false, primeira = false;
+  const deGente = new Map(); let encerrado = false, primeira = false;
   const pessoasS = () => [...outros.values()].filter((o) => !o.bot);
   function robosNaBase() { for (const r of robos) { Object.assign(r, { rumo: -Math.PI / 2, andar: 1, tipo: 0, alvo: '', etapa: 0, t: 0, rota: null }); Object.assign(r.pos, { x: 16.45, y: N.yDo(1), z: VAGAS[r.i] }); animarRobo(r, 'Desativado'); } }
   const por = (o, x, y, z, rumo) => { Object.assign(o.pos, { x, y, z }); o.rumo = rumo; o.folga = 1; };
   let navePor = 4;
   function mudarPartida(Q) {
-    const a = J; J = Q; const quer = Q.f === 'espera' ? 4 : Q.a; if (quer !== navePor) { navePor = quer; N.abrirAndares(quer); }
+    const a = J; J = Q; if (Q.k === a.k && Q.d.length > a.d.length) { const q = Q.ab.findIndex((n, i) => n > (a.ab[i] | 0)), v = Q.d.find((x) => !a.d.includes(x)); if (q >= 0 && v && !/^b/.test(v)) deGente.set(Q.j[q], (deGente.get(Q.j[q]) | 0) + 1); }
+    const quer = Q.f === 'espera' ? 4 : Q.a; if (quer !== navePor) { navePor = quer; N.abrirAndares(quer); }
     if (Q.p !== a.p || Q.k !== a.k) aoFase(a);
     const x = Q.x, y = a.x;
     if (x && x[0] !== y?.[0]) { sabFim = agoraS() + R.TEMPO_OXI; if (Q.f === 'jogo') chamarBonecos(); }
@@ -845,16 +846,16 @@ export function criarMotor({ ausente = 120000 } = {}) {
   }
   return {
     get J() { return J; }, get encerrado() { return encerrado; }, N, R, outros, bonecos, robos, carro, nave, decidir, mudarPartida, visao, pacote, receber, passo,
-    acabarFase() { faseFim = 0; }, regras(o) { J = { ...J, o: { ...J.o, ...o } }; },
+    eliminou: (id) => deGente.get(id) | 0, acabarFase() { faseFim = 0; }, regras(o) { J = { ...J, o: { ...J.o, ...o } }; },
     pessoa(id, { nome, animal, cor }) { const n = outros.size, l = lugar(n); outros.set(id, { id, nome, animal, cor, pos: { x: l.x, y: 0, z: l.z }, rumo: l.rumo, armario: 0, anim: ['Parado', 0, 1], ligado: false, visto: D(), sorte: 0 }); },
     boneco(n, { nome, animal, cor }) { const l = lugar(outros.size), b = { ...criarBoneco(`b${n}`, animal, cor, nome), x: l.x, z: l.z, rumo: l.rumo }; bonecos.push(b); atualizarOutro(b.id, { an: b.animal, c: b.cor, n: b.nome, p: [b.x, b.z, b.rumo, 0], a: [b.anim, 0, 1], m: { i: 0, x: '' } }); },
-    comecar() { mudarPartida(R.comecar(J, [...outros.keys()])); return J.f === 'papel'; },
+    comecar(rank) { mudarPartida(R.comecar(J, [...outros.keys()], rank ? bonecos.map((b) => b.id) : [])); return J.f === 'papel'; },
     ligar(id, v) { const o = outros.get(id); if (!o) return; o.ligado = v; o.visto = D(); if (v) { ausentes.delete(id); o.pedidoN = 0; o.falaN = 0; o.enviado = null; o.volta = J.f === 'jogo' ? [arred(o.pos.x), arred(o.pos.z), arred(o.pos.y)] : null; if (N.andarDe(o.pos.y) !== N.NO_DUTO && J.f === 'jogo') { const y = N.yDo(N.andarDe(o.pos.y)), q = { x: o.pos.x, z: o.pos.z }; N.colidir(q, RAIO, N.andarDe(o.pos.y)); if (N.naCabine(o.pos.x, o.pos.z)) o.volta = [arred(o.pos.x), arred(o.pos.z), arred(o.pos.y)]; else { Object.assign(o.pos, { x: q.x, z: q.z, y }); o.volta = [arred(q.x), arred(q.z), arred(y)]; } } o.armario = 0; o.movEm = D() / 1000; } },
     abandonar(id) { if (J.j.includes(id) && !J.d.includes(id) && J.f !== 'fim') mudarPartida(R.sair(J, id)); },
-    guardar() { const h = agoraS(); return { J, fase: faseFim - h, sab: sabFim - h, carro: { ...carro }, portas: N.PORTAS.map((p) => p.n), el: [N.elevador.n, N.elevador.para], gente: [...outros.values()].map(({ id, bot, nome, animal, cor, pos, rumo }) => ({ id, bot: !!bot, nome, animal, cor, pos: { ...pos }, rumo })) }; },
+    guardar() { const h = agoraS(); return { J, gente_: [...deGente], fase: faseFim - h, sab: sabFim - h, carro: { ...carro }, portas: N.PORTAS.map((p) => p.n), el: [N.elevador.n, N.elevador.para], gente: [...outros.values()].map(({ id, bot, nome, animal, cor, pos, rumo }) => ({ id, bot: !!bot, nome, animal, cor, pos: { ...pos }, rumo })) }; },
     voltar(g) {
       for (const q of g.gente) { if (q.bot) { const b = { ...criarBoneco(q.id, q.animal, q.cor, q.nome), x: q.pos.x, y: N.yDo(N.andarDe(q.pos.y)), z: q.pos.z, andar: N.andarDe(q.pos.y), rumo: q.rumo }; bonecos.push(b); } outros.set(q.id, { ...q, armario: 0, anim: ['Parado', 0, 1], ligado: false, visto: D() }); if (!q.bot) delete outros.get(q.id).bot; }
-      J = g.J; navePor = J.f === 'espera' ? 4 : J.a; N.abrirAndares(navePor); const h = agoraS(); faseFim = h + Math.max(8, g.fase); sabFim = h + g.sab; facaEm = botaoEm = sabotarEm = h + 10; esperasFaca = new Map(J.i.map((x) => [x, h + 10])); Object.assign(carro, g.carro, { q: '' }); N.PORTAS.forEach((p, i) => { p.n = g.portas[i] ?? 0; }); N.viajar(g.el[0], g.el[1], g.el[1], true); robosNaBase(); if (J.f === 'votos') J = { ...J, v: J.v + 1, z: [] };
+      for (const [k, v] of g.gente_ ?? []) deGente.set(k, v); J = g.J; navePor = J.f === 'espera' ? 4 : J.a; N.abrirAndares(navePor); const h = agoraS(); faseFim = h + Math.max(8, g.fase); sabFim = h + g.sab; facaEm = botaoEm = sabotarEm = h + 10; esperasFaca = new Map(J.i.map((x) => [x, h + 10])); Object.assign(carro, g.carro, { q: '' }); N.PORTAS.forEach((p, i) => { p.n = g.portas[i] ?? 0; }); N.viajar(g.el[0], g.el[1], g.el[1], true); robosNaBase(); if (J.f === 'votos') J = { ...J, v: J.v + 1, z: [] };
     },
   };
 }

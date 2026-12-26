@@ -48,3 +48,15 @@
 #lobby.perfil .linha .forte{font-size:1.1em}
 .escolhe{display:grid;gap:.35em}.escolhe p{font-size:.95em;color:#39505a}.tamanhos{flex-wrap:nowrap}#lobby .tamanhos button{flex:1 1 0;padding:0 .4em;min-height:2.6em}#lobby .tamanhos button:first-child{flex:2 1 0}#lobby .tamanhos button:disabled{opacity:.45}#lobby.classico .linha button{padding:0 .5em}
 #lobby.classico .lateral{gap:.55em;padding:.8em 1em}.classico .sigla{font-size:2em}.classico .turma+.escolhe p,.classico .recado+.escolhe:not(:nth-child(2)) p{display:none}#lobby.classico .lateral .forte{min-height:2.7em}#lobby.classico .linha button{min-height:2.6em}
+
+/* loja e teste de microfone */
+.itens{grid-template-columns:1fr 1fr}.miudo{font-size:.9em;color:#39505a;text-align:center;text-wrap:balance}#lobby.loja .lateral>*{margin-block:0;flex:none}#lobby.loja .lateral{justify-content:safe center;gap:.5em}#lobby.loja dl{gap:.2em}#lobby .nick input{text-transform:none;letter-spacing:0;font-size:1.3em}
+#lobby .teste{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#lobby.opcoes .lateral>*{margin-block:0;flex:none}
+
+/* Rank */
+.distintivo{display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.4em .9em;border-radius:.9em;background:var(--elo);color:#fff}.distintivo span{display:grid;line-height:1.15}.distintivo b{font-size:1.15em;font-weight:800}.distintivo .estrelas{letter-spacing:.08em}.distintivo em{font-style:normal;font-size:.85em;text-align:right}
+#lobby.ranking .lateral{justify-content:flex-start;gap:.5em}#lobby.ranking .lateral>*{margin-block:0;flex:none}.melhores{display:grid;gap:.3em}.melhores div{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto 3em;gap:.5em;align-items:baseline;padding:.35em .7em;border-radius:.7em;background:#dfe6e5}.melhores .eu,.premios .eu{background:#bdeceb}.melhores em{font-style:normal;font-size:.9em}.melhores small{text-align:right}
+.premios{border-collapse:collapse;width:100%}.premios :is(th,td){padding:.32em .6em;text-align:right;border-bottom:1px solid #10232c22;font-variant-numeric:tabular-nums}.premios :is(th,td):first-child{text-align:left}.premios th{font-size:.85em;color:#39505a}
+#lobby .virada{position:absolute;left:1em;top:6em;width:min(40cqw,18em);display:grid;gap:.2em;padding:.8em 1em;text-align:left;background:#ffc53d;color:#10232c}.virada b{font-size:1.15em}
+.modos{gap:.6em}#lobby .modo{padding:0 .6em;min-width:0}.modo b{font-size:min(2em,6cqw)}
+#lobby.classico .fina button{min-height:2.2em;font-size:1em}.premios :is(th,td){padding:.26em .6em}#lobby.perfil .lateral{padding:.7em 1em;gap:.4em}#lobby.perfil dl{gap:.1em}#lobby.perfil .linha button{min-height:2.5em}

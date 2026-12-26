@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226161042';
-import { trocarCor, CORES } from './trocaCor.js?v=261226161042';
-import { montarNave } from './nave.js?v=261226161042';
-import * as N from './mapa.js?v=261226161042';
-import { clone } from './lib/SkeletonUtils.js?v=261226161042';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226161042';
-import { Rede, LIMITE } from './rede.js?v=261226161042';
-import * as R from './partida.js?v=261226161042';
-import { MUSICAS } from './radio.js?v=261226161042';
-import * as Som from './audio.js?v=261226161042';
-import { Voz } from './voz.js?v=261226161042';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226161042';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226172943';
+import { trocarCor, CORES } from './trocaCor.js?v=261226172943';
+import { montarNave } from './nave.js?v=261226172943';
+import * as N from './mapa.js?v=261226172943';
+import { clone } from './lib/SkeletonUtils.js?v=261226172943';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226172943';
+import { Rede, LIMITE } from './rede.js?v=261226172943';
+import * as R from './partida.js?v=261226172943';
+import { MUSICAS } from './radio.js?v=261226172943';
+import * as Som from './audio.js?v=261226172943';
+import { Voz } from './voz.js?v=261226172943';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226172943';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão']];
@@ -1462,7 +1462,7 @@ export async function fotoDePreso(animal, c, lado, nick) { // devolve a imagem p
   const b = await boneco(animal), g = cela.placa.getContext('2d'); g.fillStyle = '#10232c'; g.fillRect(0, 0, 512, 208); g.strokeStyle = '#f4f6f4'; g.lineWidth = 6; g.strokeRect(12, 12, 488, 184); g.fillStyle = '#f4f6f4'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = "800 30px 'Baloo 2', system-ui, sans-serif"; g.fillText('Crazy Factor', 256, 48); let n = 92; do g.font = `800 ${n}px 'Baloo 2', system-ui, sans-serif`; while (g.measureText(nick).width > 450 && (n -= 3)); g.fillText(nick, 256, 128); cela.texPlaca.needsUpdate = true;
   b.corpo.traverse((m) => { m.castShadow = false; }); trocarCor(b.corpo, CORES[c] ?? CORES.branco); tocarEm(b, 'Caixa_Parado'); b.mix.update(.4); b.corpo.updateMatrixWorld(true);
-  const mao = ['LeftHand', 'RightHand'].map((x) => { const v = new THREE.Vector3(); b.corpo.getObjectByName(`mixamorig${x}`)?.getWorldPosition(v); return v; }), gira = new THREE.Group(); gira.rotation.y = lado * .55; cela.m.position.set(0, (mao[0].y + mao[1].y) / 2 + .1, Math.max(mao[0].z, mao[1].z) + .1); gira.add(b.corpo, cela.m); cela.cena.add(gira); cela.cena.updateMatrixWorld(true);
+  const mao = ['LeftHand', 'RightHand'].map((x) => { const v = new THREE.Vector3(); b.corpo.getObjectByName(`mixamorig${x}`)?.getWorldPosition(v); return v; }), gira = new THREE.Group(); gira.rotation.y = lado * .55; cela.m.position.set(0, (mao[0].y + mao[1].y) / 2 + .1, Math.max(mao[0].z, mao[1].z) + (animal === 'Castor' ? .2 : .1)); /* o crachá do castor é mais saltado */ gira.add(b.corpo, cela.m); cela.cena.add(gira); cela.cena.updateMatrixWorld(true);
   const W = 400, H = 500, d = new Uint8Array(W * H * 4); render.setRenderTarget(cela.rt); semSalas(() => render.render(cela.cena, cela.cam)); render.readRenderTargetPixels(cela.rt, 0, 0, W, H, d); render.setRenderTarget(null); cela.cena.remove(gira); largar(b.corpo);
   const q = document.createElement('canvas'); q.width = W; q.height = H; const w = q.getContext('2d'), im = w.createImageData(W, H), claro = Uint8Array.from({ length: 256 }, (_, i) => 255 * (i / 255) ** (1 / 2.2));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = ((H - 1 - y) * W + x) * 4, o = (y * W + x) * 4; im.data[o] = claro[d[i]]; im.data[o + 1] = claro[d[i + 1]]; im.data[o + 2] = claro[d[i + 2]]; im.data[o + 3] = 255; }
@@ -2238,11 +2238,12 @@ $('btSairMesmo').addEventListener('click', () => sairDaPartida());
 export function entrarOnline(ligacao) {
   Som.iniciar(); redeLocal.sair(); for (const o of [...outros.values()]) tirarOutro(o);
   online = ligacao; rede = ligacao.rede; rede.aoEstado = mostrarSala; rede.aoPacote = receberPacote; rede.aoVoz = ouvirVoz; rede.aoFim = (motivo) => { if (online === ligacao) { const f = J.f === 'fim'; if (f && motivo === 'acabou') return; sairDaPartida(); if (!f) ligacao.caiu?.(motivo); } };
-  meuNome = ligacao.eu.nome; escolhido = ligacao.eu.animal; pintar(ligacao.eu.cor); vestir(); salaAtual = ligacao.nome; chegada = Date.now(); esquecerPartida(); navePor = 0;
+  moedasDaPartida(''); meuNome = ligacao.eu.nome; escolhido = ligacao.eu.animal; pintar(ligacao.eu.cor); vestir(); salaAtual = ligacao.nome; chegada = Date.now(); esquecerPartida(); navePor = 0;
   N.PORTAS.forEach((p) => { p.n = 0; delete p.dif; }); Object.assign(carro, { v: 0, x: -5.2, z: 4.7, rumo: .6, q: '', y: 0, vai: null }); N.viajar(0, 0, 0, true); sentar(); jaEntrou = true; primeiroPacote = true;
   if (TOQUE) (async () => { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* segue girando a página */ } })();
   fecharVitrine(); abrirMenu(false); cam.giro = jogador.rumo + Math.PI; tocar('Parado'); jogador.gesto = ''; enviado = ''; mostrarSala(); rede.comecar();
 }
+export function moedasDaPartida(t) { $('fimMoedas').textContent = t; $('fimMoedas').hidden = !t; }
 let primeiroPacote = false;
 function receberPacote(p, dados) { // dados: tudo que já se sabe de cada um
   const h = performance.now(), el_ = N.elevador;

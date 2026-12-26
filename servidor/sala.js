@@ -64,7 +64,7 @@ export class Sala {
   portaria(rota, d) { const r = this.env.PORTARIA.get(this.env.PORTARIA.idFromName('unica')).fetch(`https://portaria${rota}`, { method: 'POST', body: JSON.stringify(d) }).catch((e) => console.error(rota, e)); this.ctx.waitUntil?.(r); return r; }
   passo() {
     const h = agora(), dt = Math.min(.25, (h - this.antes) / 1000); this.antes = h; const { m, g } = this; if (!m) return;
-    if (m.J.f === 'espera' && !g.inicio) { if ((this.fios.size && this.fios.size === g.gente.length) || h - g.criada > JUNTAR) { if (!this.fios.size) return h - g.criada > JUNTAR + 15000 ? this.fechar() : undefined; g.inicio = h; m.comecar(); this.guardar(); } else return; }
+    if (m.J.f === 'espera' && !g.inicio) { if ((this.fios.size && this.fios.size === g.gente.length) || h - g.criada > JUNTAR) { if (!this.fios.size) return h - g.criada > JUNTAR + 15000 ? this.fechar() : undefined; g.inicio = h; m.comecar(g.modo === 'rank'); this.guardar(); } else return; }
     for (const [id, f] of this.fios) if (h - f.visto > MUDO) { f.close(4002, 'sem sinal'); this.fios.delete(id); const p = g.gente.find((q) => q.id === id); p.caiu = h; m.ligar(id, false); }
     const vivos = g.gente.filter((p) => !m.J.d.includes(p.id));
     for (let r = dt; r > .001; r -= .05) m.passo(Math.min(.05, r));
@@ -77,17 +77,17 @@ export class Sala {
   }
   gravar(anulada = false) {
     const { g, m } = this; if (g.gravada) return; g.gravada = true; const J = m.J, r = new Map(m.R.resumo(J).map((q) => [q.id, q]));
-    const jogadores = g.gente.map((p) => { const q = r.get(p.id), imp = J.i.includes(p.id); return { uid: p.uid, imp, resultado: p.afk ? 'afk' : anulada ? 'anulada' : imp === (J.w === 'impostor') ? 'ganhou' : 'perdeu', elim: q?.elim ?? 0, certos: q?.certos ?? 0, tarefas: q?.fez ?? 0, fim: { Vivo: 'vivo', Morto: 'morto', Preso: 'preso' }[q?.fim] ?? 'vivo', animal: p.animal, cor: p.cor, negados: m.outros.get(p.id)?.negados ?? 0 }; });
+    const jogadores = g.gente.map((p) => { const q = r.get(p.id), imp = J.i.includes(p.id); return { uid: p.uid, imp, resultado: p.afk ? 'afk' : anulada ? 'anulada' : imp === (J.w === 'impostor') ? 'ganhou' : 'perdeu', elim: q?.elim ?? 0, ...(g.modo === 'rank' ? { elim_paga: m.eliminou(p.id) } : {}), certos: q?.certos ?? 0, tarefas: q?.fez ?? 0, todas: !!q && !imp && q.de > 0 && q.fez >= q.de, fim: { Vivo: 'vivo', Morto: 'morto', Preso: 'preso' }[q?.fim] ?? 'vivo', animal: p.animal, cor: p.cor, negados: m.outros.get(p.id)?.negados ?? 0 }; });
     const dados = { id: g.id, modo: g.modo, venceu: anulada ? 'ninguem' : J.w, motivo: J.q || '', segundos: Math.round((agora() - g.inicio) / 1000), bonecos: g.bots.length, jogadores };
     this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) }); const tarefa = this.enviarResultado(dados); this.ctx.waitUntil?.(tarefa);
   }
   async enviarResultado(p) {
-    if (!this.env.CHAVE_PARTIDAS) return console.warn('Falta a CHAVE_PARTIDAS: o resultado não foi gravado'); let ok = false;
+    if (!this.env.CHAVE_PARTIDAS) return console.warn('Falta a CHAVE_PARTIDAS: o resultado não foi gravado'); let ok = false, pago = {};
     for (let k = 0; k < 4 && !ok; k++) {
-      try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/gravar_partida`, { method: 'POST', headers: { apikey: CHAVE.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chave: this.env.CHAVE_PARTIDAS.trim(), p }) }); ok = r.ok; if (!ok) console.error('gravar', r.status, await r.text()); if (r.status >= 400 && r.status < 500) break; } catch (e) { console.error('gravar', e); }
+      try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/gravar_partida`, { method: 'POST', headers: { apikey: CHAVE.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chave: this.env.CHAVE_PARTIDAS.trim(), p }) }); ok = r.ok; if (ok) pago = (await r.json().catch(() => null)) ?? {}; else console.error('gravar', r.status, await r.text()); if (r.status >= 400 && r.status < 500) break; } catch (e) { console.error('gravar', e); }
       if (!ok) await new Promise((f) => setTimeout(f, 1500 * (k + 1)));
     }
-    for (const f of this.fios.values()) this.mandar(f, { t: 'gravada', ok });
+    for (const [id, f] of this.fios) { const uid = this.g?.gente.find((q) => q.id === id)?.uid; this.mandar(f, { t: 'gravada', ok, ...pago[uid] }); }
   }
   fechar() {
     clearInterval(this.relogio); if (this.g) this.portaria('/terminou', { sala: this.g.id, uids: this.g.gente.map((p) => p.uid) }); for (const f of this.fios.values()) { try { f.close(4005, 'acabou'); } catch { /* já caiu */ } }

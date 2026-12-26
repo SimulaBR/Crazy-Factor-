@@ -1,8 +1,10 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { usarConta, entrarNaNave, entrarOnline, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226161042';
-import { CORES } from './trocaCor.js?v=261226161042';
-import * as S from './servidor.js?v=261226161042';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226161042';
+import { rankDe, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226172943';
+import { Voz, abrir as abrirSom } from './voz.js?v=261226172943';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226172943';
+import { CORES } from './trocaCor.js?v=261226172943';
+import * as S from './servidor.js?v=261226172943';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226172943';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -11,7 +13,7 @@ const RECADO = {
   errado: 'Gmail ou senha incorretos.', confirmar: 'Falta abrir o link que enviamos para o seu Gmail.', fraca: 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.', mesma: 'Essa já é a sua senha. Escolha outra.',
   gmail: 'Esse Gmail não parece certo.', existe: 'Este Gmail já tem conta. Entre ou use "Esqueci a senha".', correio: 'O envio de e-mails do jogo ainda não foi configurado.', sessao: 'Sua entrada venceu. Entre de novo.',
   falta: 'O servidor do jogo ainda não está completo. Avise o administrador.', servidor: 'O servidor não respondeu direito. Tente de novo em instantes.', outro: 'Não deu certo. Tente de novo.',
-  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.',
+  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.',
 };
 const texto = (e) => { if (!e?.tipo) console.error(e); return RECADO[e?.tipo] ?? RECADO.outro; };
 let eu = null, vista = '', confirmar = '', perfil = null;
@@ -82,7 +84,7 @@ async function abrir(nick) {
     const d = await S.minhaConta(nick);
     if (d.erro === 'nick') return telaNick(d.valido); if (d.erro) { await S.sair(); return telaEntrar(RECADO[d.erro] ?? RECADO.outro); }
     eu = d; perfil = null; if (d.cor in CORES) pintarTraje(d.cor);
-    S.meuPerfil().then((p) => { perfil = p; pintarAvatar(); }).catch(() => {});
+    S.meuPerfil().then((p) => { perfil = p; pintarAvatar(); }).catch(() => {}); lerRank();
     if (!d.meus.length) return personagens(); escolher(meu()); if (temSalas && (convite || pendente())) return classico(); inicio();
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); telaAviso('Não deu para entrar', texto(e), 'Tentar de novo', () => abrir(nick)); }
 }
@@ -91,6 +93,7 @@ const nomeDe = (id) => eu.loja.find((x) => x.id === id)?.nome ?? id;
 const lerFoto = () => { const [a, c, l] = (perfil?.foto || `${meu()}:${eu.cor}:0`).split(':'); return { animal: a, cor: c, lado: Number(l) || 0 }; };
 const RISCO = { // desenhos de linha dos botões
   animais: 'M5 9.5a2 2.4 0 1 0 .01 0M9.5 5.5a2 2.4 0 1 0 .01 0M14.5 5.5a2 2.4 0 1 0 .01 0M19 9.5a2 2.4 0 1 0 .01 0M12 12c-3 0-5.5 3-5.5 5.2 0 3 3.300 2.300 5.500 2.300s5.500.7 5.500-2.300C17.500 15 15 12 12 12z',
+  loja: 'M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2',
   trajes: 'M8 4 3.500 7l2 4L8 10v10h8V10l2.500 1 2-4L16 4c-1 2-7 2-8 0z', opcoes: 'M4 7h9M17 7h3M15 4.500v5M4 17h3M11 17h9M9 14.500v5', voltar: 'M14.500 5 8 12l6.500 7',
 };
 const icone = (n) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('viewBox', '0 0 24 24'); e.setAttribute('aria-hidden', 'true'); p.setAttribute('d', RISCO[n]); e.append(p); return e; };
@@ -118,27 +121,32 @@ function inicio() {
   if (traje().animal !== meu()) escolher(meu()); if (traje().cor !== eu.cor && eu.cor in CORES) pintarTraje(eu.cor);
   const a = botao('', 'avatar', verPerfil), n = el('span'); n.append(el('b', '', eu.nick), el('small', '', 'Ver perfil')); a.append(el('i'), n);
   const t = el('header'); t.append(a, dinheiro(), comIcone('opcoes', 'Opções', 'opc', opcoes));
-  const barra = el('nav'); barra.append(comIcone('animais', 'Personagens', '', personagens), comIcone('trajes', 'Trajes', '', trajes));
+  if (virada) { const f = el('button', 'virada'), k = rankDe(virada.t); f.type = 'button'; f.append(el('b', '', 'A temporada acabou!'), el('span', '', `Você terminou em ${k.nome} e ganhou ${moeda(virada.premio)} moedas.`)); f.addEventListener('click', () => { virada = null; f.remove(); }); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
+  const barra = el('nav'); barra.append(comIcone('animais', 'Personagens', '', personagens), comIcone('trajes', 'Trajes', '', trajes), comIcone('loja', 'Loja', '', loja));
   const jogar = botao('Jogar', 'jogar', partidas);
   mostrar('inicio', .46, [t, barra, jogar]); pintarAvatar();
 }
-const MODOS = [...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', () => classico()]] : []), ['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
+const modos = () => [...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', () => classico({ modo: 'classico' })]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', () => classico({ modo: 'rank' })]] : []), ['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
 function partidas() {
-  const l = el('div', 'modos'); for (const [nome, t, faz] of MODOS) { const b = botao('', 'modo', () => { if (!ultimaCarga) faz(); }); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
-  mostrar('partidas', .24, [topo('Partidas', inicio), l, el('p', 'nota', temSalas ? 'O Rank chega em breve.' : 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);
+  const l = el('div', 'modos'); for (const [nome, t, faz] of modos()) { const b = botao('', 'modo', () => { if (!ultimaCarga) faz(); }); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
+  mostrar('partidas', .24, [topo('Partidas', inicio), l, el('p', 'nota', temSalas ? (rank ? `Temporada ${rank.temporada}: até ${diaDe(rank.fim)}` : 'O Rank chega em breve.') : 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);
 }
 // ---------- Clássico: grupo de amigos, fila e entrada na partida
 let convite = (/^#convite=([A-Za-z0-9]{6})$/.exec(location.hash) ?? [])[1] ?? ''; if (convite) history.replaceState(null, '', location.pathname);
-let portaria = null, sala = null, fila = null;
+let portaria = null, sala = null, fila = null, modo = 'classico', rank = null;
+const TITULO = { classico: 'Clássico', rank: 'Rank' }, diaDe = (d) => new Date(d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+let virada = null; // recado da temporada que acabou
+async function lerRank() { try { const r = await S.meuRank(); rank = r; if (r.virou) { virada = r.virou; const c = await S.minhaConta(); if (!c.erro && eu) eu = c; } if (vista === 'classico') pintarFila(); else if (vista === 'partidas') partidas(); else if (vista === 'inicio' && r.virou) inicio(); } catch { /* banco ainda sem o Rank */ } }
 let tamanho = Number(localStorage.getItem('nave-tamanho')) || 0; if (![8, 10, 14].includes(tamanho)) tamanho = 0;
-const procurarJa = () => portaria.mandar({ t: 'buscar', n: tamanho });
-const AVISO_FILA = { grupao: 'Seu grupo não cabe nesse tamanho. Escolha um maior.', codigo: 'Esse código não existe ou já venceu.', cheio: 'Esse grupo já está cheio.', buscando: 'Esse grupo já está procurando partida. Peça para cancelarem e tente de novo.', lider: 'Só o líder do grupo procura a partida.', outro: 'Sua conta abriu o jogo em outro aparelho.', servidor: 'O servidor não respondeu. Tente de novo.', conta: 'Escolha um personagem antes de jogar.', sessao: RECADO.sessao, internet: RECADO.internet };
+const procurarJa = () => portaria.mandar({ t: 'buscar', n: tamanho, m: modo });
+const AVISO_FILA = { dupla: 'No Rank, o grupo é de no máximo 2 pessoas.', grupao: 'Seu grupo não cabe nesse tamanho. Escolha um maior.', codigo: 'Esse código não existe ou já venceu.', cheio: 'Esse grupo já está cheio.', buscando: 'Esse grupo já está procurando partida. Peça para cancelarem e tente de novo.', lider: 'Só o líder do grupo procura a partida.', outro: 'Sua conta abriu o jogo em outro aparelho.', servidor: 'O servidor não respondeu. Tente de novo.', conta: 'Escolha um personagem antes de jogar.', sessao: RECADO.sessao, internet: RECADO.internet };
 const FIM_SALA = { outro: 'Você entrou na partida por outro aparelho.', vencida: 'Essa partida já acabou.', acabou: 'Essa partida já acabou.', internet: 'A conexão caiu e a partida seguiu sem você.' };
 function sairDaFila() { portaria?.fechar(); portaria = null; fila = null; }
-function classico({ recado: r = '', buscar = false } = {}) {
+function classico({ recado: r = '', buscar = false, modo: m = modo } = {}) {
+  modo = m === 'rank' && !rank ? 'classico' : m;
   const antes = fila?.grupo ?? { c: '', l: [] }, codigo = convite; convite = '';
   fila = { passo: 'ligando', grupo: antes, n: 0, ate: 0, recado: r, volta: null, digita: false };
-  mostrar('classico', .24, [topo('Clássico', () => { sairDaFila(); partidas(); }), el('section', 'lateral')]); pintarFila();
+  mostrar('classico', .24, [topo(TITULO[modo], () => { sairDaFila(); partidas(); }), el('section', 'lateral')]); pintarFila(); if (modo === 'rank') lerRank();
   if (portaria?.pronta) { fila.passo = 'livre'; portaria.mandar({ t: 'livre' }); if (codigo) portaria.mandar({ t: 'entrar', c: codigo }); else if (buscar && (!antes.c || antes.lider)) procurarJa(); return pintarFila(); }
   portaria?.fechar(); fila.buscar = buscar; portaria = new Portaria(S.vale, ouvirPortaria); portaria.ligar(codigo || antes.c);
 }
@@ -146,7 +154,7 @@ function ouvirPortaria(d) {
   if (!fila) return;
   if (d.t === 'erro' && d.e === 'sessao') { sairDaFila(); return telaEntrar(RECADO.sessao); }
   if (d.t === 'pronto' && fila.passo === 'ligando') { fila.passo = 'livre'; if (fila.buscar && !fila.volta && (!fila.grupo.c || fila.grupo.lider)) procurarJa(); fila.buscar = false; }
-  else if (d.t === 'grupo') fila.grupo = d; else if (d.t === 'fila') { fila.passo = 'fila'; fila.n = d.n; fila.tam = d.tam; fila.so = d.so; fila.desde = Date.now() - d.ha * 1000; fila.ate = Date.now() + d.falta * 1000; fila.recado = ''; }
+  else if (d.t === 'grupo') fila.grupo = d; else if (d.t === 'fila') { fila.passo = 'fila'; fila.min = d.min; fila.menor = d.menor; if (d.m && d.m !== modo) { modo = d.m; const h = lobby.querySelector('h1'); if (h && vista === 'classico') h.textContent = TITULO[modo]; } fila.n = d.n; fila.tam = d.tam; fila.so = d.so; fila.desde = Date.now() - d.ha * 1000; fila.ate = Date.now() + d.falta * 1000; fila.recado = ''; }
   else if (d.t === 'parou') { if (fila.passo === 'fila') fila.passo = 'livre'; } else if (d.t === 'caiu') { if (fila.passo !== 'sala') { fila.passo = 'ligando'; if (d.n > 2) fila.recado = 'Sem resposta do servidor. Tentando de novo…'; } }
   else if (d.t === 'erro') { fila.recado = AVISO_FILA[d.e] ?? RECADO.outro; if (['outro', 'conta'].includes(d.e)) fila.passo = 'parado'; }
   else if (d.t === 'volta') fila.volta = d; else if (d.t === 'sala') return entrarNaSala(d);
@@ -156,8 +164,8 @@ function entrarNaSala(d, sairLogo = false) {
   fila.passo = 'sala'; fila.volta = null; fila.recado = ''; fila.n = 0; fila.de = d.n ?? 0; pintarFila();
   sala = new RedeSala(d.sala, d.b, (m) => {
     if (m.t === 'dentro' && sairLogo) { sala.abandonar(); sala = null; classico(); }
-    else if (m.t === 'espera' && fila) { fila.n = m.n; fila.de = m.de; pintarFila(); } else if (m.t === 'gravada') perfil = null;
-    else if (m.t === 'comecou') { const r = sala; entrarOnline({ rede: r, nome: 'Clássico', eu: r.quem, sair: () => { r.abandonar(); depois(); }, proxima: () => { r.terminou(); depois(); classico({ buscar: true }); }, caiu: (x) => { depois(); classico({ recado: FIM_SALA[x] ?? '' }); } }); }
+    else if (m.t === 'espera' && fila) { fila.n = m.n; fila.de = m.de; pintarFila(); } else if (m.t === 'gravada') { perfil = null; const q = contar(m.rank); if (q) { const n = Number.isFinite(m.moedas) && m.moedas ? `. +${moeda(m.moedas)} moedas` : ''; lerRank(); return moedasDaPartida(q + n); } if (Number.isFinite(m.moedas)) moedasDaPartida(m.moedas ? `+${moeda(m.moedas)} moedas${m.limite ? '. Você chegou ao limite de hoje' : ''}` : 'Você já chegou ao limite de moedas de hoje'); }
+    else if (m.t === 'comecou') { const r = sala; modo = r.quem.modo === 'rank' ? 'rank' : 'classico'; entrarOnline({ rede: r, nome: TITULO[modo], eu: r.quem, sair: () => { r.abandonar(); depois(); }, proxima: () => { r.terminou(); depois(); classico({ buscar: true }); }, caiu: (x) => { depois(); classico({ recado: FIM_SALA[x] ?? '' }); } }); }
     else if (m.t === 'fim') { sala = null; classico({ recado: FIM_SALA[m.motivo] ?? '' }); }
   });
   const depois = () => { sala = null; if (traje().animal !== meu()) escolher(meu()); if (eu.cor in CORES) pintarTraje(eu.cor); S.minhaConta().then((c) => { if (!c.erro && eu) eu = c; }).catch(() => {}); S.meuPerfil().then((p) => { perfil = p; }).catch(() => {}); };
@@ -176,15 +184,17 @@ function pintarFila() {
   else if (passo === 'parado') l = [r, botao('Tentar de novo', 'forte', () => { sairDaFila(); classico(); })];
   else if (passo === 'sala') l = [el('p', 'grande', 'Partida encontrada!'), el('p', 'meio', fila.de ? `Esperando todos entrarem: ${fila.n} de ${fila.de}` : 'Entrando…')];
   else if (fila.volta) { const v = fila.volta; l = [el('p', 'grande', 'Sua partida ainda está rolando'), el('p', 'meio', 'Se sair agora, ela conta como abandono, a não ser que você já tenha morrido.'), botao('Voltar à partida', 'forte', () => entrarNaSala(v)), botao('Abandonar', 'claro', () => entrarNaSala(v, true))]; }
-  else if (passo === 'fila') { const s = Math.max(0, Math.ceil((fila.ate - Date.now()) / 1000)); l = [el('p', 'grande', 'Procurando partida…'), el('p', 'meio', `${fila.n} de ${fila.tam} jogadores. Começa em até ${s} s, e os bonecos completam o que faltar.`), em ? turma : '', r, fila.so && Date.now() - fila.desde > 10000 && (!em || g.lider) ? botao('Começar agora com bonecos', 'forte', () => portaria.mandar({ t: 'ja' })) : '', botao('Cancelar', 'claro', () => portaria.mandar({ t: 'parar' }))]; relogioFila = setTimeout(pintarFila, 1000); }
+  else if (passo === 'fila') { const s = Math.max(0, Math.ceil((fila.ate - Date.now()) / 1000)); l = [el('p', 'grande', 'Procurando partida…'), el('p', 'meio', modo === 'rank' ? `${fila.n} de ${fila.tam} jogadores. ${s ? `Em ${s} s, começa se tiver ${fila.min} ou mais.` : `Começa assim que tiver ${fila.min}.`}` : `${fila.n} de ${fila.tam} jogadores. Começa em até ${s} s, e os bonecos completam o que faltar.`), fila.menor && (!em || g.lider) ? botao(`Aceitar sala de ${fila.menor}`, 'forte', () => portaria.mandar({ t: 'menor', n: fila.menor })) : '', em ? turma : '', r, fila.so && Date.now() - fila.desde > 10000 && (!em || g.lider) ? botao('Começar agora com bonecos', 'forte', () => portaria.mandar({ t: 'ja' })) : '', botao('Cancelar', 'claro', () => portaria.mandar({ t: 'parar' }))]; relogioFila = setTimeout(pintarFila, 1000); }
   else if (fila.digita) { const f = el('form', 'codigo'), i = el('input'), b = el('button', 'forte', 'Entrar no grupo'); Object.assign(i, { maxLength: 6, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código' }); i.setAttribute('aria-label', 'Código do grupo'); f.append(i, b); f.addEventListener('submit', (e) => { e.preventDefault(); i.blur(); fila.digita = false; fila.recado = ''; portaria.mandar({ t: 'entrar', c: i.value }); pintarFila(); }); l = [f, botao('Voltar', 'claro', () => { fila.digita = false; pintarFila(); })]; }
   else {
     const procurar = botao(em && !g.lider ? 'O líder começa a busca' : 'Procurar partida', 'forte', procurarJa); procurar.disabled = em && !g.lider;
     const junto = g.l.filter((q) => !q.fora).length; if (tamanho && junto > tamanho) tamanho = 0;
     const tams = el('div', 'fichas tamanhos'); tams.setAttribute('role', 'group'); tams.setAttribute('aria-label', 'Jogadores na sala'); for (const [n, t] of [[0, 'Tanto faz'], [8, '8'], [10, '10'], [14, '14']]) { const b = botao(t, '', () => { tamanho = n; try { localStorage.setItem('nave-tamanho', String(n)); } catch { /* vale só agora */ } pintarFila(); }); b.disabled = !!n && junto > n; b.setAttribute('aria-pressed', String(tamanho === n)); if (n) b.setAttribute('aria-label', `${n} jogadores`); tams.append(b); }
-    const escolha = em && !g.lider ? '' : el('div', 'escolhe'); if (escolha) escolha.append(el('p', '', 'Jogadores na sala'), tams);
-    l = em ? [el('p', 'sigla', g.c), turma, r, escolha, procurar, linha(botao('Convidar', 'claro', convidar), botao('Sair do grupo', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'sair' }); }))]
-      : [r, escolha, procurar, linha(botao('Jogar com amigos', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'criar' }); }), botao('Tenho um código', 'claro', () => { fila.digita = true; fila.recado = ''; pintarFila(); lobby.querySelector('.codigo input')?.focus(); }))];
+    const escolha = em && !g.lider ? '' : el('div', 'escolhe'); if (escolha) escolha.append(...(modo === 'rank' ? [] : [el('p', '', 'Jogadores na sala')]), tams);
+    if (modo === 'rank' && junto > 2) { procurar.disabled = true; r.textContent = AVISO_FILA.dupla; r.hidden = false; }
+    const placa = modo === 'rank' && rank ? distintivo(rank) : '', extra = modo === 'rank' ? linha(botao('Melhores', 'claro', verMelhores), botao('Prêmios', 'claro', verPremios)) : ''; if (extra) extra.classList.add('fina');
+    l = em ? [el('p', 'sigla', g.c), turma, r, placa, escolha, procurar, linha(botao('Convidar', 'claro', convidar), botao('Sair do grupo', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'sair' }); }))]
+      : [r, placa, escolha, procurar, linha(botao(modo === 'rank' ? 'Jogar em dupla' : 'Jogar com amigos', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'criar' }); }), botao('Tenho um código', 'claro', () => { fila.digita = true; fila.recado = ''; pintarFila(); lobby.querySelector('.codigo input')?.focus(); })), extra];
   }
   d.replaceChildren(...l.filter(Boolean));
 }
@@ -216,11 +226,57 @@ function trajes() {
   lado.append(g, ok); mostrar('trajes', .24, [topo('Trajes', inicio), lado]); pinta();
 }
 let lendoPerfil = 0;
+// ---------- Rank: distintivo, melhores e prêmios
+function distintivo(k) {
+  const r = rankDe(k.t, k.md), d = el('div', 'distintivo'), n = el('span'), e = el('b', '', r.nome), s = el('small', 'estrelas', estrelas(r)), p = el('em', '', r.md ? `MD${r.md} para ${r.para}: ${k.md_v} V, ${k.md_d} D` : `Proteção: ${k.protecao} de 5`);
+  d.style.setProperty('--elo', CORES_ELO[r.elo]); s.setAttribute('aria-label', `${r.estrelas} estrelas`); n.append(e, s); d.append(n, p); return d;
+}
+const voltaRank = () => classico({ modo: 'rank' });
+async function verMelhores() {
+  const d = el('section', 'lateral'), l = el('div', 'melhores'), r = el('p', 'miudo', 'Carregando…'); d.append(r, l); mostrar('ranking', .24, [topo('Melhores', voltaRank), d]);
+  try { const t = await S.melhores(); r.textContent = t.length ? `Temporada ${rank.temporada}, até ${diaDe(rank.fim)}` : 'Ninguém jogou o Rank nesta temporada ainda. Seja o primeiro!'; for (const q of t) { const k = rankDe(q.t, q.md), x = el('div', q.eu ? 'eu' : ''); x.append(el('b', '', `${q.n}º`), el('span', '', q.nick), el('em', '', k.nome), el('small', '', `★ ${k.estrelas}`)); l.append(x); } } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = texto(e); }
+}
+function verPremios() {
+  const v = eu.valores ?? {}, d = el('section', 'lateral'), t = el('table', 'premios'), h = el('tr'); for (const x of ['Rank', 'Ao chegar', 'No fim']) h.append(el('th', '', x)); t.append(h);
+  ELOS.forEach((n, i) => { const x = el('tr', rankDe(rank.t, rank.md).elo === i ? 'eu' : ''); x.append(el('td', '', n), el('td', '', i ? moeda(v[`chegou_${i}`] ?? 0) : '–'), el('td', '', moeda(v[`fim_${i}`] ?? 0))); t.append(x); });
+  d.append(t, el('p', 'miudo', 'Chegada: uma vez por temporada. E dizem que há algo acima de Lenda…')); mostrar('ranking', .24, [topo('Prêmios', voltaRank), d]);
+}
+// ---------- loja: trocar de nick e como se ganha moeda. Os preços vêm do banco
+function loja() {
+  const v = eu.valores ?? {}, preco = v.trocar_nick, d = el('section', 'lateral'), dl = el('dl'), item = (a, b) => { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); };
+  const itens = el('div', 'grade itens'), n = botao('', '', novoNick), p = botao('', '', personagens); n.append(el('b', '', 'Trocar de nick'), el('small', 'preco', preco === undefined ? '' : moeda(preco))); p.append(el('b', '', 'Personagens'), el('small', '', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`)); itens.append(n, p); n.disabled = preco === undefined;
+  if (v.jogou !== undefined) { item('Jogar até o fim', `+${v.jogou}`); item('Ganhar a partida', `+${v.ganhou}`); item('Voto certo ou eliminação', v.voto === v.elim ? `+${v.voto} cada` : `+${v.voto} e +${v.elim}`); item('Fazer todas as tarefas', `+${v.tarefas}`); }
+  d.append(itens, el('h2', '', 'Moedas no Clássico'), dl, el('p', 'miudo', v.jogou === undefined ? 'Em breve.' : `Só com bonecos, vale ${v.so_bonecos}%. Limite de ${moeda(v.limite_dia)} por dia.`)); mostrar('loja', .24, [topo('Loja', inicio), d]);
+}
+function novoNick() {
+  const preco = eu.valores.trocar_nick, d = el('section', 'lateral'), f = el('form', 'codigo nick'), i = el('input'), r = el('p', 'recado'), b = el('button', 'forte', `Trocar por ${moeda(preco)}`); let certo = '';
+  Object.assign(i, { maxLength: 12, autocapitalize: 'none', autocomplete: 'off', spellcheck: false, value: eu.nick }); i.setAttribute('aria-label', 'Nick novo'); r.hidden = true; r.setAttribute('role', 'alert'); const diz = (t) => { r.textContent = t; r.hidden = !t; };
+  i.addEventListener('input', () => { certo = ''; b.textContent = `Trocar por ${moeda(preco)}`; diz(''); });
+  f.append(i, r, b); f.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (b.disabled) return; i.blur(); const n = i.value.trim(); if (!nickBom(n)) return diz(REGRA_NICK); if (n === eu.nick) return diz(RECADO.nick_igual); if (eu.moedas < preco) return diz(`Faltam ${moeda(preco - eu.moedas)} moedas.`);
+    if (certo !== n) { certo = n; b.textContent = `Confirmar: virar ${n}`; return; } b.disabled = true;
+    try { const c = await S.trocarNick(n); if (c.erro) diz(RECADO[c.erro] ?? RECADO.outro); else { eu = c; sairDaFila(); return inicio(); } } catch (x) { if (x.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(texto(x)); }
+    b.disabled = false; certo = ''; b.textContent = `Trocar por ${moeda(preco)}`;
+  }); d.append(el('h2', '', 'Nick novo'), f, el('p', 'miudo', 'Para entrar no jogo, use o nick novo ou o seu Gmail.')); mostrar('loja', .24, [topo('Trocar de nick', loja), d]);
+}
+// segura, fala, solta: toca a própria voz igual os outros ouvem na reunião
+function testeDeMicrofone() {
+  const b = botao('Testar microfone', 'claro', () => {}), dica = el('p', 'miudo', 'Segure, fale e solte. O jogo toca sua voz como os outros ouvem.'); dica.setAttribute('role', 'status'); if (!Voz.serve()) return []; let l = [], fim = 0, tocando = false;
+  const v = new Voz({ enviar: (q) => l.push(q), mudou: () => {} }), diz = (t) => { dica.textContent = t; }, pinta = (t) => { b.textContent = t; };
+  const solta = async () => {
+    clearTimeout(fim); const falava = v.falando; v.soltou(); if (!falava) return; v.desligar(); if (l.length < 5) { pinta('Testar microfone'); return diz('Foi rápido demais. Segure enquanto fala.'); }
+    const f = l.map(abrirSom), n = f.reduce((s, q) => s + q.length, 0), c = v.contexto(), s = c.createBuffer(1, n, 16000), q = c.createBufferSource(); let k = 0, alto = 0; for (const p of f) { s.copyToChannel(p, 0, k); k += p.length; for (const x of p) alto = Math.max(alto, Math.abs(x)); }
+    tocando = true; pinta('Tocando…'); diz(alto < .02 ? 'Quase não saiu som. Veja se o microfone não está coberto.' : alto > .98 ? 'Bem alto. Fale um pouco mais longe do microfone.' : 'Microfone funcionando.'); q.buffer = s; q.connect(c.destination); q.onended = () => { tocando = false; pinta('Testar de novo'); }; q.start();
+  };
+  b.addEventListener('pointerdown', async (e) => { e.preventDefault(); if (tocando || v.falando) return; try { b.setPointerCapture(e.pointerId); } catch { /* sem captura */ } l = []; pinta('Gravando… solte para ouvir'); const r = await v.apertou(); if (r || !v.falando) { v.desligar(); pinta('Testar microfone'); diz({ negado: 'O microfone está bloqueado. Libere no cadeado do navegador.', sem: 'Não encontrei um microfone livre neste aparelho.' }[r] ?? 'Microfone liberado. Segure de novo e fale.'); return; } fim = setTimeout(solta, 8000); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, solta); b.addEventListener('contextmenu', (e) => e.preventDefault()); b.className = 'claro teste'; return [b, dica];
+}
 function verPerfil(ja) {
   if (ja !== true) { const n = ++lendoPerfil, antes = JSON.stringify(perfil); S.meuPerfil().then((p) => { const mudou = JSON.stringify(p) !== antes; perfil = p; if (mudou && n === lendoPerfil && lobby.querySelector('.meuperfil')) verPerfil(true); }).catch(() => {}); }
   const f = lerFoto(), foto = el('img', 'preso'), d = el('section', 'lateral meuperfil'), dl = el('dl'); foto.alt = `Foto de ${eu.nick} segurando a placa com o nome`; const item = (a, b) => { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); };
   if (perfil?.n) { const n = perfil.n; item('Partidas', moeda(n.partidas)); item('Vitórias e derrotas', `${moeda(n.ganhou)} e ${moeda(n.perdeu)}`); item('Abandonos (AFK)', moeda(n.afk)); item('Eliminações / mortes / votos certos', `${moeda(n.elim)} / ${moeda(n.mortes)} / ${moeda(n.certos)}`); }
-  item('Personagens', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`); if (perfil?.desde) item('Na nave desde', new Date(perfil.desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })); if (eu.cargo !== 'jogador') item('Cargo', eu.cargo === 'administrador' ? 'Administrador' : 'Moderador');
+  if (rank) { const k = rankDe(rank.t, rank.md); item('Rank', `${k.nome}, ★ ${k.estrelas}`); }
+  else item('Personagens', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`); if (perfil?.desde) item('Na nave desde', new Date(perfil.desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })); if (eu.cargo !== 'jogador') item('Cargo', eu.cargo === 'administrador' ? 'Administrador' : 'Moderador');
   d.append(el('h2', '', eu.nick), dl, perfil?.ultimas?.length ? linha(botao('Últimas partidas', 'claro', ultimas), botao('Trocar foto', 'forte', trocarFoto)) : botao('Trocar foto', 'forte', trocarFoto)); mostrar('perfil', -.24, [topo('Perfil', inicio), foto, d]); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { foto.src = u; }).catch(() => {});
 }
 function ultimas() {
@@ -240,7 +296,7 @@ function trocarFoto() {
 function opcoes() {
   const d = el('section', 'lateral'), som = botao('', 'claro', () => { trocarSom(); p(); }), cheia = botao('', 'claro', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape').catch(() => {}); } } catch { /* aparelho sem tela cheia */ } p(); });
   const p = () => { som.textContent = somLigado() ? 'Som: ligado' : 'Som: desligado'; cheia.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; }; p();
-  d.append(som, document.fullscreenEnabled ? cheia : '', botao('Sair da conta', 'claro', sairDaConta)); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
+  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...testeDeMicrofone(), botao('Sair da conta', 'claro', sairDaConta)); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
 }
 // arrastar o dedo no vazio gira o personagem
 let dedo = null;

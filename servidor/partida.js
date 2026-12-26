@@ -41,9 +41,9 @@ function sorteio(n) { // sem viés, com o gerador seguro do navegador
 }
 export function embaralhar(l) { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const k = sorteio(i + 1); [l[i], l[k]] = [l[k], l[i]]; } return l; }
 
-export function comecar(J, ids) {
+export function comecar(J, ids, nunca = []) { // nunca: quem não pode ser impostor (bonecos no Rank)
   if (J.f !== 'espera' || ids.length < MINIMO) return J;
-  const j = embaralhar(ids.slice(0, 14)), i = embaralhar(j).slice(0, Math.min(J.o.imp, maxImpostores(j.length)));
+  const j = embaralhar(ids.slice(0, 14)), i = embaralhar(j.filter((x) => !nunca.includes(x))).slice(0, Math.min(J.o.imp, maxImpostores(j.length)));
   return fase(J, 'papel', { a: andares(J.o, j.length), k: J.k + 1, j, i, d: [], c: [], e: [], m: null, z: [], r: null, w: '', q: '', t: {}, g: [], h: [], u: 0, y: [], x: null, xn: 0, l: [], fo: [], xt: [], rs: radiosEmCasa(J.rs), cx: caixasEmCasa(), pg: '', ab: j.map(() => 0), ac: j.map(() => 0) });
 }
 // quem sai deixa de travar a barra: os 8 primeiros bits ficam cheios, e o que ele fez de verdade vai guardado depois deles
