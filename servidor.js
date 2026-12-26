@@ -38,7 +38,7 @@ export const gmailCerto = ehGmail;
 export async function entrar(quem, senha) {
   quem = quem.trim();
   if (quem.includes('@')) return guardar(await pedir('/auth/v1/token?grant_type=password', { email: quem.toLowerCase(), password: senha }));
-  const d = await pedir('/functions/v1/entrar', { nick: quem, senha }); if (d?.erro) throw new Falha(d.erro); guardar(d);
+  const d = await pedir('/functions/v1/smart-service', { nick: quem, senha }); if (d?.erro) throw new Falha(d.erro); guardar(d);
 }
 // devolve true se já entrou, ou false se falta abrir o link que foi para o Gmail
 export async function criar(nick, gmail, senha) {

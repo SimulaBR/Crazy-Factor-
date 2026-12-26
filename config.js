@@ -1,4 +1,4 @@
-// Os dois dados do seu projeto Supabase (Settings > API Keys). São públicos: podem ficar no GitHub.
+// Os dois dados do projeto Supabase. São públicos: podem ficar no GitHub.
 // NUNCA coloque aqui a chave secreta (sb_secret_... ou service_role).
-export const ENDERECO = ''; // exemplo: https://abcdefgh.supabase.co
-export const CHAVE = '';    // a "publishable key", que começa com sb_publishable_
+export const ENDERECO = 'https://dmxoxrekmhhjkpezzbop.supabase.co';
+export const CHAVE = 'sb_publishable_8u4iR82jhnC4Wt8PKa9J1A_o1rrvaX4';
