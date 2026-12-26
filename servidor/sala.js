@@ -3,7 +3,7 @@ import { criarMotor, CORES } from './regras.js';
 import { ENDERECO, CHAVE } from '../config.js';
 const NOMES_BOT = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete', 'Bigode', 'Pudim', 'Turbina', 'Mochi', 'Pitanga'];
 const ANIMAIS = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao'];
-const PASSO = 50, JUNTAR = 15000, CAIU = 120000, VAZIA = 90000, MUDO = 45000;
+const PASSO = 50, VOZ = 484, VOZES = 4, JUNTAR = 15000, CAIU = 120000, VAZIA = 90000, MUDO = 45000;
 export const impostores = (n) => (n >= 13 ? 3 : n >= 9 ? 2 : 1);
 const agora = () => Date.now(), json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
 
@@ -18,7 +18,7 @@ export class Sala {
     const u = new URL(req.url);
     if (u.pathname === '/preparar') { if (!this.g) await this.preparar(await req.json()); return json({ ok: true }); }
     if (!this.m) return new Response('Essa partida já acabou', { status: 410 });
-    const par = new WebSocketPair(), [cliente, fio] = Object.values(par); fio.accept(); this.ouvir(fio); return new Response(null, { status: 101, webSocket: cliente });
+    const par = new WebSocketPair(), [cliente, fio] = Object.values(par); fio.binaryType = 'arraybuffer'; fio.accept(); this.ouvir(fio); return new Response(null, { status: 101, webSocket: cliente });
   }
   async preparar({ id, modo, gente, bots }) {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
@@ -36,6 +36,7 @@ export class Sala {
     let eu = null, conta = 0, desde = agora(); fio.visto = agora(); const espera = setTimeout(() => { if (!eu) fio.close(4003, 'sem bilhete'); }, 8000);
     const fim = () => { clearTimeout(espera); if (eu && this.fios.get(eu.id) === fio) { this.fios.delete(eu.id); eu.caiu = agora(); this.m?.ligar(eu.id, false); } };
     fio.addEventListener('message', ({ data }) => {
+      if (typeof data !== 'string') { fio.visto = agora(); if (eu && this.fios.get(eu.id) === fio) this.voz(eu, fio, data); return; }
       fio.visto = agora(); if (fio.visto - desde > 1000) { desde = fio.visto; conta = 0; } if (++conta > 40 || typeof data !== 'string' || data.length > 4000 || !this.m) return;
       let d; try { d = JSON.parse(data); } catch { return; } if (!d || typeof d !== 'object') return;
       if (!eu) {
@@ -49,6 +50,12 @@ export class Sala {
       if (d.t === 'e' && d.d && typeof d.d === 'object') { try { this.m.receber(eu.id, d.d); } catch (e) { console.error('receber', e?.stack ?? e); } }
     });
     fio.addEventListener('close', fim); fio.addEventListener('error', fim);
+  }
+  voz(p, fio, som) { // apertar para falar: só vivo, só na reunião e na votação, no máximo quatro ao mesmo tempo
+    if (!(som instanceof ArrayBuffer) || som.byteLength !== VOZ || !this.m) return; const J = this.m.J, h = agora(); if ((J.f !== 'reuniao' && J.f !== 'votos') || !J.j.includes(p.id) || J.d.includes(p.id)) return;
+    fio.vozes = Math.min(30, (fio.vozes ?? 30) + (h - (fio.vozEm ?? h)) * .019); fio.vozEm = h; if (fio.vozes < 1) return; fio.vozes--; // 60 ms por pacote, com folga
+    this.falam ??= new Map(); for (const [id, t] of this.falam) if (h - t > 500) this.falam.delete(id); if (!this.falam.has(p.id) && this.falam.size >= VOZES) return; this.falam.set(p.id, h);
+    const b = new Uint8Array(VOZ + 1); b[0] = Number(p.id.slice(1)); b.set(new Uint8Array(som), 1); for (const [id, f] of this.fios) if (id !== p.id && !J.y.includes(id)) { try { f.send(b); } catch { /* caiu */ } }
   }
   contar() { for (const f of this.fios.values()) this.mandar(f, { t: 'espera', n: this.fios.size, de: this.g.gente.length }); }
   sair(p) { // quem sai vivo abandona; quem já morreu pode ir embora sem perder nada

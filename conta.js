@@ -1,8 +1,8 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { usarConta, entrarNaNave, entrarOnline, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226154118';
-import { CORES } from './trocaCor.js?v=261226154118';
-import * as S from './servidor.js?v=261226154118';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226154118';
+import { usarConta, entrarNaNave, entrarOnline, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226161042';
+import { CORES } from './trocaCor.js?v=261226161042';
+import * as S from './servidor.js?v=261226161042';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226161042';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -107,7 +107,14 @@ const dinheiro = () => { const m = el('span', 'moedas', moeda(eu.moedas)); m.set
 const topo = (titulo, volta) => { const t = el('header'); if (volta) t.append(comIcone('voltar', 'Voltar', 'volta', volta)); t.append(el('h1', '', titulo), dinheiro()); return t; };
 function pintarAvatar() { const b = lobby.querySelector('.avatar i'); if (!b || !eu?.meus.length) return; const f = lerFoto(); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { b.style.backgroundImage = `url(${u})`; }).catch(() => {}); }
 
+let vistoEm = Date.now();
+async function versaoNova() { // o site mudou enquanto o jogo estava aberto? recarrega, só quando a pessoa está parada na tela inicial
+  if (!window.VERSAO || Date.now() - vistoEm < 60000) return; vistoEm = Date.now();
+  try { const r = await fetch('versao.js', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^\d+$/.test(v) && v > window.VERSAO && !location.search.includes(v) && vista === 'inicio') location.replace(`${location.pathname}?${v}`); } catch { /* sem internet: fica como está */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'inicio') versaoNova(); });
 function inicio() {
+  versaoNova();
   if (traje().animal !== meu()) escolher(meu()); if (traje().cor !== eu.cor && eu.cor in CORES) pintarTraje(eu.cor);
   const a = botao('', 'avatar', verPerfil), n = el('span'); n.append(el('b', '', eu.nick), el('small', '', 'Ver perfil')); a.append(el('i'), n);
   const t = el('header'); t.append(a, dinheiro(), comIcone('opcoes', 'Opções', 'opc', opcoes));
@@ -123,21 +130,23 @@ function partidas() {
 // ---------- Clássico: grupo de amigos, fila e entrada na partida
 let convite = (/^#convite=([A-Za-z0-9]{6})$/.exec(location.hash) ?? [])[1] ?? ''; if (convite) history.replaceState(null, '', location.pathname);
 let portaria = null, sala = null, fila = null;
-const AVISO_FILA = { codigo: 'Esse código não existe ou já venceu.', cheio: 'Esse grupo já está cheio.', buscando: 'Esse grupo já está procurando partida. Peça para cancelarem e tente de novo.', lider: 'Só o líder do grupo procura a partida.', outro: 'Sua conta abriu o jogo em outro aparelho.', servidor: 'O servidor não respondeu. Tente de novo.', conta: 'Escolha um personagem antes de jogar.', sessao: RECADO.sessao, internet: RECADO.internet };
+let tamanho = Number(localStorage.getItem('nave-tamanho')) || 0; if (![8, 10, 14].includes(tamanho)) tamanho = 0;
+const procurarJa = () => portaria.mandar({ t: 'buscar', n: tamanho });
+const AVISO_FILA = { grupao: 'Seu grupo não cabe nesse tamanho. Escolha um maior.', codigo: 'Esse código não existe ou já venceu.', cheio: 'Esse grupo já está cheio.', buscando: 'Esse grupo já está procurando partida. Peça para cancelarem e tente de novo.', lider: 'Só o líder do grupo procura a partida.', outro: 'Sua conta abriu o jogo em outro aparelho.', servidor: 'O servidor não respondeu. Tente de novo.', conta: 'Escolha um personagem antes de jogar.', sessao: RECADO.sessao, internet: RECADO.internet };
 const FIM_SALA = { outro: 'Você entrou na partida por outro aparelho.', vencida: 'Essa partida já acabou.', acabou: 'Essa partida já acabou.', internet: 'A conexão caiu e a partida seguiu sem você.' };
 function sairDaFila() { portaria?.fechar(); portaria = null; fila = null; }
 function classico({ recado: r = '', buscar = false } = {}) {
   const antes = fila?.grupo ?? { c: '', l: [] }, codigo = convite; convite = '';
   fila = { passo: 'ligando', grupo: antes, n: 0, ate: 0, recado: r, volta: null, digita: false };
   mostrar('classico', .24, [topo('Clássico', () => { sairDaFila(); partidas(); }), el('section', 'lateral')]); pintarFila();
-  if (portaria?.pronta) { fila.passo = 'livre'; portaria.mandar({ t: 'livre' }); if (codigo) portaria.mandar({ t: 'entrar', c: codigo }); else if (buscar && (!antes.c || antes.lider)) portaria.mandar({ t: 'buscar' }); return pintarFila(); }
+  if (portaria?.pronta) { fila.passo = 'livre'; portaria.mandar({ t: 'livre' }); if (codigo) portaria.mandar({ t: 'entrar', c: codigo }); else if (buscar && (!antes.c || antes.lider)) procurarJa(); return pintarFila(); }
   portaria?.fechar(); fila.buscar = buscar; portaria = new Portaria(S.vale, ouvirPortaria); portaria.ligar(codigo || antes.c);
 }
 function ouvirPortaria(d) {
   if (!fila) return;
   if (d.t === 'erro' && d.e === 'sessao') { sairDaFila(); return telaEntrar(RECADO.sessao); }
-  if (d.t === 'pronto' && fila.passo === 'ligando') { fila.passo = 'livre'; if (fila.buscar && !fila.volta && (!fila.grupo.c || fila.grupo.lider)) portaria.mandar({ t: 'buscar' }); fila.buscar = false; }
-  else if (d.t === 'grupo') fila.grupo = d; else if (d.t === 'fila') { fila.passo = 'fila'; fila.n = d.n; fila.ate = Date.now() + d.falta * 1000; fila.recado = ''; }
+  if (d.t === 'pronto' && fila.passo === 'ligando') { fila.passo = 'livre'; if (fila.buscar && !fila.volta && (!fila.grupo.c || fila.grupo.lider)) procurarJa(); fila.buscar = false; }
+  else if (d.t === 'grupo') fila.grupo = d; else if (d.t === 'fila') { fila.passo = 'fila'; fila.n = d.n; fila.tam = d.tam; fila.so = d.so; fila.desde = Date.now() - d.ha * 1000; fila.ate = Date.now() + d.falta * 1000; fila.recado = ''; }
   else if (d.t === 'parou') { if (fila.passo === 'fila') fila.passo = 'livre'; } else if (d.t === 'caiu') { if (fila.passo !== 'sala') { fila.passo = 'ligando'; if (d.n > 2) fila.recado = 'Sem resposta do servidor. Tentando de novo…'; } }
   else if (d.t === 'erro') { fila.recado = AVISO_FILA[d.e] ?? RECADO.outro; if (['outro', 'conta'].includes(d.e)) fila.passo = 'parado'; }
   else if (d.t === 'volta') fila.volta = d; else if (d.t === 'sala') return entrarNaSala(d);
@@ -167,12 +176,15 @@ function pintarFila() {
   else if (passo === 'parado') l = [r, botao('Tentar de novo', 'forte', () => { sairDaFila(); classico(); })];
   else if (passo === 'sala') l = [el('p', 'grande', 'Partida encontrada!'), el('p', 'meio', fila.de ? `Esperando todos entrarem: ${fila.n} de ${fila.de}` : 'Entrando…')];
   else if (fila.volta) { const v = fila.volta; l = [el('p', 'grande', 'Sua partida ainda está rolando'), el('p', 'meio', 'Se sair agora, ela conta como abandono, a não ser que você já tenha morrido.'), botao('Voltar à partida', 'forte', () => entrarNaSala(v)), botao('Abandonar', 'claro', () => entrarNaSala(v, true))]; }
-  else if (passo === 'fila') { const s = Math.max(0, Math.ceil((fila.ate - Date.now()) / 1000)); l = [el('p', 'grande', 'Procurando partida…'), el('p', 'meio', `${fila.n === 1 ? '1 pessoa' : `${fila.n} pessoas`} na fila. Começa em até ${s} s, com bonecos nas vagas que sobrarem.`), em ? turma : '', r, botao('Cancelar', 'claro', () => portaria.mandar({ t: 'parar' }))]; relogioFila = setTimeout(pintarFila, 1000); }
+  else if (passo === 'fila') { const s = Math.max(0, Math.ceil((fila.ate - Date.now()) / 1000)); l = [el('p', 'grande', 'Procurando partida…'), el('p', 'meio', `${fila.n} de ${fila.tam} jogadores. Começa em até ${s} s, e os bonecos completam o que faltar.`), em ? turma : '', r, fila.so && Date.now() - fila.desde > 10000 && (!em || g.lider) ? botao('Começar agora com bonecos', 'forte', () => portaria.mandar({ t: 'ja' })) : '', botao('Cancelar', 'claro', () => portaria.mandar({ t: 'parar' }))]; relogioFila = setTimeout(pintarFila, 1000); }
   else if (fila.digita) { const f = el('form', 'codigo'), i = el('input'), b = el('button', 'forte', 'Entrar no grupo'); Object.assign(i, { maxLength: 6, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código' }); i.setAttribute('aria-label', 'Código do grupo'); f.append(i, b); f.addEventListener('submit', (e) => { e.preventDefault(); i.blur(); fila.digita = false; fila.recado = ''; portaria.mandar({ t: 'entrar', c: i.value }); pintarFila(); }); l = [f, botao('Voltar', 'claro', () => { fila.digita = false; pintarFila(); })]; }
   else {
-    const procurar = botao(em && !g.lider ? 'O líder começa a busca' : 'Procurar partida', 'forte', () => portaria.mandar({ t: 'buscar' })); procurar.disabled = em && !g.lider;
-    l = em ? [el('p', 'sigla', g.c), turma, r, procurar, linha(botao('Convidar', 'claro', convidar), botao('Sair do grupo', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'sair' }); }))]
-      : [r, procurar, botao('Jogar com amigos', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'criar' }); }), botao('Tenho um código', 'claro', () => { fila.digita = true; fila.recado = ''; pintarFila(); lobby.querySelector('.codigo input')?.focus(); })];
+    const procurar = botao(em && !g.lider ? 'O líder começa a busca' : 'Procurar partida', 'forte', procurarJa); procurar.disabled = em && !g.lider;
+    const junto = g.l.filter((q) => !q.fora).length; if (tamanho && junto > tamanho) tamanho = 0;
+    const tams = el('div', 'fichas tamanhos'); tams.setAttribute('role', 'group'); tams.setAttribute('aria-label', 'Jogadores na sala'); for (const [n, t] of [[0, 'Tanto faz'], [8, '8'], [10, '10'], [14, '14']]) { const b = botao(t, '', () => { tamanho = n; try { localStorage.setItem('nave-tamanho', String(n)); } catch { /* vale só agora */ } pintarFila(); }); b.disabled = !!n && junto > n; b.setAttribute('aria-pressed', String(tamanho === n)); if (n) b.setAttribute('aria-label', `${n} jogadores`); tams.append(b); }
+    const escolha = em && !g.lider ? '' : el('div', 'escolhe'); if (escolha) escolha.append(el('p', '', 'Jogadores na sala'), tams);
+    l = em ? [el('p', 'sigla', g.c), turma, r, escolha, procurar, linha(botao('Convidar', 'claro', convidar), botao('Sair do grupo', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'sair' }); }))]
+      : [r, escolha, procurar, linha(botao('Jogar com amigos', 'claro', () => { fila.recado = ''; portaria.mandar({ t: 'criar' }); }), botao('Tenho um código', 'claro', () => { fila.digita = true; fila.recado = ''; pintarFila(); lobby.querySelector('.codigo input')?.focus(); }))];
   }
   d.replaceChildren(...l.filter(Boolean));
 }

@@ -46,3 +46,5 @@
 #lobby.classico .lateral>*{margin-block:0}
 #lobby.perfil .lateral>*{margin-block:0;flex:none}#lobby.perfil .lateral{gap:.5em}#lobby.perfil dl{gap:.2em;font-size:.95em}#lobby.perfil .lateral>h2:only-of-type{font-size:1.5em}
 #lobby.perfil .linha .forte{font-size:1.1em}
+.escolhe{display:grid;gap:.35em}.escolhe p{font-size:.95em;color:#39505a}.tamanhos{flex-wrap:nowrap}#lobby .tamanhos button{flex:1 1 0;padding:0 .4em;min-height:2.6em}#lobby .tamanhos button:first-child{flex:2 1 0}#lobby .tamanhos button:disabled{opacity:.45}#lobby.classico .linha button{padding:0 .5em}
+#lobby.classico .lateral{gap:.55em;padding:.8em 1em}.classico .sigla{font-size:2em}.classico .turma+.escolhe p,.classico .recado+.escolhe:not(:nth-child(2)) p{display:none}#lobby.classico .lateral .forte{min-height:2.7em}#lobby.classico .linha button{min-height:2.6em}

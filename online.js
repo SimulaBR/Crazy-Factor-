@@ -1,5 +1,5 @@
 // Ligação com o servidor das partidas: a portaria (grupos e fila) e a sala (a partida em si).
-import { SALAS } from './salas.js?v=261226154118';
+import { SALAS } from './salas.js?v=261226161042';
 const base = SALAS.trim().replace(/\/+$/, '').replace(/^http/, 'ws');
 export const temSalas = /^wss?:\/\//.test(base);
 const GUARDA = 'nave-volta';
@@ -7,12 +7,12 @@ export const pendente = () => { try { const v = JSON.parse(localStorage.getItem(
 const anotar = (v) => { try { if (v) localStorage.setItem(GUARDA, JSON.stringify({ ...v, em: Date.now() })); else localStorage.removeItem(GUARDA); } catch { /* sem armazenamento */ } };
 
 // fio que avisa se morreu em silêncio (troca de Wi-Fi para 4G, por exemplo)
-function fio(rota, { abriu, chegou, caiu }) {
-  const w = new WebSocket(base + rota); let ouvi = Date.now(), vivo = true;
+function fio(rota, { abriu, chegou, caiu, som }) {
+  const w = new WebSocket(base + rota); w.binaryType = 'arraybuffer'; let ouvi = Date.now(), vivo = true;
   const fim = (c) => { if (!vivo) return; vivo = false; clearInterval(t); caiu(c); };
   const t = setInterval(() => { if (Date.now() - ouvi > 25000) { fim(0); w.close(); } else if (w.readyState === 1) w.send('{"t":"p"}'); }, 10000);
-  w.onopen = () => { ouvi = Date.now(); abriu(); }; w.onmessage = (e) => { ouvi = Date.now(); let d; try { d = JSON.parse(e.data); } catch { return; } if (d?.t !== 'p' && vivo) chegou(d); }; w.onclose = (e) => fim(e.code); w.onerror = () => {};
-  return { mandar(o) { if (w.readyState === 1) w.send(JSON.stringify(o)); return w.readyState === 1; }, fechar() { if (!vivo) return; vivo = false; clearInterval(t); w.close(); } };
+  w.onopen = () => { ouvi = Date.now(); abriu(); }; w.onmessage = (e) => { ouvi = Date.now(); if (typeof e.data !== 'string') { if (vivo) som?.(new Uint8Array(e.data)); return; } let d; try { d = JSON.parse(e.data); } catch { return; } if (d?.t !== 'p' && vivo) chegou(d); }; w.onclose = (e) => fim(e.code); w.onerror = () => {};
+  return { mandar(o) { if (w.readyState === 1) w.send(JSON.stringify(o)); return w.readyState === 1; }, falar(b) { if (w.readyState === 1 && w.bufferedAmount < 6000) w.send(b); }, fechar() { if (!vivo) return; vivo = false; clearInterval(t); w.close(); } };
 }
 
 export class Portaria { // aviso(mensagem) recebe tudo que a portaria diz
@@ -35,6 +35,7 @@ export class RedeSala {
   mudar(e) { if (this.estado !== e) { this.estado = e; this.aoEstado?.(e); } }
   ligar() {
     this.sala = fio(`/sala/${this.nome}`, {
+      som: (b) => { if (this.correndo && b.length > 6) this.aoVoz?.(`p${b[0]}`, b.subarray(1)); },
       abriu: () => { this.dados.clear(); this.ultimo = {}; this.sala?.mandar({ t: 'oi', b: this.b }); },
       chegou: (d) => {
         if (d.t === 'eu') { this.eu = d.id; this.quem = d; this.tentou = 0; this.desde = 0; this.mudar('junto'); this.aviso({ t: 'dentro' }); return; }
@@ -54,6 +55,7 @@ export class RedeSala {
     if (this.estado !== 'junto') return; const { p, a, d, f, w, m, o, q, z, k, e } = r, d_ = { p, a, d, f, w, m, o, q, z, e, k: [k[0], 0, 0, 0, k[4], 0] }, sai = {}; let tem = false;
     for (const n in d_) { const s = JSON.stringify(d_[n]); if (this.ultimo[n] !== s) { this.ultimo[n] = s; sai[n] = d_[n]; tem = true; } } if (tem) this.sala?.mandar({ t: 'e', d: sai });
   }
+  falar(b) { if (this.estado === 'junto') this.sala?.falar(b); }
   abandonar() { this.sala?.mandar({ t: 'sair' }); anotar(null); this.sair(); }
   terminou() { anotar(null); }
   sair() { this.fim = true; const s = this.sala; this.sala = null; setTimeout(() => s?.fechar(), 300); }

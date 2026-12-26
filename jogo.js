@@ -1,15 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226154118';
-import { trocarCor, CORES } from './trocaCor.js?v=261226154118';
-import { montarNave } from './nave.js?v=261226154118';
-import * as N from './mapa.js?v=261226154118';
-import { clone } from './lib/SkeletonUtils.js?v=261226154118';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226154118';
-import { Rede, LIMITE } from './rede.js?v=261226154118';
-import * as R from './partida.js?v=261226154118';
-import { MUSICAS } from './radio.js?v=261226154118';
-import * as Som from './audio.js?v=261226154118';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226154118';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226161042';
+import { trocarCor, CORES } from './trocaCor.js?v=261226161042';
+import { montarNave } from './nave.js?v=261226161042';
+import * as N from './mapa.js?v=261226161042';
+import { clone } from './lib/SkeletonUtils.js?v=261226161042';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226161042';
+import { Rede, LIMITE } from './rede.js?v=261226161042';
+import * as R from './partida.js?v=261226161042';
+import { MUSICAS } from './radio.js?v=261226161042';
+import * as Som from './audio.js?v=261226161042';
+import { Voz } from './voz.js?v=261226161042';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226161042';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão']];
@@ -1572,7 +1573,7 @@ function aoMudarFase() {
   if (J.f === 'papel' && !J.j.includes(eu()) || J.f === 'jogo' && !J.j.includes(eu())) avisar('Partida em andamento. Você assiste e entra na próxima.', 5000);
   if (J.f === 'espera') { nomes.clear(); jogador.gesto = ''; }
   if (J.f === 'reuniao') for (const [f, v] of J.h) { $('conversa').querySelector('.vazia')?.remove(); const p = el('p', 'fato', `Pista: quem matou ${quem(v).nome} ${R.FATOS[f] ?? ''}`); $('conversa').append(p); }
-  desenharLista(); desenharPapel(); desenharMesa(); desenharFim(); mostrarSala();
+  desenharLista(); desenharPapel(); desenharMesa(); desenharFim(); mostrarSala(); vozNaFase();
 }
 let primeira = false;
 
@@ -2107,7 +2108,7 @@ function desenharMesa() {
     : J.f === 'reuniao' ? 'Conversem. A votação já vai abrir.' : fantasma() ? 'Os vivos estão votando.' : posso ? 'Toque em quem você quer prender.' : 'Voto feito. Esperando os outros.';
   $('barra').style.setProperty('--p', `${Math.round(R.progresso(J, !J.o.rev) * 100)}%`); $('barraTexto').textContent = `Tarefas da tripulação: ${Math.round(R.progresso(J, !J.o.rev) * 100)}%`;
   $('mesa').classList.toggle('muitos', J.j.length > 9); $('votantes').replaceChildren(...J.j.map((id) => {
-    const q = quem(id), fora = J.d.includes(id) && !(res && J.r.x === id), b = el('button', 'votante');
+    const q = quem(id), fora = J.d.includes(id) && !(res && J.r.x === id), b = el('button', 'votante'); b.dataset.id = id;
     b.append(verFoto(id, J.y.includes(id) ? 2 : fora || J.d.includes(id) ? 1 : 0), el('span', '', id === eu() ? `${q.nome} (você)` : q.nome));
     if (J.i.includes(id) && J.i.includes(eu())) b.classList.add('parceiro');
     if (fora) { b.classList.add('morto'); b.append(el('small', '', J.y.includes(id) ? 'preso' : 'morto')); }
@@ -2121,8 +2122,27 @@ function desenharMesa() {
   if (pl.length) $('pularam').replaceChildren(el('span', '', pl.length === 1 ? '1 pulou' : `${pl.length} pularam`), ...pl.map(([q2]) => { const p = el('i'); p.style.background = q2 ? hexCor(quem(q2).cor) : '#7b888d'; p.title = q2 ? quem(q2).nome : 'Voto secreto'; return p; }));
   $('btVotar').hidden = $('btPular').hidden = !posso;
   $('btVotar').disabled = !escolha; $('btVotar').textContent = escolha ? `Votar em ${quem(escolha).nome}` : 'Escolha alguém';
-  $('tempoCaixa').hidden = !!res;
+  $('tempoCaixa').hidden = !!res; desenharVoz();
 }
+// ---------- voz: só no servidor, só na reunião e na votação. Quem morreu ouve, mas não fala
+let voz = null;
+const horaDeFalar = () => !!online && (J.f === 'reuniao' || J.f === 'votos') && J.j.includes(eu()) && !preso(), possoFalar = () => horaDeFalar() && !J.d.includes(eu()) && Voz.serve();
+const FALTA_VOZ = { negado: 'O microfone está bloqueado. Libere nas permissões do site, no cadeado do navegador.', sem: 'Não encontrei um microfone livre neste aparelho.', solte: 'Microfone liberado. Segure o botão para falar.' };
+function desenharVoz() {
+  const v = horaDeFalar(), b = $('btVoz'), ouvidos = v && voz ? [...voz.gente.keys()].filter((id) => id !== eu()) : []; $('vozMesa').hidden = !v; if (!v) return;
+  b.hidden = !possoFalar(); b.classList.toggle('falando', !!voz?.falando); b.lastElementChild.textContent = voz?.falando ? 'Falando… solte para parar' : PC ? 'Segure para falar (tecla V)' : 'Segure para falar';
+  $('vozes').hidden = !ouvidos.length; $('vozes').replaceChildren(...ouvidos.map((id) => { const m = voz.mudos.has(id), q = quem(id), c = el('button', `${voz.fala(id) ? 'fala' : ''}${m ? ' mudo' : ''}`), i = el('i'); c.type = 'button'; i.style.background = hexCor(q.cor); c.append(i, m ? `${q.nome} (mudo)` : q.nome); c.setAttribute('aria-pressed', String(m)); c.setAttribute('aria-label', m ? `Voltar a ouvir ${q.nome}` : `Silenciar ${q.nome}`); c.addEventListener('click', () => voz.mudo(id)); return c; }));
+  for (const c of $('votantes').children) c.classList.toggle('fala', c.dataset.id === eu() ? !!voz?.falando : !!voz?.fala(c.dataset.id) && !voz.mudos.has(c.dataset.id));
+}
+function prepararVoz() { if (!voz) voz = new Voz({ enviar: (b) => online?.rede.falar?.(b), mudou: desenharVoz }); voz.volume = comSom ? 1 : 0; return voz; }
+async function apertouVoz() { if (!possoFalar() || voz?.falando) return; $('textoMesa').blur(); const r = await prepararVoz().apertou(); if (r) avisar(FALTA_VOZ[r], 5000); else if (voz.falando && !possoFalar()) voz.soltou(); }
+{
+  const b = $('btVoz'), solta = () => voz?.soltou(); b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* sem captura */ } apertouVoz(); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, solta); b.addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', solta); document.addEventListener('visibilitychange', () => { if (document.hidden) voz?.soltou(); });
+  const digita = () => document.activeElement?.matches?.('input, textarea'); addEventListener('keydown', (e) => { if (e.code === 'KeyV' && !e.repeat && !digita()) apertouVoz(); }); addEventListener('keyup', (e) => { if (e.code === 'KeyV') solta(); });
+}
+function ouvirVoz(id, b) { if (horaDeFalar() && id !== eu()) prepararVoz().chegou(id, b); }
+function vozNaFase() { if (!voz) return desenharVoz(); if (!online) voz.acabou(); else { if (J.f === 'reuniao') voz.novaReuniao(); if (!possoFalar()) voz.soltou(); if (!horaDeFalar()) voz.desligar(); } desenharVoz(); }
 const votar = (a) => { if (meuVoto !== null || J.f !== 'votos') return; meuVoto = a; pedir('voto', a); desenharMesa(); };
 $('btVotar').addEventListener('click', () => { if (escolha) votar(escolha); });
 $('btPular').addEventListener('click', () => votar(''));
@@ -2217,7 +2237,7 @@ $('btSairMesmo').addEventListener('click', () => sairDaPartida());
 // ---------- partida no servidor: ele manda o que este jogador pode ver, e o celular só desenha e pede
 export function entrarOnline(ligacao) {
   Som.iniciar(); redeLocal.sair(); for (const o of [...outros.values()]) tirarOutro(o);
-  online = ligacao; rede = ligacao.rede; rede.aoEstado = mostrarSala; rede.aoPacote = receberPacote; rede.aoFim = (motivo) => { if (online === ligacao) { const f = J.f === 'fim'; if (f && motivo === 'acabou') return; sairDaPartida(); if (!f) ligacao.caiu?.(motivo); } };
+  online = ligacao; rede = ligacao.rede; rede.aoEstado = mostrarSala; rede.aoPacote = receberPacote; rede.aoVoz = ouvirVoz; rede.aoFim = (motivo) => { if (online === ligacao) { const f = J.f === 'fim'; if (f && motivo === 'acabou') return; sairDaPartida(); if (!f) ligacao.caiu?.(motivo); } };
   meuNome = ligacao.eu.nome; escolhido = ligacao.eu.animal; pintar(ligacao.eu.cor); vestir(); salaAtual = ligacao.nome; chegada = Date.now(); esquecerPartida(); navePor = 0;
   N.PORTAS.forEach((p) => { p.n = 0; delete p.dif; }); Object.assign(carro, { v: 0, x: -5.2, z: 4.7, rumo: .6, q: '', y: 0, vai: null }); N.viajar(0, 0, 0, true); sentar(); jaEntrou = true; primeiroPacote = true;
   if (TOQUE) (async () => { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* segue girando a página */ } })();
@@ -2311,7 +2331,7 @@ render.setAnimationLoop((t) => {
 sentar(); cam.giro = jogador.rumo + Math.PI; mostrarSala(); atualizarQuadro();
 vestir().then(mobiliar);
 // para testes
-window.__nave = { pedir, N, subirCaixa, descerCaixa, tombar, trocarLanterna, refletores, CAIXAS, lugarCaixa, abrirCarga, get mus() { return MUSICAS; }, fogueiras, EXTINTORES, pontoFogo, entrarArmario, sairArmario, abrirAdmin, get fogoDesde() { return fogoDesde; }, robos, robosNaBase, get L() { return J.l; }, marcarRota, marcarTarefa, desmarcar, get gps() { return gps; }, seta, pedirElevador, get mapaT() { return mapaT; }, quadro, fotos, piscas, consertos, abrirConserto, usarPoder, get giro() { return giro.intensity; }, get nevoa() { return cena.fog.far; }, preso, fantasma, get sabFim() { return sabFim; }, set sabFim(v) { sabFim = v; }, liberar() { poderEm = sabotarEm = 0; }, Som, carro, pistas, TAREFAS, acoesPerto, abrirTarefa, get tarefaAberta() { return tarefaAberta; }, get feitas() { return feitas; }, R, camera, tocarEm, segurarFaca, entrarDuto, sairDuto, facaOk: () => !!facaModelo, get J() { return J; }, get dono() { return souDono; }, get bonecos() { return bonecos; }, FACA, corpos, pedir, eu, prontoJa() { facaEm = botaoEm = 0; esperasFaca.clear(); }, acabarFase() { faseFim = 0; }, por(N) { mudarPartida(N); }, outros, rede, nave, N, jogador, usarEscada, get local() { return local; }, get cor() { return cor; }, cam, render, passo, desenhar: () => { desenharVista(); render.render(cena, camera); }, parar: () => render.setAnimationLoop(null), agir, trocarCamera, cena };
+window.__nave = { get voz() { return voz; }, pedir, N, subirCaixa, descerCaixa, tombar, trocarLanterna, refletores, CAIXAS, lugarCaixa, abrirCarga, get mus() { return MUSICAS; }, fogueiras, EXTINTORES, pontoFogo, entrarArmario, sairArmario, abrirAdmin, get fogoDesde() { return fogoDesde; }, robos, robosNaBase, get L() { return J.l; }, marcarRota, marcarTarefa, desmarcar, get gps() { return gps; }, seta, pedirElevador, get mapaT() { return mapaT; }, quadro, fotos, piscas, consertos, abrirConserto, usarPoder, get giro() { return giro.intensity; }, get nevoa() { return cena.fog.far; }, preso, fantasma, get sabFim() { return sabFim; }, set sabFim(v) { sabFim = v; }, liberar() { poderEm = sabotarEm = 0; }, Som, carro, pistas, TAREFAS, acoesPerto, abrirTarefa, get tarefaAberta() { return tarefaAberta; }, get feitas() { return feitas; }, R, camera, tocarEm, segurarFaca, entrarDuto, sairDuto, facaOk: () => !!facaModelo, get J() { return J; }, get dono() { return souDono; }, get bonecos() { return bonecos; }, FACA, corpos, pedir, eu, prontoJa() { facaEm = botaoEm = 0; esperasFaca.clear(); }, acabarFase() { faseFim = 0; }, por(N) { mudarPartida(N); }, outros, rede, nave, N, jogador, usarEscada, get local() { return local; }, get cor() { return cor; }, cam, render, passo, desenhar: () => { desenharVista(); render.render(cena, camera); }, parar: () => render.setAnimationLoop(null), agir, trocarCamera, cena };
 // tocar fora de um campo de texto fecha o teclado e devolve o painel ao lugar
 document.addEventListener('pointerdown', (e) => {
   const c = document.activeElement;
