@@ -1,10 +1,10 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226172943';
-import { Voz, abrir as abrirSom } from './voz.js?v=261226172943';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226172943';
-import { CORES } from './trocaCor.js?v=261226172943';
-import * as S from './servidor.js?v=261226172943';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226172943';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226174509';
+import { Voz, abrir as abrirSom } from './voz.js?v=261226174509';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226174509';
+import { CORES } from './trocaCor.js?v=261226174509';
+import * as S from './servidor.js?v=261226174509';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226174509';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -128,7 +128,7 @@ function inicio() {
 }
 const modos = () => [...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', () => classico({ modo: 'classico' })]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', () => classico({ modo: 'rank' })]] : []), ['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
 function partidas() {
-  const l = el('div', 'modos'); for (const [nome, t, faz] of modos()) { const b = botao('', 'modo', () => { if (!ultimaCarga) faz(); }); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
+  const l = el('div', 'modos'); for (const [nome, t, faz] of modos()) { const b = botao('', 'modo', () => { if (!ultimaCarga) faz(); }); if (nome === 'Rank' && imagemTemporada(rank.temporada)) b.append(figura(imagemTemporada(rank.temporada), `Temporada ${rank.temporada}`)); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
   mostrar('partidas', .24, [topo('Partidas', inicio), l, el('p', 'nota', temSalas ? (rank ? `Temporada ${rank.temporada}: até ${diaDe(rank.fim)}` : 'O Rank chega em breve.') : 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);
 }
 // ---------- Clássico: grupo de amigos, fila e entrada na partida
@@ -136,7 +136,7 @@ let convite = (/^#convite=([A-Za-z0-9]{6})$/.exec(location.hash) ?? [])[1] ?? ''
 let portaria = null, sala = null, fila = null, modo = 'classico', rank = null;
 const TITULO = { classico: 'Clássico', rank: 'Rank' }, diaDe = (d) => new Date(d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
 let virada = null; // recado da temporada que acabou
-async function lerRank() { try { const r = await S.meuRank(); rank = r; if (r.virou) { virada = r.virou; const c = await S.minhaConta(); if (!c.erro && eu) eu = c; } if (vista === 'classico') pintarFila(); else if (vista === 'partidas') partidas(); else if (vista === 'inicio' && r.virou) inicio(); } catch { /* banco ainda sem o Rank */ } }
+async function lerRank() { try { const r = await S.meuRank(); rank = r; if (r.virou) { virada = r.virou; const c = await S.minhaConta(); if (!c.erro && eu) eu = c; } if (vista === 'classico') pintarFila(); else if (vista === 'partidas') partidas(); else if (vista === 'perfil' && lobby.querySelector('.meuperfil')) verPerfil(true); else if (vista === 'inicio' && r.virou) inicio(); } catch { /* banco ainda sem o Rank */ } }
 let tamanho = Number(localStorage.getItem('nave-tamanho')) || 0; if (![8, 10, 14].includes(tamanho)) tamanho = 0;
 const procurarJa = () => portaria.mandar({ t: 'buscar', n: tamanho, m: modo });
 const AVISO_FILA = { dupla: 'No Rank, o grupo é de no máximo 2 pessoas.', grupao: 'Seu grupo não cabe nesse tamanho. Escolha um maior.', codigo: 'Esse código não existe ou já venceu.', cheio: 'Esse grupo já está cheio.', buscando: 'Esse grupo já está procurando partida. Peça para cancelarem e tente de novo.', lider: 'Só o líder do grupo procura a partida.', outro: 'Sua conta abriu o jogo em outro aparelho.', servidor: 'O servidor não respondeu. Tente de novo.', conta: 'Escolha um personagem antes de jogar.', sessao: RECADO.sessao, internet: RECADO.internet };
@@ -227,18 +227,19 @@ function trajes() {
 }
 let lendoPerfil = 0;
 // ---------- Rank: distintivo, melhores e prêmios
+const figura = (src, alt = '') => { const i = el('img'); i.src = src; i.alt = alt; i.draggable = false; return i; };
 function distintivo(k) {
   const r = rankDe(k.t, k.md), d = el('div', 'distintivo'), n = el('span'), e = el('b', '', r.nome), s = el('small', 'estrelas', estrelas(r)), p = el('em', '', r.md ? `MD${r.md} para ${r.para}: ${k.md_v} V, ${k.md_d} D` : `Proteção: ${k.protecao} de 5`);
-  d.style.setProperty('--elo', CORES_ELO[r.elo]); s.setAttribute('aria-label', `${r.estrelas} estrelas`); n.append(e, s); d.append(n, p); return d;
+  d.style.setProperty('--elo', CORES_ELO[r.elo]); s.setAttribute('aria-label', `${r.estrelas} estrelas`); n.append(e, s); d.append(figura(imagem(k.t)), n, p); if (imagemTemporada(k.temporada)) d.append(figura(imagemTemporada(k.temporada), `Temporada ${k.temporada}`)); return d;
 }
 const voltaRank = () => classico({ modo: 'rank' });
 async function verMelhores() {
   const d = el('section', 'lateral'), l = el('div', 'melhores'), r = el('p', 'miudo', 'Carregando…'); d.append(r, l); mostrar('ranking', .24, [topo('Melhores', voltaRank), d]);
-  try { const t = await S.melhores(); r.textContent = t.length ? `Temporada ${rank.temporada}, até ${diaDe(rank.fim)}` : 'Ninguém jogou o Rank nesta temporada ainda. Seja o primeiro!'; for (const q of t) { const k = rankDe(q.t, q.md), x = el('div', q.eu ? 'eu' : ''); x.append(el('b', '', `${q.n}º`), el('span', '', q.nick), el('em', '', k.nome), el('small', '', `★ ${k.estrelas}`)); l.append(x); } } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = texto(e); }
+  try { const t = await S.melhores(); r.textContent = t.length ? `Temporada ${rank.temporada}, até ${diaDe(rank.fim)}` : 'Ninguém jogou o Rank nesta temporada ainda. Seja o primeiro!'; for (const q of t) { const k = rankDe(q.t, q.md), x = el('div', q.eu ? 'eu' : ''); const i = figura(imagem(q.t, 'p')); x.append(el('b', '', `${q.n}º`), i, el('span', '', q.nick), el('em', '', k.nome), el('small', '', `★ ${k.estrelas}`)); l.append(x); } } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = texto(e); }
 }
 function verPremios() {
   const v = eu.valores ?? {}, d = el('section', 'lateral'), t = el('table', 'premios'), h = el('tr'); for (const x of ['Rank', 'Ao chegar', 'No fim']) h.append(el('th', '', x)); t.append(h);
-  ELOS.forEach((n, i) => { const x = el('tr', rankDe(rank.t, rank.md).elo === i ? 'eu' : ''); x.append(el('td', '', n), el('td', '', i ? moeda(v[`chegou_${i}`] ?? 0) : '–'), el('td', '', moeda(v[`fim_${i}`] ?? 0))); t.append(x); });
+  ELOS.forEach((n, i) => { const x = el('tr', rankDe(rank.t, rank.md).elo === i ? 'eu' : ''), c = el('td'); c.append(figura(`modelos/rank${i}p.webp`), n); x.append(c, el('td', '', i ? moeda(v[`chegou_${i}`] ?? 0) : '–'), el('td', '', moeda(v[`fim_${i}`] ?? 0))); t.append(x); });
   d.append(t, el('p', 'miudo', 'Chegada: uma vez por temporada. E dizem que há algo acima de Lenda…')); mostrar('ranking', .24, [topo('Prêmios', voltaRank), d]);
 }
 // ---------- loja: trocar de nick e como se ganha moeda. Os preços vêm do banco
@@ -275,9 +276,9 @@ function verPerfil(ja) {
   if (ja !== true) { const n = ++lendoPerfil, antes = JSON.stringify(perfil); S.meuPerfil().then((p) => { const mudou = JSON.stringify(p) !== antes; perfil = p; if (mudou && n === lendoPerfil && lobby.querySelector('.meuperfil')) verPerfil(true); }).catch(() => {}); }
   const f = lerFoto(), foto = el('img', 'preso'), d = el('section', 'lateral meuperfil'), dl = el('dl'); foto.alt = `Foto de ${eu.nick} segurando a placa com o nome`; const item = (a, b) => { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); };
   if (perfil?.n) { const n = perfil.n; item('Partidas', moeda(n.partidas)); item('Vitórias e derrotas', `${moeda(n.ganhou)} e ${moeda(n.perdeu)}`); item('Abandonos (AFK)', moeda(n.afk)); item('Eliminações / mortes / votos certos', `${moeda(n.elim)} / ${moeda(n.mortes)} / ${moeda(n.certos)}`); }
-  if (rank) { const k = rankDe(rank.t, rank.md); item('Rank', `${k.nome}, ★ ${k.estrelas}`); }
-  else item('Personagens', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`); if (perfil?.desde) item('Na nave desde', new Date(perfil.desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })); if (eu.cargo !== 'jogador') item('Cargo', eu.cargo === 'administrador' ? 'Administrador' : 'Moderador');
-  d.append(el('h2', '', eu.nick), dl, perfil?.ultimas?.length ? linha(botao('Últimas partidas', 'claro', ultimas), botao('Trocar foto', 'forte', trocarFoto)) : botao('Trocar foto', 'forte', trocarFoto)); mostrar('perfil', -.24, [topo('Perfil', inicio), foto, d]); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { foto.src = u; }).catch(() => {});
+  if (!rank) item('Personagens', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`); if (perfil?.desde && !rank) item('Na nave desde', new Date(perfil.desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })); if (eu.cargo !== 'jogador') item('Cargo', eu.cargo === 'administrador' ? 'Administrador' : 'Moderador');
+  const doRank = rank ? el('div', 'doisranks') : ''; if (rank) for (const [r, t, md, s] of [['Rank atual', rank.t, rank.md, rank.temporada], ['Maior rank', Math.max(rank.maior ?? 0, rank.t), null, rank.maior_em ?? rank.temporada]]) { const k = rankDe(t, md), x = el('div'), n = el('span'); n.append(el('small', '', `${r} (S${s})`), el('b', '', k.nome), el('small', '', `★ ${k.estrelas}`)); x.append(figura(imagem(t)), n); doRank.append(x); }
+  d.append(el('h2', '', eu.nick), doRank, dl, perfil?.ultimas?.length ? linha(botao('Últimas partidas', 'claro', ultimas), botao('Trocar foto', 'forte', trocarFoto)) : botao('Trocar foto', 'forte', trocarFoto)); mostrar('perfil', -.24, [topo('Perfil', inicio), foto, d]); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { foto.src = u; }).catch(() => {});
 }
 function ultimas() {
   const t = el('div', 'historico'), R_ = { ganhou: 'Vitória', perdeu: 'Derrota', afk: 'Abandono', anulada: 'Anulada' };

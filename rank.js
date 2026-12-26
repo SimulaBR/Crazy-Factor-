@@ -7,6 +7,9 @@ export function rankDe(t, md = null) { // { elo, nome, estrelas, de }
   if (t >= 125) { const n = t - 124; return { elo: 5, nome: ACIMA.find(([m]) => n >= m)[1], estrelas: n, de: 0 }; }
   const elo = Math.floor(t / 25), r = t % 25; return { elo, nome: `${ELOS[elo]} ${5 - Math.floor(r / 5)}`, estrelas: r % 5, de: 5 };
 }
+import { simbolo } from './partida.js?v=261226174509';
+export const imagem = (t, p = '') => `modelos/rank${simbolo(t)}${p}.webp`;
+export const imagemTemporada = (n) => (n <= 10 ? `modelos/s${n}.webp` : '');
 export const estrelas = (r) => (r.de ? '★'.repeat(r.estrelas) + '☆'.repeat(r.de - r.estrelas) : `★ ${r.estrelas}`);
 export function contar(q) { // frase do fim da partida
   if (!q || q.t === undefined) return ''; const r = rankDe(q.t, q.md), era = rankDe(q.era), n = q.t - q.era, l = [];

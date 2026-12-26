@@ -23,7 +23,7 @@ export class Sala {
   async preparar({ id, modo, gente, bots }) {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
     this.g = { id, modo, criada: agora(), inicio: 0, gravada: false,
-      gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), afk: false, saiu: false, caiu: agora() })) };
+      gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, afk: false, saiu: false, caiu: agora() })) };
     this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % ANIMAIS.length], cor: livre('') }));
     this.m = criarMotor({ ausente: CAIU }); this.povoar(); await this.guardar(); this.rodar();
   }
@@ -42,7 +42,7 @@ export class Sala {
       if (!eu) {
         const p = d.t === 'oi' && this.g.gente.find((q) => q.b === d.b && !q.saiu); if (!p) return fio.close(4004, 'bilhete vencido');
         clearTimeout(espera); eu = p; const velho = this.fios.get(p.id); this.fios.set(p.id, fio); if (velho) velho.close(4001, 'entrou em outro aparelho');
-        this.m.ligar(p.id, true); this.mandar(fio, { t: 'eu', id: p.id, cor: p.cor, nome: p.nome, animal: p.animal, modo: this.g.modo }); if (this.m.J.f === 'espera') this.contar(); return;
+        this.m.ligar(p.id, true); this.mandar(fio, { t: 'eu', id: p.id, cor: p.cor, nome: p.nome, animal: p.animal, rk: p.rk, modo: this.g.modo }); if (this.m.J.f === 'espera') this.contar(); return;
       }
       if (this.fios.get(eu.id) !== fio) return;
       if (d.t === 'p') return this.mandar(fio, { t: 'p' });
@@ -87,6 +87,7 @@ export class Sala {
       try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/gravar_partida`, { method: 'POST', headers: { apikey: CHAVE.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chave: this.env.CHAVE_PARTIDAS.trim(), p }) }); ok = r.ok; if (ok) pago = (await r.json().catch(() => null)) ?? {}; else console.error('gravar', r.status, await r.text()); if (r.status >= 400 && r.status < 500) break; } catch (e) { console.error('gravar', e); }
       if (!ok) await new Promise((f) => setTimeout(f, 1500 * (k + 1)));
     }
+    const sobe = Object.fromEntries(Object.entries(pago).filter(([, q]) => Number.isInteger(q?.rank?.t)).map(([id, q]) => [id, q.rank.t])); if (Object.keys(sobe).length) this.portaria('/rank', sobe);
     for (const [id, f] of this.fios) { const uid = this.g?.gente.find((q) => q.id === id)?.uid; this.mandar(f, { t: 'gravada', ok, ...pago[uid] }); }
   }
   fechar() {

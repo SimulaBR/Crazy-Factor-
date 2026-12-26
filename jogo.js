@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226172943';
-import { trocarCor, CORES } from './trocaCor.js?v=261226172943';
-import { montarNave } from './nave.js?v=261226172943';
-import * as N from './mapa.js?v=261226172943';
-import { clone } from './lib/SkeletonUtils.js?v=261226172943';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226172943';
-import { Rede, LIMITE } from './rede.js?v=261226172943';
-import * as R from './partida.js?v=261226172943';
-import { MUSICAS } from './radio.js?v=261226172943';
-import * as Som from './audio.js?v=261226172943';
-import { Voz } from './voz.js?v=261226172943';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226172943';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226174509';
+import { trocarCor, CORES } from './trocaCor.js?v=261226174509';
+import { montarNave } from './nave.js?v=261226174509';
+import * as N from './mapa.js?v=261226174509';
+import { clone } from './lib/SkeletonUtils.js?v=261226174509';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226174509';
+import { Rede, LIMITE } from './rede.js?v=261226174509';
+import * as R from './partida.js?v=261226174509';
+import { MUSICAS } from './radio.js?v=261226174509';
+import * as Som from './audio.js?v=261226174509';
+import { Voz } from './voz.js?v=261226174509';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226174509';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão']];
@@ -1117,6 +1117,7 @@ const redeLocal = new Rede({
   },
 });
 let rede = redeLocal;
+const comSimbolo = (e, rk) => { const v = Number.isInteger(rk) && rk >= 0; e.classList.toggle('comrank', v); if (v) { const u = `url(modelos/rank${R.simbolo(rk)}p.webp)`; if (e.dataset.rk !== u) { e.dataset.rk = u; e.style.backgroundImage = u; } } return e; };
 function tirarOutro(o) { cena.remove(o.grupo); largar(o.corpo); o.rotulo.remove(); outros.delete(o.id); }
 function atualizarOutro(id, d) {
   let o = outros.get(id);
@@ -1126,7 +1127,7 @@ function atualizarOutro(id, d) {
     cena.add(o.grupo); outros.set(id, o);
   }
   o.armario = num(d.w, -40, 40) | 0; o.lanterna = d.f === 1; o.nome = limpo(d.n, 12) || 'Tripulante'; o.t = num(d.t, 0, 1e14); o.digitando = d.d === 1; o.oculto = d.oc === 1; if (d.off !== undefined) o.fora = d.off === 1;
-  o.rotulo.nome.textContent = o.nome; o.bot = !!d.bot; o.cru = d;
+  o.rk = Number.isInteger(d.rk) ? d.rk : null; o.rotulo.nome.textContent = o.nome; comSimbolo(o.rotulo.nome, o.rk); o.bot = !!d.bot; o.cru = d;
   if (o.batida !== d.h) { o.batida = d.h; o.visto = performance.now(); }
   if (Object.hasOwn(CORES, d.c) && d.c !== o.cor) { o.cor = d.c; if (o.corpo) trocarCor(o.corpo, CORES[o.cor]); }
   // posição: guarda com a hora de chegada e desenha um pouco atrasado, para andar liso
@@ -1500,7 +1501,7 @@ const preso = () => ehPreso(eu());
 const fantasma = () => ehAlma(eu());
 const travado = () => (R.naMesa(J) && !preso()) || J.f === 'papel' || J.f === 'fim';
 const souImpostor = () => J.i.includes(eu()) && !fantasma() && !preso();
-const quem = (id) => (id === eu() ? { nome: meuNome || 'Você', cor, animal: escolhido } : outros.get(id) ?? nomes.get(id) ?? { nome: 'Alguém', cor: 'branco', animal: 'Guaxinim' });
+const quem = (id) => (id === eu() ? { nome: meuNome || 'Você', cor, animal: escolhido, rk: online?.eu.rk } : outros.get(id) ?? nomes.get(id) ?? { nome: 'Alguém', cor: 'branco', animal: 'Guaxinim' });
 const hexCor = (c) => `#${(CORES[c] ?? 0xffffff).toString(16).padStart(6, '0')}`;
 
 function esquecerPartida() {
@@ -1532,7 +1533,7 @@ function receberPartida(lista) {
 let navePor = 4;
 function mudarPartida(N_) {
   const antes = J; J = N_;
-  for (const id of J.j) { const q = quem(id); if (outros.has(id) || id === eu()) nomes.set(id, { nome: q.nome, cor: q.cor, animal: q.animal }); }
+  for (const id of J.j) { const q = quem(id); if (outros.has(id) || id === eu()) nomes.set(id, { nome: q.nome, cor: q.cor, animal: q.animal, rk: q.rk }); }
   { const quer = N_.f === 'espera' ? 4 : N_.a; if (quer !== navePor) { navePor = quer; N.abrirAndares(quer); nave.andares(); for (const b of $('salasGrav').children) b.hidden = !N.abertos.has(N.porId[b.dataset.id].andar); } }
   const tinha = R.levando(antes, eu()), tenho = R.levando(N_, eu());
   if (N_.k !== antes.k) feitas = 0;
@@ -2109,7 +2110,7 @@ function desenharMesa() {
   $('barra').style.setProperty('--p', `${Math.round(R.progresso(J, !J.o.rev) * 100)}%`); $('barraTexto').textContent = `Tarefas da tripulação: ${Math.round(R.progresso(J, !J.o.rev) * 100)}%`;
   $('mesa').classList.toggle('muitos', J.j.length > 9); $('votantes').replaceChildren(...J.j.map((id) => {
     const q = quem(id), fora = J.d.includes(id) && !(res && J.r.x === id), b = el('button', 'votante'); b.dataset.id = id;
-    b.append(verFoto(id, J.y.includes(id) ? 2 : fora || J.d.includes(id) ? 1 : 0), el('span', '', id === eu() ? `${q.nome} (você)` : q.nome));
+    b.append(verFoto(id, J.y.includes(id) ? 2 : fora || J.d.includes(id) ? 1 : 0), comSimbolo(el('span', '', id === eu() ? (Number.isInteger(q.rk) ? 'Você' : `${q.nome} (você)`) : q.nome), q.rk));
     if (J.i.includes(id) && J.i.includes(eu())) b.classList.add('parceiro');
     if (fora) { b.classList.add('morto'); b.append(el('small', '', J.y.includes(id) ? 'preso' : 'morto')); }
     else if (res) { const m = el('small', 'marcas'); for (const [q2, a] of J.r.l) if (a === id) { const p = el('i'); p.style.background = q2 ? hexCor(quem(q2).cor) : '#7b888d'; p.title = q2 ? quem(q2).nome : 'Voto secreto'; m.append(p); } b.append(m); }
@@ -2219,7 +2220,7 @@ function desenharResumo() {
   for (const [c, x] of [['', 'Jogador'], ['', 'Era'], ['', 'Fim'], ['n', 'Elimin.'], ['n', 'Tarefas'], ['n', 'Votos certos']]) { const e = el('th', c, x); e.scope = 'col'; h.append(e); }
   const cab = el('thead'), corpo = el('tbody'); cab.append(h);
   for (const q of l) {
-    const p = quem(q.id), r = el('tr', `${q.imp ? 'impostor' : ''}${q.id === eu() ? ' eu' : ''}`), n = el('td'), f = verFoto(q.id, 0), d = el('div'); d.append(f, el('b', '', q.id === eu() ? `${p.nome} (você)` : p.nome)); n.append(d);
+    const p = quem(q.id), r = el('tr', `${q.imp ? 'impostor' : ''}${q.id === eu() ? ' eu' : ''}`), n = el('td'), f = verFoto(q.id, 0), d = el('div'); d.append(f, comSimbolo(el('b', '', q.id === eu() ? `${p.nome} (você)` : p.nome), p.rk)); n.append(d);
     r.append(n, el('td', 'papel', q.imp ? 'Impostor' : 'Tripulante'), el('td', '', q.fim), el('td', 'n', q.imp ? q.elim : '–'), el('td', 'n', q.imp ? '–' : `${q.fez}/${q.de}`), el('td', 'n', q.imp ? '–' : q.certos)); corpo.append(r);
   }
   t.append(cab, corpo); $('resumo').replaceChildren(t); $('resumo').scrollTop = 0;

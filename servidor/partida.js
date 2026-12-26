@@ -14,6 +14,8 @@ export const FASES = { papel: 5, reuniao: 30, votos: 90, resultado: 8, fim: 60 }
 export const MINIMO = 3, ESPERA_BOTAO = 20, ALCANCE = 1.9, VER_CORPO = 3;
 export const RADIOS = 4;
 export const CAIXAS = 5;
+// símbolo do rank pelo total de degraus: 0 a 5 são os ranks, 6 a 9 os secretos
+export const simbolo = (t) => (t >= 325 ? 9 : t >= 275 ? 8 : t >= 225 ? 7 : t >= 175 ? 6 : Math.min(5, Math.floor(t / 25)));
 const caixasEmCasa = () => Array.from({ length: CAIXAS }, () => ['', 0, 0, -1]);
 const radiosEmCasa = (rs) => Array.from({ length: RADIOS }, (_, i) => [(rs?.[i]?.[0] ?? 0) + (rs ? 1 : 0), rs?.[i]?.[1] ?? 0, rs?.[i]?.[2] ?? 0, '', 0, 0, -1, 0]);
 export const OPCOES = { imp: 1, bot: 0, faca: 30, and: 0, mus: 7, vel: 100, ver: 0, vei: 0, conv: 30, vot: 90, tar: 4, reu: 1, dis: 1, sec: 0, rev: 1, pul: 0 };
