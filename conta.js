@@ -1,13 +1,13 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { usarConta, entrarNaNave, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js';
-import { CORES } from './trocaCor.js';
-import * as S from './servidor.js';
+import { usarConta, entrarNaNave, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226114309';
+import { CORES } from './trocaCor.js?v=261226114309';
+import * as S from './servidor.js?v=261226114309';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
 const RECADO = {
   internet: 'Sem conexão. Confira a internet e tente de novo.', espere: 'Muitas tentativas. Espere alguns minutos e tente de novo.', emails: 'Muitos pedidos de e-mail agora. Tente de novo em uma hora.',
-  errado: 'Nick ou senha incorretos.', confirmar: 'Falta abrir o link que enviamos para o seu Gmail.', fraca: 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.', mesma: 'Essa já é a sua senha. Escolha outra.',
+  errado: 'Gmail ou senha incorretos.', confirmar: 'Falta abrir o link que enviamos para o seu Gmail.', fraca: 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.', mesma: 'Essa já é a sua senha. Escolha outra.',
   gmail: 'Esse Gmail não parece certo.', existe: 'Este Gmail já tem conta. Entre ou use "Esqueci a senha".', correio: 'O envio de e-mails do jogo ainda não foi configurado.', sessao: 'Sua entrada venceu. Entre de novo.',
   falta: 'O servidor do jogo ainda não está completo. Avise o administrador.', servidor: 'O servidor não respondeu direito. Tente de novo em instantes.', outro: 'Não deu certo. Tente de novo.',
   so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.',
@@ -43,7 +43,9 @@ const REGRA_NICK = 'O nick precisa de 3 a 12 letras sem acento, números ou _.';
 function telaEntrar(aviso = '', bom) {
   eu = null;
   tela('entrada', 'Crazy Factor', [formulario([campo('quem', 'Nick ou Gmail', { autocomplete: 'username', maxLength: 80 }), campo('senha', 'Senha', { ...SENHA, autocomplete: 'current-password' })], 'Entrar', async ({ quem, senha }) => {
-    if (!quem.trim() || !senha) return 'Preencha o nick e a senha.'; await S.entrar(quem, senha); await abrir();
+    if (!quem.trim() || !senha) return 'Preencha o nick e a senha.';
+    try { await S.entrar(quem, senha); } catch (e) { if (e.tipo === 'errado' && !quem.includes('@')) return 'Nick ou senha incorretos. Conta nova? Abra primeiro o link que enviamos para o seu Gmail.'; throw e; }
+    await abrir();
   }), linha(botao('Criar conta', 'claro', telaCriar), botao('Esqueci a senha', 'claro', telaEsqueci))]);
   if (aviso) recado(aviso, bom);
 }

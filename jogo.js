@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js';
-import { trocarCor, CORES } from './trocaCor.js';
-import { montarNave } from './nave.js';
-import * as N from './mapa.js';
-import { clone } from './lib/SkeletonUtils.js';
-import { luzes as luzPorSala, semSalas } from './luzSala.js';
-import { Rede, LIMITE } from './rede.js';
-import * as R from './partida.js';
-import { MUSICAS } from './radio.js';
-import * as Som from './audio.js';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226114309';
+import { trocarCor, CORES } from './trocaCor.js?v=261226114309';
+import { montarNave } from './nave.js?v=261226114309';
+import * as N from './mapa.js?v=261226114309';
+import { clone } from './lib/SkeletonUtils.js?v=261226114309';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226114309';
+import { Rede, LIMITE } from './rede.js?v=261226114309';
+import * as R from './partida.js?v=261226114309';
+import { MUSICAS } from './radio.js?v=261226114309';
+import * as Som from './audio.js?v=261226114309';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226114309';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão']];
