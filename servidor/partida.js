@@ -160,9 +160,9 @@ const semCarga = (J, quem) => ({ cx: J.cx.map((c) => (c[0] === quem ? ['', 0, 0,
 const voltaRadio = (J, quem) => J.rs.map((r) => (r[3] === quem ? [r[0], r[1], r[2], '', 0, 0, -1, 0] : r));
 
 // Fatos sobre o culpado. Pares: cauda, rosto, tom do traje, temperatura da cor
-const LONGA = ['Guaxinim', 'Lemure', 'Furao'], BICO = ['Pinguim', 'Ornitorrinco'];
+const LONGA = ['Guaxinim', 'Lemure', 'Furao', 'Quati', 'Texugo', 'Raposa', 'Tatu', 'Jacare', 'Macaco'], BICO = ['Pinguim', 'Ornitorrinco'];
 const ESCURO = ['vermelho', 'azul', 'verde', 'roxo', 'marrom', 'preto', 'vinho', 'turquesa'], QUENTE = ['vermelho', 'amarelo', 'laranja', 'rosa', 'marrom', 'vinho', 'bege'], FRIO = ['azul', 'verde', 'ciano', 'roxo', 'limao', 'turquesa'];
-export const FATOS = ['tem cauda longa', 'tem cauda curta ou chata', 'tem bico', 'tem focinho', 'usa traje de cor escura', 'usa traje de cor clara', 'usa traje de cor quente', 'usa traje de cor fria'];
+export const FATOS = ['tem cauda longa', 'tem cauda curta, chata ou nem tem', 'tem bico', 'não tem bico', 'usa traje de cor escura', 'usa traje de cor clara', 'usa traje de cor quente', 'usa traje de cor fria'];
 export function fatosDe({ animal, cor }) {
   const l = [LONGA.includes(animal) ? 0 : 1, BICO.includes(animal) ? 2 : 3, ESCURO.includes(cor) ? 4 : 5];
   if (QUENTE.includes(cor)) l.push(6); else if (FRIO.includes(cor)) l.push(7);

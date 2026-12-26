@@ -1,10 +1,11 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226174509';
-import { Voz, abrir as abrirSom } from './voz.js?v=261226174509';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226174509';
-import { CORES } from './trocaCor.js?v=261226174509';
-import * as S from './servidor.js?v=261226174509';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226174509';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226191009';
+import { medalha, oficial, NIVEL } from './selos.js?v=261226191009';
+import { Voz, abrir as abrirSom } from './voz.js?v=261226191009';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226191009';
+import { CORES } from './trocaCor.js?v=261226191009';
+import * as S from './servidor.js?v=261226191009';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226191009';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -89,7 +90,10 @@ async function abrir(nick) {
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); telaAviso('Não deu para entrar', texto(e), 'Tentar de novo', () => abrir(nick)); }
 }
 const meu = () => (eu.meus.includes(eu.personagem) ? eu.personagem : eu.meus[0]);
-const nomeDe = (id) => eu.loja.find((x) => x.id === id)?.nome ?? id;
+// personagens que estão no jogo; os que o banco ainda não conhece aparecem como "Em breve"
+const NOVOS = { Tartaruga: 'Tartaruga', Quati: 'Quati', Texugo: 'Texugo', Raposa: 'Raposa', Tatu: 'Tatu', Macaco: 'Macaco', Jacare: 'Crocodilo', Lula: 'Polvo' };
+const deRank = (id) => eu.de_rank?.find((x) => x.id === id);
+const nomeDe = (id) => (eu.loja.find((x) => x.id === id) ?? deRank(id))?.nome ?? NOVOS[id] ?? id;
 const lerFoto = () => { const [a, c, l] = (perfil?.foto || `${meu()}:${eu.cor}:0`).split(':'); return { animal: a, cor: c, lado: Number(l) || 0 }; };
 const RISCO = { // desenhos de linha dos botões
   animais: 'M5 9.5a2 2.4 0 1 0 .01 0M9.5 5.5a2 2.4 0 1 0 .01 0M14.5 5.5a2 2.4 0 1 0 .01 0M19 9.5a2 2.4 0 1 0 .01 0M12 12c-3 0-5.5 3-5.5 5.2 0 3 3.300 2.300 5.500 2.300s5.500.7 5.500-2.300C17.500 15 15 12 12 12z',
@@ -121,7 +125,7 @@ function inicio() {
   if (traje().animal !== meu()) escolher(meu()); if (traje().cor !== eu.cor && eu.cor in CORES) pintarTraje(eu.cor);
   const a = botao('', 'avatar', verPerfil), n = el('span'); n.append(el('b', '', eu.nick), el('small', '', 'Ver perfil')); a.append(el('i'), n);
   const t = el('header'); t.append(a, dinheiro(), comIcone('opcoes', 'Opções', 'opc', opcoes));
-  if (virada) { const f = el('button', 'virada'), k = rankDe(virada.t); f.type = 'button'; f.append(el('b', '', 'A temporada acabou!'), el('span', '', `Você terminou em ${k.nome} e ganhou ${moeda(virada.premio)} moedas.`)); f.addEventListener('click', () => { virada = null; f.remove(); }); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
+  if (virada) { const f = el('button', 'virada'), k = rankDe(virada.t); f.type = 'button'; f.append(el('b', '', 'A temporada acabou!'), el('span', '', `Você terminou em ${k.nome} e ganhou ${moeda(virada.premio)} moedas${virada.personagem ? ` e o personagem ${virada.personagem}` : ''}.`)); f.addEventListener('click', () => { virada = null; f.remove(); }); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
   const barra = el('nav'); barra.append(comIcone('animais', 'Personagens', '', personagens), comIcone('trajes', 'Trajes', '', trajes), comIcone('loja', 'Loja', '', loja));
   const jogar = botao('Jogar', 'jogar', partidas);
   mostrar('inicio', .46, [t, barra, jogar]); pintarAvatar();
@@ -164,7 +168,7 @@ function entrarNaSala(d, sairLogo = false) {
   fila.passo = 'sala'; fila.volta = null; fila.recado = ''; fila.n = 0; fila.de = d.n ?? 0; pintarFila();
   sala = new RedeSala(d.sala, d.b, (m) => {
     if (m.t === 'dentro' && sairLogo) { sala.abandonar(); sala = null; classico(); }
-    else if (m.t === 'espera' && fila) { fila.n = m.n; fila.de = m.de; pintarFila(); } else if (m.t === 'gravada') { perfil = null; const q = contar(m.rank); if (q) { const n = Number.isFinite(m.moedas) && m.moedas ? `. +${moeda(m.moedas)} moedas` : ''; lerRank(); return moedasDaPartida(q + n); } if (Number.isFinite(m.moedas)) moedasDaPartida(m.moedas ? `+${moeda(m.moedas)} moedas${m.limite ? '. Você chegou ao limite de hoje' : ''}` : 'Você já chegou ao limite de moedas de hoje'); }
+    else if (m.t === 'espera' && fila) { fila.n = m.n; fila.de = m.de; pintarFila(); } else if (m.t === 'gravada') { perfil = null; const q = contar(m.rank); if (q) { const n = Number.isFinite(m.moedas) && m.moedas ? `. +${moeda(m.moedas)} moedas` : ''; lerRank(); return moedasDaPartida(q + n + selos(m)); } if (Number.isFinite(m.moedas)) moedasDaPartida((m.moedas ? `+${moeda(m.moedas)} moedas${m.limite ? '. Você chegou ao limite de hoje' : ''}` : 'Você já chegou ao limite de moedas de hoje') + selos(m)); }
     else if (m.t === 'comecou') { const r = sala; modo = r.quem.modo === 'rank' ? 'rank' : 'classico'; entrarOnline({ rede: r, nome: TITULO[modo], eu: r.quem, sair: () => { r.abandonar(); depois(); }, proxima: () => { r.terminou(); depois(); classico({ buscar: true }); }, caiu: (x) => { depois(); classico({ recado: FIM_SALA[x] ?? '' }); } }); }
     else if (m.t === 'fim') { sala = null; classico({ recado: FIM_SALA[m.motivo] ?? '' }); }
   });
@@ -175,10 +179,11 @@ async function convidar() {
   try { if (navigator.share) return await navigator.share({ title: 'Crazy Factor', text, url }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text}\n${url}`); fila.recado = 'Convite copiado. Cole na conversa com seu amigo.'; } catch { fila.recado = `Passe este código para seus amigos: ${c}`; } pintarFila();
 }
+const selos = (m) => (m.selos?.length ? `. Selo novo: ${m.selos.map((q) => `${q.nome} de ${NIVEL[q.nivel]}`).join(', ')}, +${moeda(m.selos.reduce((n, q) => n + q.premio, 0))} moedas!` : '');
 let relogioFila = 0;
 function pintarFila() {
   const d = lobby.querySelector('.classico .lateral'); if (vista !== 'classico' || !d || !fila) return; const { passo, grupo: g } = fila, em = !!g.c, r = el('p', 'recado', fila.recado); r.hidden = !fila.recado; r.setAttribute('role', 'status'); clearTimeout(relogioFila);
-  const turma = el('div', 'turma'); for (const q of g.l) { const x = el('span', q.eu ? 'eu' : '', q.nick + (q.lider ? ' (líder)' : '') + (q.fora ? ' (na partida)' : '')); const i = el('i'); i.style.background = `#${(CORES[q.cor] ?? 0xffffff).toString(16).padStart(6, '0')}`; x.prepend(i); turma.append(x); }
+  const turma = el('div', 'turma'); for (const q of g.l) { const x = botao('', q.eu ? 'eu' : '', () => { if (!q.eu) verOutro(q.nick); }); x.append( q.nick + (q.lider ? ' (líder)' : '') + (q.fora ? ' (na partida)' : '')); const i = el('i'); i.style.background = `#${(CORES[q.cor] ?? 0xffffff).toString(16).padStart(6, '0')}`; x.prepend(i); turma.append(x); }
   let l = [];
   if (passo === 'ligando') l = [el('p', 'grande', 'Conectando…'), r];
   else if (passo === 'parado') l = [r, botao('Tentar de novo', 'forte', () => { sairDaFila(); classico(); })];
@@ -204,10 +209,10 @@ function personagens() {
   const diz = (t, dica) => { r.textContent = t; r.hidden = !t; r.classList.toggle('bom', !!dica); }, atual = () => traje().animal, daLoja = () => eu.loja.find((x) => x.id === atual());
   const pinta = () => {
     for (const b of g.children) b.setAttribute('aria-pressed', String(b.dataset.id === atual())); const p = daLoja(), tem = eu.meus.includes(atual());
-    ok.disabled = comprando || !!ultimaCarga; ok.textContent = comprando ? 'Comprando…' : tem ? (atual() === meu() ? 'Em uso' : `Usar ${nomeDe(atual())}`) : !p ? 'Fora da loja' : confirmar === p.id ? `Confirmar: gastar ${moeda(p.preco)}` : `Comprar por ${moeda(p.preco)}`;
+    ok.disabled = comprando || !!ultimaCarga; ok.textContent = comprando ? 'Comprando…' : tem ? (atual() === meu() ? 'Em uso' : `Usar ${nomeDe(atual())}`) : !p ? (deRank(atual()) ? `Prêmio do Rank, temporada ${deRank(atual()).temporada}` : NOVOS[atual()] ? 'Em breve' : 'Fora da loja') : confirmar === p.id ? `Confirmar: gastar ${moeda(p.preco)}` : `Comprar por ${moeda(p.preco)}`;
   };
-  for (const p of [...eu.loja, ...eu.meus.filter((m) => !eu.loja.some((x) => x.id === m)).map((id) => ({ id, nome: id }))]) {
-    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; if (!novo) diz(''); escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(el('b', '', p.nome), el('small', '', tem ? 'Seu' : moeda(p.preco))); if (!tem) b.lastChild.className = 'preco'; g.append(b);
+  for (const p of [...eu.loja, ...eu.meus.filter((m) => !eu.loja.some((x) => x.id === m)).map((id) => ({ id, nome: nomeDe(id) })), ...(novo ? [] : Object.keys(NOVOS).filter((k) => !eu.loja.some((x) => x.id === k) && !eu.meus.includes(k)).map((id) => ({ id, nome: nomeDe(id) })))]) {
+    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; if (!novo) { const k = !eu.meus.includes(p.id) && deRank(p.id); diz(k ? `Ganha quem terminar a temporada ${k.temporada} com mais de 50 estrelas na Lenda da Nave.` : '', !!k); } escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; g.append(b);
   }
   async function agir() {
     if (comprando || ultimaCarga) return; const id = atual(), p = daLoja();
@@ -235,7 +240,7 @@ function distintivo(k) {
 const voltaRank = () => classico({ modo: 'rank' });
 async function verMelhores() {
   const d = el('section', 'lateral'), l = el('div', 'melhores'), r = el('p', 'miudo', 'Carregando…'); d.append(r, l); mostrar('ranking', .24, [topo('Melhores', voltaRank), d]);
-  try { const t = await S.melhores(); r.textContent = t.length ? `Temporada ${rank.temporada}, até ${diaDe(rank.fim)}` : 'Ninguém jogou o Rank nesta temporada ainda. Seja o primeiro!'; for (const q of t) { const k = rankDe(q.t, q.md), x = el('div', q.eu ? 'eu' : ''); const i = figura(imagem(q.t, 'p')); x.append(el('b', '', `${q.n}º`), i, el('span', '', q.nick), el('em', '', k.nome), el('small', '', `★ ${k.estrelas}`)); l.append(x); } } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = texto(e); }
+  try { const t = await S.melhores(); r.textContent = t.length ? `Temporada ${rank.temporada}, até ${diaDe(rank.fim)}` : 'Ninguém jogou o Rank nesta temporada ainda. Seja o primeiro!'; for (const q of t) { const k = rankDe(q.t, q.md), x = botao('', q.eu ? 'eu' : '', () => (q.eu ? verPerfil() : verOutro(q.nick))); const i = figura(imagem(q.t, 'p')); x.append(el('b', '', `${q.n}º`), i, el('span', '', q.nick), el('em', '', k.nome), el('small', '', `★ ${k.estrelas}`)); l.append(x); } } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = texto(e); }
 }
 function verPremios() {
   const v = eu.valores ?? {}, d = el('section', 'lateral'), t = el('table', 'premios'), h = el('tr'); for (const x of ['Rank', 'Ao chegar', 'No fim']) h.append(el('th', '', x)); t.append(h);
@@ -276,9 +281,38 @@ function verPerfil(ja) {
   if (ja !== true) { const n = ++lendoPerfil, antes = JSON.stringify(perfil); S.meuPerfil().then((p) => { const mudou = JSON.stringify(p) !== antes; perfil = p; if (mudou && n === lendoPerfil && lobby.querySelector('.meuperfil')) verPerfil(true); }).catch(() => {}); }
   const f = lerFoto(), foto = el('img', 'preso'), d = el('section', 'lateral meuperfil'), dl = el('dl'); foto.alt = `Foto de ${eu.nick} segurando a placa com o nome`; const item = (a, b) => { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); };
   if (perfil?.n) { const n = perfil.n; item('Partidas', moeda(n.partidas)); item('Vitórias e derrotas', `${moeda(n.ganhou)} e ${moeda(n.perdeu)}`); item('Abandonos (AFK)', moeda(n.afk)); item('Eliminações / mortes / votos certos', `${moeda(n.elim)} / ${moeda(n.mortes)} / ${moeda(n.certos)}`); }
-  if (!rank) item('Personagens', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`); if (perfil?.desde && !rank) item('Na nave desde', new Date(perfil.desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })); if (eu.cargo !== 'jogador') item('Cargo', eu.cargo === 'administrador' ? 'Administrador' : 'Moderador');
-  const doRank = rank ? el('div', 'doisranks') : ''; if (rank) for (const [r, t, md, s] of [['Rank atual', rank.t, rank.md, rank.temporada], ['Maior rank', Math.max(rank.maior ?? 0, rank.t), null, rank.maior_em ?? rank.temporada]]) { const k = rankDe(t, md), x = el('div'), n = el('span'); n.append(el('small', '', `${r} (S${s})`), el('b', '', k.nome), el('small', '', `★ ${k.estrelas}`)); x.append(figura(imagem(t)), n); doRank.append(x); }
-  d.append(el('h2', '', eu.nick), doRank, dl, perfil?.ultimas?.length ? linha(botao('Últimas partidas', 'claro', ultimas), botao('Trocar foto', 'forte', trocarFoto)) : botao('Trocar foto', 'forte', trocarFoto)); mostrar('perfil', -.24, [topo('Perfil', inicio), foto, d]); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { foto.src = u; }).catch(() => {});
+  if (!rank) item('Personagens', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`); if (perfil?.desde && !rank) item('Na nave desde', new Date(perfil.desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })); if (eu.cargo === 'moderador') item('Cargo', 'Moderador'); else if (eu.cargo === 'administrador' && !perfil?.selos) item('Cargo', 'Administrador');
+  const fim = linha(...(perfil?.ultimas?.length ? [botao('Partidas', 'claro', ultimas)] : []), ...(perfil?.selos ? [botao('Missões', 'claro', verMissoes)] : []), botao('Foto', 'forte', trocarFoto));
+  d.append(nomeComSelos(eu.nick, perfil), doisRanks(rank), dl, fim); mostrar('perfil', -.24, [topo('Perfil', inicio), foto, d]); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { foto.src = u; }).catch(() => {});
+}
+function nomeComSelos(nick, p) { // nick, escudo da equipe e até 3 medalhas
+  const h = el('div', 'nomeselos'), n = el('h2', '', nick); h.append(n); if (p?.oficial) { const o = botao('', 'oficial', () => o.classList.toggle('aberto')); o.append(oficial(), el('span', '', 'Oficial'), el('em', '', 'Conta da equipe do Crazy Factor')); h.append(o); } if (p?.moderador) h.append(el('small', 'mod', 'Moderador'));
+  const m = el('span', 'medalhas'); for (const q of p?.selos ?? []) m.append(medalha(q.id, q.nivel, q.nome)); h.append(m); return h;
+}
+function doisRanks(k0) {
+  if (!k0) return ''; const d = el('div', 'doisranks');
+  for (const [r, t, md, s] of [['Rank atual', k0.t, k0.md, k0.temporada], ['Maior rank', Math.max(k0.maior ?? 0, k0.t), null, k0.maior_em ?? k0.temporada]]) { const k = rankDe(t, md), x = el('div'), n = el('span'); n.append(el('small', '', `${r} (S${s})`), el('b', '', k.nome), el('small', '', `★ ${k.estrelas}`)); x.append(figura(imagem(t)), n); d.append(x); } return d;
+}
+// perfil de outra pessoa, em um cartão por cima da tela (Melhores, grupo e fim da partida)
+const cartao = el('div'); cartao.id = 'cartao'; cartao.hidden = true; $('palco').append(cartao); const fecharCartao = () => { cartao.hidden = true; cartao.replaceChildren(); }; cartao.addEventListener('click', (e) => { if (e.target === cartao) fecharCartao(); });
+async function verOutro(nick) {
+  const c = el('div', 'cartela'), foto = el('img', 'preso'), d = el('section'), x = botao('Fechar', 'claro', fecharCartao), r = el('p', 'miudo', 'Abrindo…'); foto.alt = ''; d.append(r, x); c.append(foto, d); cartao.replaceChildren(c); cartao.hidden = false; x.focus({ preventScroll: true });
+  try {
+    const p = await S.verOutro(nick); if (!c.isConnected) return; if (p.erro) { r.textContent = 'Esse jogador trocou de nick ou saiu do jogo.'; return; }
+    const n = p.n, dl = el('dl'), item = (a, b) => { const q = el('div'); q.append(el('dt', '', a), el('dd', '', b)); dl.append(q); }; item('Partidas', moeda(n.partidas)); item('Vitórias e derrotas', `${moeda(n.ganhou)} e ${moeda(n.perdeu)}`); item('Abandonos (AFK)', moeda(n.afk)); item('Elimin. / mortes / votos certos', `${moeda(n.elim)} / ${moeda(n.mortes)} / ${moeda(n.certos)}`);
+    d.replaceChildren(...[nomeComSelos(p.nick, p), doisRanks(p.rank), dl, x].filter(Boolean)); const [a, cor, l] = (p.foto || 'Guaxinim:vermelho:0').split(':'); foto.alt = `Foto de ${p.nick} segurando a placa com o nome`; foto.src = await fotoDePreso(a, cor, Number(l) || 0, p.nick);
+  } catch (e) { r.textContent = e?.tipo === 'falta' ? 'O perfil dos outros chega em breve.' : texto(e); }
+}
+const abreNick = (e) => { const t = e.target.closest?.('tr[data-nick]'); if (t && (e.type === 'click' || e.key === 'Enter')) verOutro(t.dataset.nick); }; $('resumo').addEventListener('click', abreNick); $('resumo').addEventListener('keydown', abreNick);
+// ---------- missões: progresso de cada selo e quais aparecem no perfil
+async function verMissoes() {
+  const d = el('section', 'lateral largo'), l = el('div', 'missoes'), r = el('p', 'miudo', 'Carregando…'); r.setAttribute('role', 'status'); d.append(r, l); mostrar('ranking', -.24, [topo('Missões', verPerfil), d]);
+  try {
+    const m = await S.missoes(); let mostra = m.mostra; const v = eu.valores ?? {}, diz = () => { r.textContent = mostra.length ? `Toque no selo para mostrar no perfil (${mostra.length} de 3)` : `Ganhe selos jogando Clássico ou Rank. Prêmios: ${[1, 2, 3].map((k) => `${NIVEL[k]} ${moeda(v[`selo_${k}`] ?? 0)}`).join(', ')}.`; };
+    const pinta = () => { l.replaceChildren(...m.lista.map((q) => { const alvo = q.niveis[q.nivel], b = botao('', '', async () => { if (!q.nivel) return; const era = mostra; mostra = mostra.includes(q.id) ? mostra.filter((x) => x !== q.id) : mostra.length < 3 ? [...mostra, q.id] : mostra; if (mostra === era) { r.textContent = 'Já são 3. Tire um para colocar outro.'; return; } pinta(); diz(); perfil = null; await S.mostrarSelos(mostra).catch((e) => { mostra = era; pinta(); r.textContent = texto(e); }); }), n = el('span'), p = el('progress'); p.max = alvo ?? 1; p.value = alvo ? Math.min(q.n, alvo) : 1; b.disabled = !q.nivel; b.setAttribute('aria-pressed', String(mostra.includes(q.id)));
+      n.append(el('b', '', q.nome), el('small', '', q.para), p, el('em', '', alvo ? `${moeda(q.n)} de ${moeda(alvo)} para ${NIVEL[q.nivel + 1]}` : `Completo: ${moeda(q.n)}`)); b.append(medalha(q.id, q.nivel, q.nome), n); return b; })); };
+    pinta(); diz();
+  } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = texto(e); }
 }
 function ultimas() {
   const t = el('div', 'historico'), R_ = { ganhou: 'Vitória', perdeu: 'Derrota', afk: 'Abandono', anulada: 'Anulada' };
@@ -297,7 +331,7 @@ function trocarFoto() {
 function opcoes() {
   const d = el('section', 'lateral'), som = botao('', 'claro', () => { trocarSom(); p(); }), cheia = botao('', 'claro', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape').catch(() => {}); } } catch { /* aparelho sem tela cheia */ } p(); });
   const p = () => { som.textContent = somLigado() ? 'Som: ligado' : 'Som: desligado'; cheia.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; }; p();
-  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...testeDeMicrofone(), botao('Sair da conta', 'claro', sairDaConta)); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
+  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...testeDeMicrofone(), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean))); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
 }
 // arrastar o dedo no vazio gira o personagem
 let dedo = null;

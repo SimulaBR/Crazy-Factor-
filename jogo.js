@@ -1,19 +1,19 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226174509';
-import { trocarCor, CORES } from './trocaCor.js?v=261226174509';
-import { montarNave } from './nave.js?v=261226174509';
-import * as N from './mapa.js?v=261226174509';
-import { clone } from './lib/SkeletonUtils.js?v=261226174509';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226174509';
-import { Rede, LIMITE } from './rede.js?v=261226174509';
-import * as R from './partida.js?v=261226174509';
-import { MUSICAS } from './radio.js?v=261226174509';
-import * as Som from './audio.js?v=261226174509';
-import { Voz } from './voz.js?v=261226174509';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226174509';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226191009';
+import { trocarCor, CORES } from './trocaCor.js?v=261226191009';
+import { montarNave } from './nave.js?v=261226191009';
+import * as N from './mapa.js?v=261226191009';
+import { clone } from './lib/SkeletonUtils.js?v=261226191009';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226191009';
+import { Rede, LIMITE } from './rede.js?v=261226191009';
+import * as R from './partida.js?v=261226191009';
+import { MUSICAS } from './radio.js?v=261226191009';
+import * as Som from './audio.js?v=261226191009';
+import { Voz } from './voz.js?v=261226191009';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226191009';
 
 const $ = (id) => document.getElementById(id);
-const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão']];
+const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco']];
 const GESTOS = [
   ['Conversar_1', 'Conversar'], ['Gesticular_Digitando', 'Falar no chat'], ['Segurar_e_Olhar', 'Olhar uma pista'],
   ['Entregar', 'Entregar'], ['Receber', 'Receber'], ['Pegar_do_Chao', 'Pegar do chão'], ['Consertar', 'Consertar'],
@@ -1463,7 +1463,7 @@ export async function fotoDePreso(animal, c, lado, nick) { // devolve a imagem p
   const b = await boneco(animal), g = cela.placa.getContext('2d'); g.fillStyle = '#10232c'; g.fillRect(0, 0, 512, 208); g.strokeStyle = '#f4f6f4'; g.lineWidth = 6; g.strokeRect(12, 12, 488, 184); g.fillStyle = '#f4f6f4'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = "800 30px 'Baloo 2', system-ui, sans-serif"; g.fillText('Crazy Factor', 256, 48); let n = 92; do g.font = `800 ${n}px 'Baloo 2', system-ui, sans-serif`; while (g.measureText(nick).width > 450 && (n -= 3)); g.fillText(nick, 256, 128); cela.texPlaca.needsUpdate = true;
   b.corpo.traverse((m) => { m.castShadow = false; }); trocarCor(b.corpo, CORES[c] ?? CORES.branco); tocarEm(b, 'Caixa_Parado'); b.mix.update(.4); b.corpo.updateMatrixWorld(true);
-  const mao = ['LeftHand', 'RightHand'].map((x) => { const v = new THREE.Vector3(); b.corpo.getObjectByName(`mixamorig${x}`)?.getWorldPosition(v); return v; }), gira = new THREE.Group(); gira.rotation.y = lado * .55; cela.m.position.set(0, (mao[0].y + mao[1].y) / 2 + .1, Math.max(mao[0].z, mao[1].z) + (animal === 'Castor' ? .2 : .1)); /* o crachá do castor é mais saltado */ gira.add(b.corpo, cela.m); cela.cena.add(gira); cela.cena.updateMatrixWorld(true);
+  const mao = ['LeftHand', 'RightHand'].map((x) => { const v = new THREE.Vector3(); b.corpo.getObjectByName(`mixamorig${x}`)?.getWorldPosition(v); return v; }), gira = new THREE.Group(); gira.rotation.y = lado * .55; cela.m.position.set(0, (mao[0].y + mao[1].y) / 2 + .1, Math.max(mao[0].z, mao[1].z) + ({ Guaxinim: .1, Pinguim: .1, Lemure: .1, Ornitorrinco: .1, Furao: .1, Lula: .25 }[animal] ?? .2)); /* em vários a caixa do peito é mais saltada */ gira.add(b.corpo, cela.m); cela.cena.add(gira); cela.cena.updateMatrixWorld(true);
   const W = 400, H = 500, d = new Uint8Array(W * H * 4); render.setRenderTarget(cela.rt); semSalas(() => render.render(cela.cena, cela.cam)); render.readRenderTargetPixels(cela.rt, 0, 0, W, H, d); render.setRenderTarget(null); cela.cena.remove(gira); largar(b.corpo);
   const q = document.createElement('canvas'); q.width = W; q.height = H; const w = q.getContext('2d'), im = w.createImageData(W, H), claro = Uint8Array.from({ length: 256 }, (_, i) => 255 * (i / 255) ** (1 / 2.2));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = ((H - 1 - y) * W + x) * 4, o = (y * W + x) * 4; im.data[o] = claro[d[i]]; im.data[o + 1] = claro[d[i + 1]]; im.data[o + 2] = claro[d[i + 2]]; im.data[o + 3] = 255; }
@@ -2220,7 +2220,7 @@ function desenharResumo() {
   for (const [c, x] of [['', 'Jogador'], ['', 'Era'], ['', 'Fim'], ['n', 'Elimin.'], ['n', 'Tarefas'], ['n', 'Votos certos']]) { const e = el('th', c, x); e.scope = 'col'; h.append(e); }
   const cab = el('thead'), corpo = el('tbody'); cab.append(h);
   for (const q of l) {
-    const p = quem(q.id), r = el('tr', `${q.imp ? 'impostor' : ''}${q.id === eu() ? ' eu' : ''}`), n = el('td'), f = verFoto(q.id, 0), d = el('div'); d.append(f, comSimbolo(el('b', '', q.id === eu() ? `${p.nome} (você)` : p.nome), p.rk)); n.append(d);
+    const p = quem(q.id), r = el('tr', `${q.imp ? 'impostor' : ''}${q.id === eu() ? ' eu' : ''}`), n = el('td'), f = verFoto(q.id, 0), d = el('div'); if (online && !/^b/.test(q.id) && q.id !== eu()) { r.dataset.nick = p.nome; r.tabIndex = 0; } d.append(f, comSimbolo(el('b', '', q.id === eu() ? `${p.nome} (você)` : p.nome), p.rk)); n.append(d);
     r.append(n, el('td', 'papel', q.imp ? 'Impostor' : 'Tripulante'), el('td', '', q.fim), el('td', 'n', q.imp ? q.elim : '–'), el('td', 'n', q.imp ? '–' : `${q.fez}/${q.de}`), el('td', 'n', q.imp ? '–' : q.certos)); corpo.append(r);
   }
   t.append(cab, corpo); $('resumo').replaceChildren(t); $('resumo').scrollTop = 0;

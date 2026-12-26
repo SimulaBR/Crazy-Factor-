@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261226174509';
+import { ENDERECO, CHAVE } from './config.js?v=261226191009';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -53,6 +53,10 @@ export const minhaConta = (nick) => pedir('/rest/v1/rpc/minha_conta', nick ? { p
 export const comprar = (id) => pedir('/rest/v1/rpc/comprar_personagem', { p_id: id }, { dono: true });
 export const meuRank = () => pedir('/rest/v1/rpc/meu_rank', {}, { dono: true });
 export const melhores = () => pedir('/rest/v1/rpc/melhores', {}, { dono: true });
+export const verOutro = (nick) => pedir('/rest/v1/rpc/ver_perfil', { p_nick: nick }, { dono: true });
+export const missoes = () => pedir('/rest/v1/rpc/minhas_missoes', {}, { dono: true });
+export const mostrarSelos = (ids) => pedir('/rest/v1/rpc/mostrar_selos', { p_ids: ids }, { dono: true });
+export const mostrarOficial = (sim) => pedir('/rest/v1/rpc/mostrar_oficial', { p_sim: sim }, { dono: true });
 export const trocarNick = (nick) => pedir('/rest/v1/rpc/trocar_nick', { p_nick: nick }, { dono: true });
 export const usar = (id, cor) => pedir('/rest/v1/rpc/usar_personagem', { p_id: id, p_cor: cor }, { dono: true });
 // quem chega pelo link do Gmail traz a sessão no endereço; devolve 'senha', 'entrou', 'vencido' ou ''

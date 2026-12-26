@@ -2,7 +2,7 @@
 import { criarMotor, CORES } from './regras.js';
 import { ENDERECO, CHAVE } from '../config.js';
 const NOMES_BOT = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete', 'Bigode', 'Pudim', 'Turbina', 'Mochi', 'Pitanga'];
-const ANIMAIS = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao'];
+const ANIMAIS = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao', 'Tartaruga', 'Quati', 'Lula', 'Texugo', 'Raposa', 'Tatu', 'Jacare', 'Macaco'], DOS_BONECOS = 6; // os bonecos ficam nos seis primeiros, para o celular não baixar todos
 const PASSO = 50, VOZ = 484, VOZES = 4, JUNTAR = 15000, CAIU = 120000, VAZIA = 90000, MUDO = 45000;
 export const impostores = (n) => (n >= 13 ? 3 : n >= 9 ? 2 : 1);
 const agora = () => Date.now(), json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
@@ -24,7 +24,7 @@ export class Sala {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
     this.g = { id, modo, criada: agora(), inicio: 0, gravada: false,
       gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, afk: false, saiu: false, caiu: agora() })) };
-    this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % ANIMAIS.length], cor: livre('') }));
+    this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') }));
     this.m = criarMotor({ ausente: CAIU }); this.povoar(); await this.guardar(); this.rodar();
   }
   povoar() { for (const p of this.g.gente) this.m.pessoa(p.id, p); this.g.bots.forEach((b, i) => this.m.boneco(i, b)); this.m.regras({ imp: impostores(this.g.gente.length + this.g.bots.length) }); }
@@ -77,7 +77,7 @@ export class Sala {
   }
   gravar(anulada = false) {
     const { g, m } = this; if (g.gravada) return; g.gravada = true; const J = m.J, r = new Map(m.R.resumo(J).map((q) => [q.id, q]));
-    const jogadores = g.gente.map((p) => { const q = r.get(p.id), imp = J.i.includes(p.id); return { uid: p.uid, imp, resultado: p.afk ? 'afk' : anulada ? 'anulada' : imp === (J.w === 'impostor') ? 'ganhou' : 'perdeu', elim: q?.elim ?? 0, ...(g.modo === 'rank' ? { elim_paga: m.eliminou(p.id) } : {}), certos: q?.certos ?? 0, tarefas: q?.fez ?? 0, todas: !!q && !imp && q.de > 0 && q.fez >= q.de, fim: { Vivo: 'vivo', Morto: 'morto', Preso: 'preso' }[q?.fim] ?? 'vivo', animal: p.animal, cor: p.cor, negados: m.outros.get(p.id)?.negados ?? 0 }; });
+    const jogadores = g.gente.map((p) => { const q = r.get(p.id), imp = J.i.includes(p.id); return { uid: p.uid, imp, resultado: p.afk ? 'afk' : anulada ? 'anulada' : imp === (J.w === 'impostor') ? 'ganhou' : 'perdeu', elim: q?.elim ?? 0, ...(g.modo === 'rank' ? { elim_paga: m.eliminou(p.id) } : {}), certos: q?.certos ?? 0, tarefas: q?.fez ?? 0, ...m.feitos(p.id), todas: !!q && !imp && q.de > 0 && q.fez >= q.de, fim: { Vivo: 'vivo', Morto: 'morto', Preso: 'preso' }[q?.fim] ?? 'vivo', animal: p.animal, cor: p.cor, negados: m.outros.get(p.id)?.negados ?? 0 }; });
     const dados = { id: g.id, modo: g.modo, venceu: anulada ? 'ninguem' : J.w, motivo: J.q || '', segundos: Math.round((agora() - g.inicio) / 1000), bonecos: g.bots.length, jogadores };
     this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) }); const tarefa = this.enviarResultado(dados); this.ctx.waitUntil?.(tarefa);
   }
