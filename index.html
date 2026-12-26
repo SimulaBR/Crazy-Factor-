@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="comconta">
+<head>
+<meta charset="utf-8">
+<title>Crazy Factor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="conta.css">
+</head>
+<body>
+<div id="palco">
+<canvas id="tela"></canvas>
+<div id="lobby" hidden></div>
+
+<div id="frestas" hidden></div>
+<div id="rotulos"></div>
+
+<div id="hud" hidden>
+  <div id="estado" role="status"></div>
+  <div id="topo">
+    <button id="btMapa" class="redondo" data-tecla="M">Mapa</button>
+    <button id="btMenu" class="redondo" aria-label="Trocar animal e cor">Traje</button>
+    <button id="btCamera" class="redondo" data-tecla="C" aria-label="Trocar câmera">Câmera</button>
+    <button id="btMov" class="redondo" aria-label="Testar movimentos">Gestos</button>
+  </div>
+  <div id="aviso" role="status"></div>
+  <div id="base"><div id="pino"></div></div>
+  <button id="btFalar" data-tecla="T">Falar</button>
+  <div id="comando" hidden>
+    <div id="linhaComando"><button id="btPreparar">Preparar partida</button><button id="btAdmin" hidden>Admin</button></div>
+  </div>
+  <div id="opcoes" role="dialog" aria-label="Preparar partida" hidden>
+    <header><b>Preparar partida</b><button id="btPadrao">Padrão</button><button id="btFecharOpcoes">Fechar</button></header>
+    <div id="ajustes"><div id="colunas"></div></div>
+    <button id="btComecar">Começar</button>
+  </div>
+  <button id="btLuz" data-tecla="L" aria-pressed="false" aria-label="Lanterna" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h8v5H3zM11 9l4-2.5v11L11 15zM17.5 12H22M17.3 8.2l3.4-2M17.3 15.8l3.4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+  <div id="alarme" role="alert" title="Toque para ver o caminho" hidden></div>
+  <button id="gps" aria-label="Cancelar rota" hidden><span id="gpsTexto"></span><i>×</i></button>
+  <div id="andares" role="group" aria-label="Andar do elevador" hidden></div>
+  <button id="btPoder" data-tecla="R" hidden></button>
+  <div id="carga" class="painel" role="dialog" aria-label="Carga do carrinho" hidden></div>
+  <div id="radio" class="painel" role="dialog" aria-label="Rádio" hidden></div>
+  <div id="admin" class="painel" role="dialog" aria-label="Menu do administrador" hidden></div>
+  <div id="ordens" class="painel" role="dialog" aria-label="Ordens do robô" hidden></div>
+  <div id="sabotar" hidden>
+    <button data-s="luz">Apagar as luzes</button><button data-s="oxi">Cortar o oxigênio</button><button data-s="grav">Tirar a gravidade de uma sala</button>
+    <div id="salasGrav" hidden></div>
+  </div>
+  <button id="btMatar" data-tecla="Q" hidden>Matar</button>
+  <div id="lista" hidden></div>
+  <button id="btAcao2" data-tecla="F" hidden></button>
+  <button id="btAcao" data-tecla="E" hidden></button>
+  <div id="movs" hidden></div>
+</div>
+
+<section id="mapa" aria-label="Mapa da nave" hidden><header><span>Toque em um lugar para marcar a rota</span><button id="mapaPag"></button><button id="mapaFechar">Fechar</button></header><canvas id="mapaTela"></canvas></section>
+
+<section id="tarefa" hidden>
+  <header><h2 id="tarefaNome"></h2><button id="tarefaFechar">Fechar</button></header>
+  <p id="tarefaDica" role="status"></p>
+  <div id="tarefaCaixa"></div>
+</section>
+
+<section id="papel" class="cheia" hidden><p>Você é</p><h2 id="papelNome"></h2><p id="papelTexto"></p></section>
+
+<section id="mesa" hidden>
+  <div id="mesaVotos">
+  <header><div><h2 id="mesaTitulo"></h2><p id="mesaFase" role="status"></p></div><div id="tempoCaixa"><b id="tempo">0</b> s</div></header>
+  <div id="barra"><span id="barraTexto"></span></div>
+  <div id="votantes"></div>
+  <div id="votar"><button id="btVotar">Escolha alguém</button><button id="btPular">Pular voto</button></div>
+  </div>
+  <div id="mesaChat">
+  <div id="conversa" role="log" aria-label="Conversa"></div>
+  <div id="prontas" role="group" aria-label="Frases prontas"></div>
+  <form id="falaMesa" autocomplete="off"><input id="textoMesa" maxlength="80" enterkeyhint="send" aria-label="Mensagem da reunião" placeholder="Escreva para a mesa"><button>Enviar</button></form>
+  </div>
+</section>
+
+<section id="fim" class="cheia" hidden><h2 id="fimTitulo"></h2><p id="fimTexto"></p><p class="fraco">A sala volta sozinha em instantes.</p></section>
+
+</div>
+
+<form id="falar" hidden autocomplete="off">
+  <input id="texto" maxlength="80" enterkeyhint="send" aria-label="Mensagem para quem está perto" placeholder="Quem está perto vai ler">
+  <button>Enviar</button>
+</form>
+
+<section id="conta" class="folha" hidden></section>
+<section id="escolha" hidden>
+  <h1>Escolha seu tripulante</h1>
+  <div id="animais" role="group" aria-label="Animal"></div>
+  <div id="cores" role="group" aria-label="Cor do traje"></div>
+  <div id="dados">
+    <label>Seu nome<input id="nome" maxlength="12" enterkeyhint="done" autocomplete="off" placeholder="Apelido"></label>
+    <label>Sala<input id="sala" maxlength="10" enterkeyhint="done" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  </div>
+  <p id="recadoMenu" role="alert" hidden></p>
+  <button id="entrar" disabled>Carregando…</button>
+</section>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="conta.js"></script>
+</body>
+</html>

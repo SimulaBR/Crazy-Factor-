@@ -1,0 +1,64 @@
+// Conversa com o Supabase: login, sessão guardada e as funções do banco.
+import { ENDERECO, CHAVE } from './config.js';
+const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
+export const pronto = /^https?:\/\//.test(base) && !!chave;
+export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
+let sessao = null, renovando = null;
+const ler = () => { try { return JSON.parse(localStorage.getItem(GUARDA)); } catch { return null; } };
+const guardar = (d) => {
+  sessao = d && { a: d.access_token, r: d.refresh_token, ate: Date.now() + (d.expires_in || 3600) * 1000 };
+  try { if (sessao) localStorage.setItem(GUARDA, JSON.stringify(sessao)); else localStorage.removeItem(GUARDA); } catch { /* sem armazenamento: vale até fechar */ }
+};
+sessao = ler();
+export const temSessao = () => !!sessao?.r;
+
+async function pedir(caminho, corpo, { metodo = 'POST', dono = false } = {}) {
+  const h = { apikey: chave, 'Content-Type': 'application/json' }; if (dono) h.Authorization = `Bearer ${await vale()}`;
+  let r; try { r = await fetch(base + caminho, { method: metodo, headers: h, body: corpo === undefined ? undefined : JSON.stringify(corpo), signal: AbortSignal.timeout?.(20000) }); } catch { throw new Falha('internet'); }
+  const d = await r.json().catch(() => null); if (r.ok) return d;
+  const c = String(d?.error_code || d?.code || ''), m = String(d?.message || d?.msg || '');
+  if (r.status === 429) throw new Falha(c === 'over_email_send_rate_limit' ? 'emails' : 'espere');
+  if (r.status === 401 && dono) throw new Falha('sessao');
+  if (/sem_login/.test(m)) throw new Falha('sessao');
+  if (r.status === 404 || c === 'PGRST202') throw new Falha('falta');
+  console.warn(caminho.split('?')[0], r.status, c); throw new Falha({ invalid_credentials: 'errado', email_not_confirmed: 'confirmar', weak_password: 'fraca', same_password: 'mesma', email_address_invalid: 'gmail', user_already_exists: 'existe', email_address_not_authorized: 'correio' }[c] || (r.status >= 500 ? 'servidor' : 'outro'));
+}
+function renovar() {
+  return renovando ??= (async () => {
+    const outra = ler(); if (outra?.r && outra.r !== sessao?.r && outra.ate > Date.now() + 60000) { sessao = outra; return; } // outra aba já renovou
+    try { guardar(await pedir('/auth/v1/token?grant_type=refresh_token', { refresh_token: sessao.r })); }
+    catch (e) { if (['internet', 'espere', 'servidor'].includes(e.tipo)) throw e; guardar(null); throw new Falha('sessao'); }
+  })().finally(() => { renovando = null; });
+}
+async function vale() { if (!sessao) throw new Falha('sessao'); if (sessao.ate < Date.now() + 60000) await renovar(); return sessao.a; }
+
+const volta = () => encodeURIComponent(location.origin + location.pathname);
+const ehGmail = (t) => /^[a-z0-9.+_-]+@gmail\.com$/i.test(t);
+export const gmailCerto = ehGmail;
+export async function entrar(quem, senha) {
+  quem = quem.trim();
+  if (quem.includes('@')) return guardar(await pedir('/auth/v1/token?grant_type=password', { email: quem.toLowerCase(), password: senha }));
+  const d = await pedir('/functions/v1/entrar', { nick: quem, senha }); if (d?.erro) throw new Falha(d.erro); guardar(d);
+}
+// devolve true se já entrou, ou false se falta abrir o link que foi para o Gmail
+export async function criar(nick, gmail, senha) {
+  const d = await pedir(`/auth/v1/signup?redirect_to=${volta()}`, { email: gmail.trim().toLowerCase(), password: senha, data: { nick } });
+  if (d?.access_token) { guardar(d); return true; } return false;
+}
+export const nickLivre = (nick) => pedir('/rest/v1/rpc/nick_livre', { p_nick: nick });
+export const recuperar = (gmail) => pedir(`/auth/v1/recover?redirect_to=${volta()}`, { email: gmail.trim().toLowerCase() });
+export async function novaSenha(senha) { await pedir('/auth/v1/user', { password: senha }, { metodo: 'PUT', dono: true }); await pedir('/auth/v1/logout?scope=others', undefined, { dono: true }).catch(() => {}); }
+export async function sair() { try { await pedir('/auth/v1/logout?scope=local', undefined, { dono: true }); } catch { /* sai deste aparelho de qualquer jeito */ } guardar(null); }
+export const minhaConta = (nick) => pedir('/rest/v1/rpc/minha_conta', nick ? { p_nick: nick } : {}, { dono: true });
+export const comprar = (id) => pedir('/rest/v1/rpc/comprar_personagem', { p_id: id }, { dono: true });
+export const usar = (id, cor) => pedir('/rest/v1/rpc/usar_personagem', { p_id: id, p_cor: cor }, { dono: true });
+// quem chega pelo link do Gmail traz a sessão no endereço; devolve 'senha', 'entrou', 'vencido' ou ''
+export function lerEndereco() {
+  const q = new URLSearchParams(location.hash.slice(1)); if (!q.has('access_token') && !q.has('error')) return '';
+  history.replaceState(null, '', location.pathname);
+  if (q.has('error')) return 'vencido';
+  guardar({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), expires_in: Number(q.get('expires_in')) || 3600 });
+  return q.get('type') === 'recovery' ? 'senha' : 'entrou';
+}
+export const meuPerfil = () => pedir('/rest/v1/rpc/meu_perfil', {}, { dono: true });
+export const guardarFoto = (foto) => pedir('/rest/v1/rpc/guardar_foto', { p_foto: foto }, { dono: true });

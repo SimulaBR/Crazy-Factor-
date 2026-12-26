@@ -1,0 +1,237 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#10232c;overscroll-behavior:none}
+body{font:700 16px/1.25 'Baloo 2',system-ui,sans-serif;color:#10232c;user-select:none;-webkit-user-select:none;touch-action:none}
+#palco{position:fixed;inset:0;overflow:hidden;container-type:size}
+.girado #palco{inset:auto;left:0;top:0;width:100vh;height:100vw;width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+#tela{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ff8a1f;outline-offset:2px}
+
+#escolha{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:#f4f6f4;border-radius:26px 26px 0 0;display:grid;gap:12px;justify-items:center}
+#escolha h1{margin:0;font-size:24px;font-weight:800;line-height:1.05}
+#animais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:460px}
+#animais button{min-height:44px;border-radius:14px;background:#dfe6e5}
+#animais button[aria-pressed=true]{background:#12a3a8;color:#fff}
+#cores{display:grid;grid-template-columns:repeat(8,37px);gap:7px;justify-content:center}
+#cores button{width:37px;height:37px;border-radius:50%;box-shadow:inset 0 0 0 2px #10232c26}
+#cores button[aria-pressed=true]{box-shadow:0 0 0 3px #f4f6f4,0 0 0 6px #10232c}
+#entrar{width:100%;max-width:460px;min-height:54px;border-radius:18px;background:#ff8a1f;font-size:21px;font-weight:800}
+#entrar:disabled{background:#cfd8d6;color:#51636a}
+
+#cores button:disabled{opacity:.28;cursor:default}
+#dados{display:flex;gap:8px;width:100%;max-width:460px;align-items:end}
+#dados label{flex:1;min-width:0;display:grid;gap:2px;font-size:14px}
+input{font:inherit;font-size:17px;color:inherit;width:100%;height:44px;padding:0 12px;border:2px solid #10232c33;border-radius:14px;background:#fff;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+input:focus{outline:0;border-color:#12a3a8}
+#recadoMenu{margin:0;color:#b3261e;text-align:center}
+#escolha.digitando{top:0;bottom:auto;border-radius:0 0 26px 26px;padding-top:calc(14px + env(safe-area-inset-top))}
+#escolha.digitando :is(h1,#animais,#cores){display:none}
+
+#rotulos{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.rotulo{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:5px;width:max-content;max-width:230px;will-change:transform}
+.nome{padding:1px 10px;border-radius:10px;background:#10232cb8;color:#fff;font-size:14px;white-space:nowrap}
+.meu .nome{display:none}
+.baloes{display:grid;justify-items:center;gap:4px}
+.balao{position:relative;padding:6px 13px;border-radius:15px;background:#fff;box-shadow:0 2px 0 #10232c33;font-size:16px;overflow-wrap:anywhere;transition:opacity .4s}
+.balao:last-child::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.balao.sumindo{opacity:0}
+.digitando .nome::after{content:" …"}
+
+#hud{position:absolute;inset:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none}
+.girado #hud{inset:0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top)}
+#hud button{pointer-events:auto}
+#topo{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+.redondo{min-width:64px;height:44px;padding:0 14px;border-radius:22px;background:#f4f6f4e6}
+.redondo[aria-expanded=true]{background:#12a3a8;color:#fff}
+#aviso{position:absolute;top:62px;left:58%;transform:translateX(-50%);width:max-content;max-width:min(46cqw,460px);padding:9px 18px;border-radius:18px;background:#10232ce0;color:#fff;text-align:center;opacity:0;transition:opacity .25s}
+#aviso.on{opacity:1}
+#base{position:absolute;left:28px;bottom:24px;width:124px;height:124px;border-radius:50%;background:#f4f6f433;border:3px solid #f4f6f480}
+#pino{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#f4f6f4e6}
+#estado{position:absolute;left:14px;top:10px;max-width:170px;min-height:40px;display:flex;align-items:center;color:#fff;font-size:15px;line-height:1.15;text-shadow:0 1px 3px #10232c;white-space:pre-line}
+#btFalar{position:absolute;right:22px;bottom:136px;width:68px;height:68px;border-radius:34px;background:#f4f6f4e6}
+#falar{position:fixed;z-index:5;left:12px;right:12px;top:calc(66px + env(safe-area-inset-top));max-width:520px;margin:auto;display:flex;gap:8px;padding:8px;border-radius:20px;background:#10232c8c}
+.girado #falar{top:calc(12px + env(safe-area-inset-top));background:#10232ce0}
+#falar input{border-color:transparent;background:#ffffffe0}
+#falar button{height:44px;padding:0 18px;border-radius:14px;background:#ff8a1f}
+#btAcao{position:absolute;right:22px;bottom:22px;min-width:102px;height:102px;padding:0 12px;border-radius:51px;background:#ff8a1f;font-size:18px;line-height:1.1;font-weight:800;max-width:138px}
+#movs{position:absolute;right:12px;top:66px;width:min(74cqw,260px);max-height:52cqh;overflow:auto;padding:8px;border-radius:20px;background:#f4f6f4f2;pointer-events:auto;touch-action:pan-y;display:grid;gap:4px}
+#movs button{min-height:44px;border-radius:12px;text-align:left;padding:0 14px;background:transparent}
+#movs button:active{background:#12a3a833}
+
+
+#mapa{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94cqw,900px);max-height:94cqh;overflow:auto;padding:12px;border-radius:24px;background:#f4f6f4f7;text-align:center;touch-action:pan-y}
+#mapaTela{width:100%;display:block;cursor:crosshair}#mapa header{display:flex;align-items:center;gap:8px;margin-bottom:6px;text-align:left;font-size:15px}#mapa header span{flex:1}#mapa header button{height:42px;padding:0 14px;border-radius:14px;background:#dfe6e5}#mapaPag.rota{background:#a02bff!important;color:#fff}
+#comando{position:absolute;z-index:2;left:max(130px,50cqw - 270px);top:10px;width:244px;display:grid;justify-items:center;gap:8px}
+#btPreparar{min-height:44px;padding:0 20px;border-radius:22px;background:#ff8a1f}
+#btPreparar:disabled{background:#10232cb8;color:#fff;cursor:default}
+#opcoes{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:10px;bottom:10px;width:min(94cqw,720px);max-height:640px;padding:12px;border-radius:22px;background:#f4f6f4fa;color:#10232c;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;pointer-events:auto}
+#opcoes header{display:flex;gap:8px;align-items:center}#opcoes header b{flex:1;font-size:19px}#opcoes header button{height:42px;padding:0 16px;border-radius:14px;background:#dfe6e5}
+#ajustes{overflow-y:auto;touch-action:pan-y}#colunas{columns:2;column-gap:22px}#ajustes .grupo{break-inside:avoid;display:grid;gap:5px;margin-bottom:10px}#ajustes .grupo>b{font-size:14px;color:#5b6a70}
+@container (max-width:560px){#colunas{columns:1}}
+#btLuz{position:absolute;left:172px;bottom:84px;width:56px;height:56px;border-radius:50%;background:#10232ccc;color:#fff;display:grid;place-items:center}#btLuz svg{width:28px;height:28px}
+#btLuz.ligada{background:#ffe08a;color:#10232c}#btLuz.precisa{animation:chama 1.1s infinite alternate}@keyframes chama{to{background:#ff8a1f;color:#10232c;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){#btLuz.precisa{animation:none;background:#ff8a1f}}
+.opcao{display:grid;grid-template-columns:1fr 42px 60px 42px;font-size:15px;align-items:center;text-align:center}
+.opcao span{text-align:left}
+.opcao button{height:44px;border-radius:14px;background:#dfe6e5;font-size:22px}
+#btComecar{min-height:50px;border-radius:16px;background:#ff8a1f;font-size:19px;font-weight:800}
+#btComecar:disabled{background:#cfd8d6;color:#51636a}
+#btMatar{position:absolute;right:104px;bottom:136px;width:84px;height:84px;border-radius:42px;background:#c81e2b;color:#fff;font-size:18px;font-weight:800}
+#btMatar:disabled{background:#6b3036;color:#f3d9db}
+#btAcao.alerta{background:#c81e2b;color:#fff}
+.partida #btMenu,.partida .forajogo{display:none}
+.rotulo.parceiro .nome{background:#c81e2b}
+#hud:has(~#mesa:not([hidden])) :is(#btMapa,#topo,#gps,#andares,#btPoder,#sabotar,#ordens,#admin,#radio,#carga,#btLuz,#alarme,#btFalar,#base,#estado,#lista){display:none}
+
+.cheia{position:absolute;z-index:4;inset:0;display:grid;align-content:center;justify-items:center;gap:6px;padding:28px;text-align:center;background:#0d5f63e8;color:#fff}
+.cheia.imp{background:#7d101aea}
+.cheia h2{margin:0;font-size:clamp(44px,11cqw,84px);font-weight:800;line-height:1}
+.cheia p{margin:0;font-size:19px;max-width:22em;text-wrap:balance}
+.cheia .fraco{font-size:15px;margin-top:14px;opacity:.85}
+
+#mesa{position:absolute;z-index:3;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,37cqw)}
+#mesaVotos{min-height:0;padding:14px;border-radius:0 26px 26px 0;background:#f4f6f4;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:9px}
+#mesaChat{min-height:0;min-width:0;padding:12px;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:8px;background:#10232cd0;color:#fff}
+#mesa header{display:flex;justify-content:space-between;gap:10px}
+#mesa h2{margin:0;font-size:20px;line-height:1.1;font-weight:800}
+#mesaFase{margin:2px 0 0;font-size:15px}
+#tempoCaixa{white-space:nowrap}#tempo{font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+#votantes{overflow:auto;align-content:start;touch-action:pan-y;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.votante{min-height:44px;padding:4px 10px;border-radius:13px;background:#dfe6e5;display:flex;align-items:center;gap:8px;text-align:left;min-width:0}
+.votante:disabled{cursor:default}
+.votante span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.votante small{font-size:13px}
+.votante[aria-pressed=true]{background:#12a3a8;color:#fff}
+.votante.morto{opacity:.5}.votante.morto span{text-decoration:line-through}
+.votante.parceiro span{color:#b3261e}
+#mesa i{flex:none;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #10232c40;display:inline-block}
+.marcas{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end;max-width:74px}
+#mesa .marcas i{width:13px;height:13px}
+#votar{display:flex;gap:8px}
+#btVotar{flex:1;min-height:46px;border-radius:14px;background:#ff8a1f;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#btVotar:disabled{background:#cfd8d6;color:#51636a}
+#btPular{min-height:46px;padding:0 16px;border-radius:14px;background:#10232c;color:#fff}
+#conversa{overflow:auto;touch-action:pan-y;font-size:15px;line-height:1.25;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+#conversa::before{content:"";margin-top:auto}
+#conversa p{margin:0;max-width:94%;padding:5px 11px;border-radius:13px;background:#f4f6f4;color:#10232c;overflow-wrap:anywhere;font-weight:600}
+#conversa p.minha{align-self:flex-end;background:#bdeceb}#conversa p.vazia{background:none;color:#fff;padding:0 4px}
+#conversa i{vertical-align:-3px;margin-right:6px}
+#prontas{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;margin:0 -12px;padding:0 12px}#prontas::-webkit-scrollbar{display:none}
+#prontas button{flex:none;height:40px;padding:0 13px;border-radius:20px;background:#ff8a1f;color:#10232c;font-size:15px;white-space:nowrap}#prontas .volta{background:#f4f6f4}#prontas button:disabled{opacity:.55}
+#falaMesa{display:flex;gap:8px}
+#falaMesa button{height:44px;padding:0 16px;border-radius:14px;background:#12a3a8;color:#fff}
+#mesa.digitando{grid-template-columns:minmax(0,1fr)}
+#mesa.digitando :is(#mesaVotos,#prontas){display:none}
+#mesa.digitando #mesaChat{grid-template-rows:auto minmax(0,1fr);background:#10232ce8}
+#mesa.digitando #falaMesa{order:-1}
+
+#barra{position:relative;height:22px;border-radius:11px;background:#dfe6e5;overflow:hidden;font-size:13px;line-height:22px;text-align:center}
+#barra::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:#7ed0a0}
+#barra span{position:relative}
+#conversa .fato{padding:5px 10px;border-radius:10px;background:#ffe1ba;font-weight:700}
+#lista{position:absolute;left:14px;top:54px;display:grid;gap:1px;color:#fff;font-size:14px;line-height:1.25;text-shadow:0 1px 3px #10232c,0 0 2px #10232c}
+#lista button{justify-self:start;padding:1px 0;background:none;color:inherit;text-align:left;text-shadow:inherit;min-height:22px;line-height:1.2}#lista .indo{color:#e2b8ff}#lista .indo::before{content:"▶ "}
+#lista .feita{opacity:.6;text-decoration:line-through}
+#lista .leva{margin-top:3px;color:#ffd08a}
+#btAcao2{position:absolute;right:166px;bottom:22px;min-width:84px;height:84px;padding:0 10px;border-radius:42px;background:#f4f6f4e6;font-size:16px;line-height:1.1;max-width:124px}
+#btAcao2.alerta{background:#c81e2b;color:#fff}
+
+#tarefa{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94cqw,440px);max-height:96cqh;overflow:auto;padding:14px 16px;border-radius:24px;background:#f4f6f4;display:grid;gap:8px}
+#tarefa header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#tarefa h2{margin:0;font-size:21px;line-height:1.1}
+#tarefaFechar{height:40px;padding:0 14px;border-radius:13px;background:#dfe6e5}
+#tarefaDica{margin:0;font-size:16px}
+#tarefaCaixa{display:grid;gap:9px}
+.visor{padding:4px 0;border-radius:12px;background:#10232c;color:#ffd08a;font-size:25px;letter-spacing:2px;text-align:center;font-variant-numeric:tabular-nums}
+.visor.claro{background:#dfe6e5;color:#10232c}.visor.erro{background:#f2b8b5}.visor.certo{background:#7ed0a0}
+.teclado{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.teclado button{height:52px;border-radius:14px;background:#12a3a8;color:#fff;font-size:22px}
+.fios{display:grid;grid-template-columns:64px 1fr 64px;height:208px}
+.fios>div{display:grid;gap:8px}
+.fios button{border-radius:12px;color:#fff;font-size:20px;text-shadow:0 1px 2px #0008}
+.fios button.sel{outline:4px solid #10232c;outline-offset:-2px}.fios button:disabled{opacity:.75}
+.fios svg{width:100%;height:100%}.fios path{fill:none;stroke-width:7;vector-effect:non-scaling-stroke}
+.segurar{position:relative;height:96px;border-radius:22px;background:linear-gradient(90deg,#ff8a1f var(--p,0%),#ffd3a6 var(--p,0%));font-size:23px;font-weight:800;touch-action:none}
+.passos{display:flex;gap:10px;justify-content:center}.passos i{width:18px;height:18px;border-radius:50%;background:#cfd8d6}.passos .feito{background:#2f9e63}
+.medidor{position:relative;height:56px;border-radius:16px;background:#dfe6e5;overflow:hidden}
+.medidor b{position:absolute;top:0;bottom:0;background:#7ed0a0}.medidor i{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#10232c}
+.parar{height:64px;border-radius:18px;background:#ff8a1f;font-size:22px;font-weight:800}
+
+#alarme{position:absolute;top:62px;left:58%;transform:translateX(-50%);width:max-content;max-width:min(48cqw,520px);padding:7px 16px;border-radius:16px;background:#b3261e;color:#fff;text-align:center;font-size:15px;animation:alerta 1s infinite alternate}
+@keyframes alerta{to{background:#d9660a}}
+#hud:has(#alarme:not([hidden])) #aviso{top:122px}
+#btPoder{position:absolute;right:202px;bottom:136px;width:80px;height:80px;padding:0 6px;border-radius:40px;background:#10232ce6;color:#fff;font-size:15px;line-height:1.1}
+#btPoder:disabled{opacity:.65}
+#sabotar{position:absolute;z-index:2;right:12px;bottom:12px;width:min(56cqw,360px);max-height:calc(100% - 74px);overflow:auto;padding:12px;border-radius:22px;background:#10232cf2;display:grid;gap:7px;pointer-events:auto;touch-action:pan-y}
+#sabotar button{min-height:46px;border-radius:14px;background:#c81e2b;color:#fff;font-size:16px;padding:4px 10px}
+#salasGrav{display:grid;grid-template-columns:1fr 1fr;gap:6px}#salasGrav button{background:#f4f6f4;color:#10232c;min-height:44px;font-size:14px}
+.retrato{position:relative;flex:none!important;width:34px;height:34px;border-radius:9px;background:var(--c) center/cover;box-shadow:0 0 0 2.5px var(--c);overflow:hidden!important}
+.retrato.morto::after,.retrato.preso::after{content:"";position:absolute;inset:0;--x:#000;background:linear-gradient(45deg,#0000 43%,var(--x) 43% 57%,#0000 57%),linear-gradient(-45deg,#0000 43%,var(--x) 43% 57%,#0000 57%)}
+.retrato.preso::after{--x:#e01f2d}
+.disjuntores{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.disjuntores button{height:72px;border-radius:14px;background:#cfd8d6;font-size:16px}.disjuntores [aria-pressed=true]{background:#7ed0a0}
+
+#alarme{pointer-events:auto;cursor:pointer}
+#gps{position:absolute;left:38%;bottom:14px;transform:translateX(-50%);max-width:36cqw;min-height:44px;padding:4px 8px 4px 16px;border-radius:22px;background:#7a1fd0e6;color:#fff;font-size:15px;line-height:1.15;display:flex;align-items:center;gap:8px;text-align:left}
+#gps i{font-style:normal;font-size:22px;line-height:1;padding:0 6px}
+#ordens,#admin,#radio,#carga{position:absolute;z-index:3;right:12px;bottom:12px;width:min(60cqw,430px);max-height:calc(100% - 74px);overflow:auto;padding:12px;border-radius:22px;background:#10232cf2;color:#fff;pointer-events:auto;touch-action:pan-y}
+#ordens header,#admin header,#radio header,#carga header{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:17px}#ordens header b,#admin header b,#radio header b,#carga header b{flex:1}
+#ordens div,#admin div,#radio div,#carga div{display:grid;grid-template-columns:1fr 1fr;gap:7px}#ordens i,#admin i,#radio i,#carga i{grid-column:1/-1;font-style:normal;font-size:14px;opacity:.8;margin-top:3px}
+#ordens button,#admin button,#radio button,#carga button{min-height:46px;padding:4px 12px;border-radius:14px;background:#ff8a1f;color:#10232c;font-size:16px;line-height:1.1}#ordens .claro,#admin .claro,#radio .claro,#carga .claro{background:#f4f6f4;font-size:15px;min-height:44px}
+.pc #ordens,.pc #admin,.pc #radio,.pc #carga{right:28px;bottom:28px}
+#admin .verde{background:#2f9e63;color:#fff}
+#linhaComando{display:flex;gap:6px;justify-content:center}#linhaComando button{white-space:nowrap}#btPreparar:disabled{white-space:normal;line-height:1.1}.baixo #btPreparar{padding:0 14px}.baixo #estado{max-width:114px}#btAdmin{min-height:44px;padding:0 12px;border-radius:22px;background:#10232ce6;color:#fff}
+#frestas{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0a1216 0 9%,#0000 13% 87%,#0a1216 91%),repeating-linear-gradient(#0a1216 0 4.6%,#0000 5.2% 16%,#0a1216 16.6%)}
+#andares{position:absolute;z-index:2;right:22px;bottom:134px;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px;border-radius:20px;background:#10232cf2;width:260px}
+#andares button{height:46px;border-radius:13px;background:#ff8a1f;font-size:17px}#andares button:disabled{background:#51636a;color:#fff}
+.mira{position:relative;height:150px;border-radius:16px;background:radial-gradient(circle at 50% 50%,#0000 0 21px,#3fe0dc 21px 24px,#0000 24px),linear-gradient(#3fe0dc55,#3fe0dc55) 50%/2px 100% no-repeat,linear-gradient(#3fe0dc55,#3fe0dc55) 50%/100% 2px no-repeat,#0b1a3a;overflow:hidden}
+.mira i{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;background:#ffd24a;box-shadow:0 0 14px 5px #ffd24a88}.mira.certo{outline:4px solid #2f9e63}
+.setas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.setas button{height:54px;border-radius:14px;background:#12a3a8;color:#fff;font-size:20px;touch-action:none}
+.lixeiras{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lixeiras button{height:62px;border-radius:14px;color:#fff;font-size:19px;font-weight:800}
+.celas{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;height:180px}.celas button{position:relative;border-radius:16px;background:#cfd8d6;overflow:hidden;touch-action:none}.celas i{position:absolute;left:0;right:0;bottom:0;background:#ff8a1f}.celas b{position:absolute;left:0;right:0;background:#2f9e6399;border-block:3px solid #2f9e63;z-index:1}.celas .ok i{background:#2f9e63}
+.baixo #mesa.muitos #votantes{grid-template-columns:repeat(4,minmax(0,1fr))}.baixo #mesa.muitos .votante{min-height:34px}.baixo #mesa.muitos .retrato{width:28px;height:28px}.baixo #mesa.muitos #mesaVotos{gap:4px;padding:8px 12px}
+.pc #mesa.muitos #votantes{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* telas baixas: celular deitado */
+.baixo #mesaVotos{gap:6px;padding:10px 12px}.baixo #mesaChat{padding:8px 12px;gap:6px}.baixo #prontas button{height:38px}
+.baixo #votantes{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.baixo .votante{min-height:38px;padding:2px 8px;gap:6px;font-size:14px}
+.baixo #mesa h2{font-size:18px}.baixo :is(#btVotar,#btPular){min-height:40px}.baixo #falaMesa :is(input,button){height:40px}
+.baixo .votante>small:not(.marcas){display:none}.baixo .marcas{max-width:46px}.baixo #mesa .marcas i{width:10px;height:10px}
+.girado .baloes .balao{font-size:15px}
+
+/* computador: teclas nos botões, sem direcional */
+.pc #base{display:none}
+.pc #btLuz{left:28px;bottom:88px}
+.pc [data-tecla]::after{content:attr(data-tecla);display:inline-block;min-width:22px;margin-left:8px;padding:0 6px;border-radius:7px;background:#10232c;color:#fff;font-size:14px;line-height:22px;font-weight:700;text-align:center}
+.pc #btAcao{right:auto;left:50%;transform:translateX(-50%);bottom:40px;height:60px;max-width:none;min-width:200px;padding:0 24px;border-radius:30px;font-size:21px;white-space:nowrap}
+.pc #btAcao2{right:auto;left:50%;transform:translateX(-50%);bottom:112px;height:48px;max-width:none;padding:0 20px;border-radius:24px;font-size:17px;white-space:nowrap}
+.pc #lista{font-size:16px;top:64px}
+.pc #btFalar{right:28px;bottom:40px;width:auto;height:52px;padding:0 20px;border-radius:26px}
+.pc #btMatar{right:28px;bottom:106px;width:auto;min-width:150px;height:64px;padding:0 22px;border-radius:32px;font-size:21px}
+.pc #gps{left:28px;bottom:28px;transform:none;max-width:34cqw;font-size:17px}
+.pc #andares{right:auto;left:50%;transform:translateX(-50%);bottom:170px}
+.pc #btPoder{right:28px;bottom:184px;width:auto;min-width:150px;height:52px;padding:0 18px;border-radius:26px;font-size:17px}
+.pc #sabotar{right:28px;bottom:28px}
+.pc #alarme{font-size:18px;left:50%}
+.pc #aviso{left:50%}
+.pc .retrato{width:42px;height:42px}
+.pc #mesa{inset:24px;grid-template-columns:minmax(0,560px) minmax(280px,400px);justify-content:space-between}.pc #mesaVotos,.pc #mesaChat{border-radius:26px;padding:16px}
+@container (max-aspect-ratio:1){#mesa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(200px,1fr)}#mesaVotos{border-radius:0 0 26px 26px}}
+/* com a tela girada, o dedo corre no outro eixo */
+.girado :is(#conversa,#prontas,#votantes,#movs,#sabotar,#ordens,#admin,#radio,#carga,#ajustes){touch-action:pan-x pan-y}
+.pc #estado{font-size:17px}
+.pc #falar{top:auto;bottom:24px}
+.pc #tela{cursor:grab}.pc #tela:active{cursor:grabbing}
+.pc button:hover:not(:disabled){filter:brightness(1.06)}
+
+@media (min-width:760px){
+  #escolha{left:24px;right:auto;bottom:24px;width:400px;border-radius:26px;padding:22px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #escolha{left:0;right:auto;top:0;bottom:0;width:min(56vw,430px);border-radius:0 26px 26px 0;align-content:safe center;overflow:auto;gap:7px;padding:10px 14px}
+  #escolha h1{font-size:20px}#cores{grid-template-columns:repeat(8,34px)}#cores button{width:34px;height:34px}
+  #dados label{font-size:12px}#dados input{height:38px}
+}
+@media (max-height:350px) and (orientation:landscape){#escolha h1{display:none}#entrar{min-height:46px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
