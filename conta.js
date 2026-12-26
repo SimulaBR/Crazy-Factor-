@@ -1,8 +1,8 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { usarConta, entrarNaNave, entrarOnline, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226145333';
-import { CORES } from './trocaCor.js?v=261226145333';
-import * as S from './servidor.js?v=261226145333';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226145333';
+import { usarConta, entrarNaNave, entrarOnline, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226154118';
+import { CORES } from './trocaCor.js?v=261226154118';
+import * as S from './servidor.js?v=261226154118';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226154118';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');

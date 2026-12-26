@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226145333';
-import { trocarCor, CORES } from './trocaCor.js?v=261226145333';
-import { montarNave } from './nave.js?v=261226145333';
-import * as N from './mapa.js?v=261226145333';
-import { clone } from './lib/SkeletonUtils.js?v=261226145333';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226145333';
-import { Rede, LIMITE } from './rede.js?v=261226145333';
-import * as R from './partida.js?v=261226145333';
-import { MUSICAS } from './radio.js?v=261226145333';
-import * as Som from './audio.js?v=261226145333';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226145333';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226154118';
+import { trocarCor, CORES } from './trocaCor.js?v=261226154118';
+import { montarNave } from './nave.js?v=261226154118';
+import * as N from './mapa.js?v=261226154118';
+import { clone } from './lib/SkeletonUtils.js?v=261226154118';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226154118';
+import { Rede, LIMITE } from './rede.js?v=261226154118';
+import * as R from './partida.js?v=261226154118';
+import { MUSICAS } from './radio.js?v=261226154118';
+import * as Som from './audio.js?v=261226154118';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226154118';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão']];
