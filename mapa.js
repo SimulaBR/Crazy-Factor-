@@ -7,12 +7,12 @@ export const FUNDO = -2 * PASSO; // piso mais baixo
 export const yDo = (andar) => YS[andar] ?? 0;
 export const andarDe = (y) => (y > 14 ? NO_DUTO : [2, 0, 1, 3][Math.max(0, Math.min(3, Math.round(1 - y / PASSO)))]);
 export const ORDEM = [2, 0, 1, 3], NOME_ANDAR = [];
-// mapa ligado agora. id 0 = nave clássica, 1 = nave grande; x = até onde vai para os lados; fim = andar mais baixo
-export const MAPA = { id: 0, x: 19, fim: 3 }, NAVE_GRANDE = 6, mapaDe = (a) => (a === NAVE_GRANDE ? 1 : 0); // 'a' da partida: 2 ou 4 andares da nave clássica, ou 6 = nave grande
+// mapa ligado agora. id 0 = nave clássica, 1 = nave grande, 2 = base lunar; x = até onde vai para os lados; andares de cima para baixo
+export const MAPA = { id: 0, x: 19, andares: [2, 0, 1, 3] }, mapaDe = (a) => (a === 6 ? 1 : a === 8 ? 2 : 0); // 'a' da partida: 2 ou 4 andares da nave clássica, 6 = nave grande, 8 = base lunar
 export const abertos = new Set([0, 1, 2, 3]); // na nave de 2 andares, só 0 e 1
 export const acima = (a) => { const v = ORDEM[ORDEM.indexOf(a) - 1]; return abertos.has(v) ? v : null; };
 export const abaixo = (a) => { const v = ORDEM[ORDEM.indexOf(a) + 1]; return abertos.has(v) ? v : null; };
-export function abrirAndares(n) { usarMapa(mapaDe(n)); abertos.clear(); for (const a of MAPA.id ? [0, 1, 2] : n > 2 ? [0, 1, 2, 3] : [0, 1]) abertos.add(a); areas.clear(); malhas.clear(); }
+export function abrirAndares(n) { usarMapa(mapaDe(n)); abertos.clear(); for (const a of MAPA.id || n > 2 ? MAPA.andares : [0, 1]) abertos.add(a); areas.clear(); malhas.clear(); }
 
 const E = (id, nome, andar, x0, x1, z0, z1, cor, luz = 1, piso = '') => ({ id, nome, andar, x0, x1, z0, z1, cor, luz, piso, sala: !!nome });
 export const ESPACOS = [], porId = {}, PASSAGENS = [], PORTAS = [], ESCADAS = [], GRADES = [], vizinhos = []; // sempre os do mapa ligado
@@ -83,7 +83,9 @@ const PASSA_1 = (P) => [
   P('pc', 'han', 0), P('pc', 'tan', -13), P('pc', 'bat', 13), P('pc', 'rec', -8), P('pc', 'ps', 5.55, false), P('han', 'tan', -8, false), P('han', 'bat', -8, false), P('rec', 'pl', 7.6, false), P('pl', 'ps', 7.6, false),
 ];
 // n par = aberta. Cada toque no painel soma 1, e vale sempre o maior número.
-export const aberta = (p) => (p.elev ? elevador.parado && elevador.para === p.andar : !p.porta || p.n % 2 === 0);
+export const aberta = (p) => (p.elev ? elevador.parado && elevador.para === p.andar : !p.porta || (p.n + (p.inv ? 1 : 0)) % 2 === 0); // inv: começa fechada
+// câmara de ar: as duas portas nunca ficam abertas juntas. A que acabou de abrir fecha a outra. Só quem manda na partida chama
+export function comportas() { let mudou = false; for (const p of PORTAS) { if (!p.par) continue; const v = aberta(p); if (v && p.era === false && aberta(p.par)) { p.par.n++; p.par.era = false; mudou = true; } p.era = v; } return mudou; }
 // Elevador: n conta as viagens; todos animam a mesma viagem a partir de n, de e para
 export const CABINE = { x0: 3.6, x1: 7.6, z0: 10.6, z1: 14.6, x: 5.6, z: 12.6 };
 export const elevador = { n: 0, de: 0, para: 0, t: 99, y: 0, parado: true };
@@ -157,7 +159,7 @@ export function espacoEm(x, z, andar, folga = 0) {
 let areas = new Map(); // raio -> retângulos onde o centro pode ficar
 function area(raio) {
   if (!areas.has(raio)) areas.set(raio, [0, 1, 2, 3, 4].map((andar) => ({
-    salas: (andar === NO_DUTO ? DUTO.ret.filter((r) => !r.ala || abertos.has(2)) : ESPACOS.filter((e) => e.andar === andar)).map((e) => ({ x0: e.x0 + raio, x1: e.x1 - raio, z0: e.z0 + raio, z1: e.z1 - raio })),
+    salas: (andar === NO_DUTO ? DUTO.ret.filter((r) => !r.ala || MAPA.id || abertos.has(2)) : ESPACOS.filter((e) => e.andar === andar)).map((e) => ({ x0: e.x0 + raio, x1: e.x1 - raio, z0: e.z0 + raio, z1: e.z1 - raio, f: e.fora })),
     vaos: PASSAGENS.filter((p) => p.andar === andar).map((p) => {
       const m = (p.m ?? VAO) - raio, f = .15 + raio + .02;
       return p.eixo === 'z' ? { p, x0: p.c - m, x1: p.c + m, z0: p.w - f, z1: p.w + f } : { p, x0: p.w - f, x1: p.w + f, z0: p.c - m, z1: p.c + m };
@@ -200,10 +202,10 @@ export function colidir(p, raio, andar, menos = null, livreDePortas = false) {
 }
 // ponto livre para câmera e linha de visão; y é a altura acima do piso do andar
 export function livre(x, y, z, andar) {
-  if (y > ALTURA - .15 || y < .15) return false;
+  const alto = y > ALTURA - .15; if (y < .15 || y > 11 || (alto && MAPA.id !== 2)) return false; // lá fora não tem teto
   const { salas, vaos } = area(.22)[andar];
-  for (const r of salas) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return true;
-  for (const r of vaos) if ((passa(r.p) || r.p.elev) && (r.p.vidro ? y > r.p.y0 && y < r.p.y1 : y < ALTO_PORTA - .1) && x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return true;
+  for (const r of salas) if ((!alto || r.f) && x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return true;
+  for (const r of vaos) if ((passa(r.p) || r.p.elev) && (r.p.vidro ? y > r.p.y0 && y < r.p.y1 : r.p.aberto || y < ALTO_PORTA - .1) && x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return true;
   return false;
 }
 export function linha(a, b, andarA, andarB = andarA) {
@@ -348,6 +350,56 @@ const ESCADAS_2 = [
 const GRADES_2 = [['pon', -10, -2.3, 0, -1], ['ref', -5, -6.5, 0, 1], ['med', -18.5, -13.3, 0, 1], ['seg', -16, 13.3, 0, -1], ['lab', 16, -13.3, 0, 1], ['est', 16, 13.3, 0, -1], ['ele', -22, -20, 1, 0], ['rea', 22, -20, -1, 0], ['han', 0, -2.3, 0, -1], ['dep', -25, -9, 1, 0], ['lim', 12.6, 11.3, 0, -1],
   ['obs', -12, 13.3, 0, -1], ['mps', -25, -11, 1, 0], ['tre', 25, -11, -1, 0], ['dor', 12, 13.3, 0, -1], ['oxi', -2, 11.3, 0, -1], ['tan', -25, 9.4, 1, 0], ['maq', 25, -9.6, -1, 0], ['rec', -14, 11.3, 0, -1]].map((q, i) => G(...q, ...GRADES_1[i].p, ...GRADES_1[i].o));
 
+// ---------- base lunar: superfície, com parte ao ar livre, e túneis por baixo. fora = sem teto, com o céu e gravidade baixa
+const F = (...q) => ({ ...E(...q), fora: true });
+const SALAS_3 = [
+  E('ref', 'Refeitório', 0, -8, 8, -6.5, 6.5, '#e07b39'),
+  E('pon', 'Sala de comando', 0, -8, 8, -17, -10.6, '#3f8fd0', .95),
+  E('lab', 'Laboratório', 0, -25, -12.1, -17, -8, '#9a63d8'),
+  E('ofi', 'Oficina', 0, 12.1, 25, -17, -8, '#d8a02a', .95),
+  E('seg', 'Segurança', 0, -25, -12.6, 6.8, 16, '#7d8a96', .78),
+  E('med', 'Enfermaria', 0, 12.6, 25, 6.8, 16, '#3fa877', 1.1),
+  E('pri', 'Prisão', 0, -7, 3, 10.6, 16.6, '#c23b30', 1.05),
+  E('cw', 'Câmara de ar oeste', 0, -11.8, -8.3, -2, 2, '#f0b429', .85, 'metal'),
+  E('ce', 'Câmara de ar leste', 0, 8.3, 11.8, -2, 2, '#f0b429', .85, 'metal'),
+  E('cn', '', 0, -8, 8, -10.3, -6.8, '#e07b39'),
+  E('cs', '', 0, -12.3, 12.3, 6.8, 10.3, '#e07b39'),
+  F('pat', 'Pátio da antena', 0, -25, -12.1, -7.7, 6.5, '#c9c2b4', 1.2),
+  F('sol', 'Campo solar', 0, 12.1, 25, -7.7, 6.5, '#c9c2b4', 1.2),
+  F('cra', 'Cratera', 0, -25, 1.5, -25.3, -17.3, '#c9c2b4', 1.2),
+  F('gar', 'Garagem', 0, 1.8, 25, -25.3, -17.3, '#c9c2b4', 1.2),
+  F('fw', '', 0, -11.8, -8.3, -17, -2.3, '#c9c2b4', 1.2),
+  F('fe', '', 0, 8.3, 11.8, -17, -2.3, '#c9c2b4', 1.2),
+  // túneis
+  E('est', 'Estufa', 1, -8, 8, -13, -2.3, '#5cae45', 1.1),
+  E('rec', 'Reciclagem', 1, -20, -8.3, -12, -2.3, '#3aa86a', .85, 'rocha'),
+  E('maq', 'Sala do gerador', 1, 8.3, 20, -12, -2.3, '#e0672a', .65, 'rocha'),
+  E('oxi', 'Oxigênio', 1, -7.5, 2.9, 2.3, 11.3, '#3aa0dd', 1.02),
+  E('ele', 'Elétrica', 1, -18, -7.8, 2.3, 11.3, '#e8b820', .72, 'rocha'),
+  E('tan', 'Tanques de água', 1, -25, -18.3, 2.3, 11.3, '#2f8fd0', .75, 'rocha'),
+  E('lim', 'Quarto de limpeza', 1, 8, 18, 2.3, 11.3, '#35b7b0', .95),
+  E('dep', 'Depósito', 1, 18.3, 25, 2.3, 11.3, '#b98234', .82, 'rocha'),
+  E('tn', '', 1, -25, 25, -2, 2, '#e07b39', .66, 'rocha'),
+  E('tw', '', 1, -25, -20.3, -14.5, -2.3, '#e07b39', .6, 'rocha'),
+  E('te', '', 1, 20.3, 25, -14.5, -2.3, '#e07b39', .6, 'rocha'),
+  E('bs', '', 1, 3.2, 7.7, 2.3, 10.3, '#e07b39', .7, 'rocha'),
+  ...POCO([0, 1]),
+];
+const PASSA_3 = (P) => {
+  const ar = (dentro, fora) => { fora.inv = true; dentro.par = fora; fora.par = dentro; return [dentro, fora]; }, livre_ = (a, b, c, m) => ({ ...P(a, b, c, false), m, aberto: true });
+  return [
+    P('ref', 'cn', 0), P('cn', 'pon', 0), P('ref', 'cs', 0), ...ar(P('ref', 'cw', 0), P('cw', 'pat', 0)), ...ar(P('ref', 'ce', 0), P('ce', 'sol', 0)),
+    P('cs', 'seg', 8.55), P('cs', 'med', 8.55), P('pat', 'lab', -18), P('lab', 'fw', -13), P('sol', 'ofi', 18), P('ofi', 'fe', -13),
+    livre_('pat', 'fw', -5, 2.7), livre_('fw', 'cra', -10.05, 1.75), livre_('cra', 'gar', -21.3, 4), livre_('sol', 'fe', -5, 2.7), livre_('fe', 'gar', 10.05, 1.75),
+    P('tn', 'est', 0), P('tn', 'rec', -14), P('rec', 'est', -7), P('tn', 'maq', 14), P('est', 'maq', -7), P('tn', 'tw', -22.6, false), P('tn', 'te', 22.6, false), P('tw', 'rec', -9), P('te', 'maq', -9),
+    P('tn', 'oxi', -3), P('tn', 'ele', -12), P('ele', 'oxi', 4.6), P('tn', 'tan', -21.6), P('tan', 'ele', 6, false), P('tn', 'bs', 5.45, false), P('oxi', 'bs', 6), P('tn', 'lim', 12.5), P('bs', 'lim', 6, false), P('tn', 'dep', 21.6),
+  ];
+};
+const poco3 = (s, z, a, b) => ({ x: s * 24.75, xs: s * 24.15, xf: s * 22.4, z, rumo: s * Math.PI / 2, pisos: [a, b], furo: { x0: s < 0 ? -25 : 23.05, x1: s < 0 ? -23.05 : 25, z0: z - .95, z1: z + .95 } });
+const ESCADAS_3 = [poco3(-1, 0, 'pat', 'tn'), poco3(1, 0, 'sol', 'tn'), poco3(-1, -12.5, 'lab', 'tw'), poco3(1, -12.5, 'ofi', 'te')];
+const GRADES_3 = [['pon', -6, -10.6, 0, -1], ['ref', -5, -6.5, 0, 1], ['lab', -21, -17, 0, 1], ['seg', -15.4, 16, 0, -1], ['ofi', 21, -17, 0, 1], ['med', 18, 16, 0, -1], ['ele', -7.8, 8.4, -1, 0], ['lim', 12.6, 11.3, 0, -1], ['est', -5, -13, 0, 1], ['maq', 12, -12, 0, 1], ['rec', -10, -12, 0, 1],
+  ['oxi', -2, 11.3, 0, -1], ['dep', 25, 6, -1, 0], ['tan', -25, 6, 1, 0]].map((q, i) => G(...q, ...GRADES_1[i].p, ...GRADES_1[i].o));
+
 // ---------- os mapas prontos; usarMapa troca o conteúdo das listas, e quem as usa não percebe
 const pronto = (info, salas, passa, escadas, grades) => {
   const id = Object.fromEntries(salas.map((e, i) => [e.id, Object.assign(e, { i })])), P = ligar(id), ps = passa(P);
@@ -357,13 +409,14 @@ const pronto = (info, salas, passa, escadas, grades) => {
   return { info, listas: [[ESPACOS, salas], [PASSAGENS, ps], [PORTAS, pt], [ESCADAS, escadas], [GRADES, grades], [vizinhos, vz], [NOME_ANDAR, info.nomes]], id, solidos: [[], [], [], [], []], soltas: [], areas: new Map(), malhas: new Map() };
 };
 const MAPAS = [
-  pronto({ x: 19, fim: 3, nomes: ['Andar de cima', 'Andar de baixo', 'Topo', 'Porão'], elev: [['cs', 'el0'], ['bs', 'el1'], ['ts', 'el2'], ['ps', 'el3']] }, SALAS_1, PASSA_1, ESCADAS_1, GRADES_1),
-  pronto({ x: 25, fim: 1, nomes: ['Andar do meio', 'Andar de baixo', 'Andar de cima'], elev: [['cs', 'el0'], ['bs', 'el1'], ['ts', 'el2']] }, SALAS_2, PASSA_2, ESCADAS_2, GRADES_2),
+  pronto({ x: 19, andares: [2, 0, 1, 3], nomes: ['Andar de cima', 'Andar de baixo', 'Topo', 'Porão'], elev: [['cs', 'el0'], ['bs', 'el1'], ['ts', 'el2'], ['ps', 'el3']] }, SALAS_1, PASSA_1, ESCADAS_1, GRADES_1),
+  pronto({ x: 25, andares: [2, 0, 1], nomes: ['Andar do meio', 'Andar de baixo', 'Andar de cima'], elev: [['cs', 'el0'], ['bs', 'el1'], ['ts', 'el2']] }, SALAS_2, PASSA_2, ESCADAS_2, GRADES_2),
+  pronto({ x: 25, andares: [0, 1], nomes: ['Superfície', 'Túneis'], elev: [['cs', 'el0'], ['bs', 'el1']] }, SALAS_3, PASSA_3, ESCADAS_3, GRADES_3),
 ];
 let ligado = null;
 export function usarMapa(k) {
   const m = MAPAS[k]; if (m === ligado) return; if (ligado) { const l = solidos[carro.andar]; l.splice(l.indexOf(carro), 1); } ligado = m;
-  for (const [lista, nova] of m.listas) { lista.length = 0; lista.push(...nova); } for (const q in porId) delete porId[q]; Object.assign(porId, m.id); Object.assign(MAPA, { id: k, x: m.info.x, fim: m.info.fim });
+  for (const [lista, nova] of m.listas) { lista.length = 0; lista.push(...nova); } for (const q in porId) delete porId[q]; Object.assign(porId, m.id); Object.assign(MAPA, { id: k, x: m.info.x, andares: m.info.andares });
   ({ solidos, soltas, areas, malhas } = m); carro.andar = 0; solidos[0].push(carro);
 }
 usarMapa(0);

@@ -123,12 +123,14 @@ export const CONSERTOS = {
 };
 
 // lugar de cada coisa em cada mapa: [sala, x, z, rumo], na ordem das tarefas acima. O minijogo é o mesmo
-const D = Math.PI / 2, casa = (t) => [t.sala, t.x, t.z, t.rumo], LUGARES = [
+const D = Math.PI / 2, casa = (t) => [t.sala, t.x, t.z, t.rumo, t.nome], NOMES = TAREFAS.map((t) => t.nome), LUGARES = [
   { t: TAREFAS.map(casa), lab: casa(LABORATORIO), luz: CONSERTOS.luz.map(casa), oxi: CONSERTOS.oxi.map(casa) },
   { t: [['pon', -7.4, -19.8, Math.PI], ['ele', -20.1, -16.2, -D], ['oxi', -4.3, 9.8, 0], ['maq', 13.4, -5.55, Math.PI], ['est', 17.9, 8, D], ['obs', -7, 9.15, Math.PI], ['rec', -10.5, 9.35, 0], ['bat', 23.4, 6.5, D]],
     lab: ['lab', 19.3, -7, Math.PI], luz: [['ele', -20.1, -16.2, -D]], oxi: [['oxi', -6.05, 8, -D], ['pon', 7.4, -19.8, Math.PI]] },
+  { t: [['pon', -4, -15.2, Math.PI], ['ele', -16.4, 6.4, -D], ['oxi', -4.3, 9.8, 0], ['maq', 11.4, -5.55, Math.PI], ['est', .3, -8.4, D], ['pat', -18, .7, 0, 'Alinhar a antena'], ['rec', -14, -10.05, Math.PI], ['sol', 18, 2.2, 0, 'Carregar as baterias solares']],
+    lab: ['lab', -16.5, -12.4, Math.PI], luz: [['ele', -16.4, 6.4, -D]], oxi: [['oxi', -6.05, 8, -D], ['pon', 4, -15.2, Math.PI]] },
 ];
 export function usarTarefas(k) {
   const m = LUGARES[k], vai = (l, q) => l.forEach((t, i) => { const [sala, x, z, rumo] = q[i]; Object.assign(t, { sala, x, z, rumo }); });
-  vai(TAREFAS, m.t); vai([LABORATORIO], [m.lab]); vai(CONSERTOS.luz, m.luz); vai(CONSERTOS.oxi, m.oxi);
+  vai(TAREFAS, m.t); TAREFAS.forEach((t, i) => { t.nome = m.t[i][4] ?? NOMES[i]; }); vai([LABORATORIO], [m.lab]); vai(CONSERTOS.luz, m.luz); vai(CONSERTOS.oxi, m.oxi);
 }

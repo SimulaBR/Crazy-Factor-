@@ -1,6 +1,6 @@
 // A portaria: confere quem é cada um, junta os amigos em grupos e forma as partidas.
 import { ENDERECO, CHAVE } from '../config.js';
-const CHEIA = 14, PADRAO = 10, TAMANHOS = [14, 10, 8], ESPERA = 30000, SOZINHO = 9000, MODOS = ['classico', 'rank'], ESPERA_RANK = 60000, DUPLA = 2, GENTE = { 8: 6, 10: 7, 14: 10 }, // no Rank: mínimo de gente de verdade em cada tamanho
+const MAPAS = 3, CHEIA = 14, PADRAO = 10, TAMANHOS = [14, 10, 8], ESPERA = 30000, SOZINHO = 9000, MODOS = ['classico', 'rank'], ESPERA_RANK = 60000, DUPLA = 2, GENTE = { 8: 6, 10: 7, 14: 10 }, // no Rank: mínimo de gente de verdade em cada tamanho
   DURA_GRUPO = 6 * 3600e3, DURA_VOLTA = 2 * 3600e3, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const agora = () => Date.now(), sorte = (n) => crypto.getRandomValues(new Uint8Array(n)), hexa = (n) => [...sorte(n)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const codigo = () => { let s = ''; while (s.length < 6) for (const b of sorte(12)) if (b < 248 && s.length < 6) s += LETRAS[b % 31]; return s; };
@@ -104,10 +104,11 @@ export class Portaria {
     }
     if (alarme) await this.s.setAlarm(alarme); this.avisarFila();
   }
-  // sorteia o mapa. Se a maioria acabou de jogar em um, o outro tem mais chance. Celular com o jogo antigo só conhece a nave clássica
+  // sorteia o mapa entre os que todo celular da sala conhece (jogo antigo aberto = menos mapas). O que a turma acabou de jogar tem menos chance
   async mapa(vai) {
-    if (vai.some(([, b]) => (b.mp ?? 1) < 2)) return 0; let n = 0; for (const [, b] of vai) { const v = await this.s.get(`m:${b.id}`); if (v) n += v.m ? 1 : -1; }
-    const k = sorte(1)[0] / 256 < (n > 0 ? .25 : n < 0 ? .75 : .5) ? 1 : 0; for (const [, b] of vai) await this.s.put(`m:${b.id}`, { m: k, em: agora() }); return k;
+    const n = Math.max(1, Math.min(MAPAS, ...vai.map(([, b]) => b.mp ?? 1))), foi = Array(n).fill(0); for (const [, b] of vai) { const v = await this.s.get(`m:${b.id}`); if (v && v.m < n) foi[v.m]++; }
+    const peso = foi.map((q) => 1 - .75 * q / vai.length); let r = sorte(1)[0] / 256 * peso.reduce((a, b) => a + b, 0), k = 0; while (k < n - 1 && (r -= peso[k]) >= 0) k++;
+    for (const [, b] of vai) await this.s.put(`m:${b.id}`, { m: k, em: agora() }); return k;
   }
   async abrir(vai, tam, modo) {
     const id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, tx: b.tx === 1, vz: b.vz === 1, b: hexa(16) })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';

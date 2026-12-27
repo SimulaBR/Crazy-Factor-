@@ -1,9 +1,10 @@
 // Cenário construído a partir do mapa.js: paredes, portas, placas, escadas e móveis simples.
 // Paredes e teto só aparecem pelo lado de dentro: assim a câmera de cima enxerga a sala.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227184822';
-import * as N from './mapa.js?v=261227184822';
-import { mobiliaGrande } from './naveGrande.js?v=261227184822';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227190303';
+import * as N from './mapa.js?v=261227190303';
+import { mobiliaGrande } from './naveGrande.js?v=261227190303';
+import { mobiliaLunar, texturasLunares, cenarioLunar } from './baseLunar.js?v=261227190303';
 const { DUTO, ALTURA, VAO, ALTO_PORTA, FUNDO, PASSO, ORDEM, CABINE, elevador, abertos, yDo, aberta, redondo, caixa, alcance, espacoEm } = N;
 
 function pintar(w, h, fn) {
@@ -89,6 +90,8 @@ const texPiso2 = pintar(256, 256, (g) => {
 });
 const M2 = { ...M1, piso: new THREE.MeshStandardMaterial({ map: texPiso2, roughness: .6 }), metal: new THREE.MeshStandardMaterial({ map: texMetal, color: 0xaebbd6, roughness: .5, metalness: .1 }), teto: new THREE.MeshStandardMaterial({ map: texTeto, color: 0xdfe6f5, roughness: .9 }),
   cinza: pad(0x2a3a5c), escuro: pad(0x141f37), azul: pad(0x2f5fb8), aviso: pad(0xd9a441, { roughness: .4 }), cano: pad(0xc08a3e, { roughness: .35 }), brilho: new THREE.MeshBasicMaterial({ color: 0xffd27a }), fogo: new THREE.MeshBasicMaterial({ color: 0xffb04a }), ciano: new THREE.MeshBasicMaterial({ color: 0x5fd9ff }) };
+const LUA = texturasLunares(pintar), M3 = { ...M1, espaco: LUA.vista, piso: new THREE.MeshStandardMaterial({ map: LUA.piso, roughness: .75 }), metal: new THREE.MeshStandardMaterial({ map: texMetal, color: 0xc9b9a6, roughness: .6, metalness: .1 }), teto: new THREE.MeshStandardMaterial({ map: texTeto, color: 0xf3ece2, roughness: .9 }),
+  cinza: pad(0x4a4640), escuro: pad(0x24211e), branco: pad(0xf1ede5), azul: pad(0xe07b39), aviso: pad(0xf0b429), cano: pad(0x8d8378, { roughness: .45 }), brilho: new THREE.MeshBasicMaterial({ color: 0xffc27a }), ciano: new THREE.MeshBasicMaterial({ color: 0x7fe3ff }) };
 const tela = (tipo) => new THREE.MeshBasicMaterial({ map: pintar(256, 160, (g) => {
   g.fillStyle = '#08222c'; g.fillRect(0, 0, 256, 160); g.lineWidth = 4;
   if (tipo === 'mapa') { g.strokeStyle = '#3fe0dc'; for (const [x, y, w, h] of [[98, 50, 60, 50], [18, 30, 50, 36], [188, 30, 50, 36], [18, 90, 50, 36], [188, 90, 50, 36], [92, 8, 72, 26]]) g.strokeRect(x, y, w, h); }
@@ -125,7 +128,7 @@ function pintura(nome) {
 }
 
 export function montarNave(cena) { // monta o mapa que estiver ligado; as listas são copiadas, porque ele pode ser trocado depois
-  const mapa = N.MAPA.id, grande = mapa === 1, fimAndar = N.MAPA.fim, M = grande ? M2 : M1, [ESPACOS, PASSAGENS, PORTAS, ESCADAS, GRADES] = [N.ESPACOS, N.PASSAGENS, N.PORTAS, N.ESCADAS, N.GRADES].map((l) => [...l]), porId = { ...N.porId };
+  const mapa = N.MAPA.id, grande = mapa === 1, lunar = mapa === 2, [topoAndar] = N.MAPA.andares, fimAndar = N.MAPA.andares.at(-1), M = lunar ? M3 : grande ? M2 : M1, [ESPACOS, PASSAGENS, PORTAS, ESCADAS, GRADES] = [N.ESPACOS, N.PASSAGENS, N.PORTAS, N.ESCADAS, N.GRADES].map((l) => [...l]), porId = { ...N.porId };
   const tudo = new THREE.Group(); cena.add(tudo);
   const grupos = ESPACOS.map((e) => { const g = new THREE.Group(); g.position.y = yDo(e.andar); tudo.add(g); return g; });
   const baldes = ESPACOS.map(() => new Map());
@@ -149,25 +152,26 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
   const recorta = (r, furos) => furos.reduce((l, f) => l.flatMap((q) => (f.x1 <= q.x0 || f.x0 >= q.x1 || f.z1 <= q.z0 || f.z0 >= q.z1 ? [q] : [{ x0: q.x0, x1: Math.max(q.x0, f.x0), z0: q.z0, z1: q.z1 }, { x0: Math.min(q.x1, f.x1), x1: q.x1, z0: q.z0, z1: q.z1 }, { x0: Math.max(q.x0, f.x0), x1: Math.min(q.x1, f.x1), z0: q.z0, z1: f.z0 }, { x0: Math.max(q.x0, f.x0), x1: Math.min(q.x1, f.x1), z0: f.z1, z1: q.z1 }])), [r]);
   for (const e of ESPACOS) {
     if (e.elev) continue; // a cabine e o poço são feitos à parte
-    if (!paredes.has(e.cor)) paredes.set(e.cor, new THREE.MeshStandardMaterial({ map: (grande ? texParede2 : texParede)(e.cor), roughness: .8 }));
-    const mp = paredes.get(e.cor), mPiso = e.piso === 'metal' ? M.metal : M.piso, furos = ESCADAS.filter((s) => s.pisos.includes(e.id)).map((s) => s.furo), partes = recorta(e, furos);
+    const chave = e.cor + e.piso + (e.fora ? 'fora' : ''); if (!paredes.has(chave)) paredes.set(chave, new THREE.MeshStandardMaterial({ map: (e.fora ? LUA.casco : e.piso === 'rocha' ? LUA.rocha : lunar ? LUA.parede : grande ? texParede2 : texParede)(e.cor), roughness: .8 }));
+    const mp = paredes.get(chave), mPiso = e.fora ? LUA.chao : e.piso ? M.metal : M.piso, furos = ESCADAS.filter((s) => s.pisos.includes(e.id)).map((s) => s.furo), partes = recorta(e, furos);
     const chao = (l, mat, y, rx, rep) => { for (const r of l) if (r.x1 - r.x0 > .01 && r.z1 - r.z0 > .01) plano(e, mat, r.x1 - r.x0, r.z1 - r.z0, (r.x0 + r.x1) / 2, y, (r.z0 + r.z1) / 2, rx, 0, rep); };
-    chao(e.andar !== fimAndar ? partes : [e], mPiso, 0, -Math.PI / 2, 1.75);
+    chao(e.andar !== fimAndar ? partes : [e], mPiso, 0, -Math.PI / 2, e.fora ? 7 : 1.75);
     if (e.id === 'obs') { // teto de vidro para o espaço
       plano(e, M.espaco, e.x1 - e.x0, e.z1 - e.z0, (e.x0 + e.x1) / 2, ALTURA, (e.z0 + e.z1) / 2, Math.PI / 2, 0, [1, .9]);
       for (let x = e.x0; x < e.x1 + .1; x += (e.x1 - e.x0) / Math.round((e.x1 - e.x0) / 4)) bloco(e, M.cinza, .14, .12, e.z1 - e.z0, x, ALTURA - .07, (e.z0 + e.z1) / 2); for (let z = e.z0 + 3; z < e.z1 - 1; z += 3) bloco(e, M.cinza, e.x1 - e.x0, .1, .12, (e.x0 + e.x1) / 2, ALTURA - .06, z);
-    } else chao(e.andar !== 2 ? partes : [e], M.teto, ALTURA, Math.PI / 2, 2.8);
+    } else if (!e.fora) chao(e.andar !== topoAndar ? partes : [e], M.teto, ALTURA, Math.PI / 2, 2.8);
     for (const [eixo, w, ry] of [['z', e.z0, 0], ['z', e.z1, Math.PI], ['x', e.x0, Math.PI / 2], ['x', e.x1, -Math.PI / 2]]) {
-      const [a, b] = eixo === 'z' ? [e.x0, e.x1] : [e.z0, e.z1];
+      const [a, b] = eixo === 'z' ? [e.x0, e.x1] : [e.z0, e.z1]; if (e.fora && (Math.abs(w) === 25 || w === -25.3)) continue; // fim do mapa ao ar livre: pedras no lugar de parede
       const vaos = PASSAGENS.filter((p) => p.andar === e.andar && p.eixo === eixo && (p.a === e.id || p.b === e.id) && Math.abs(p.w - w) < .2).sort((p, q) => p.c - q.c);
       let i = a;
       const pano = (l, m, h0, h1, mat, rep) => { if (m - l > .01) { const c = (l + m) / 2; plano(e, mat, m - l, h1 - h0, eixo === 'z' ? c : w, (h0 + h1) / 2, eixo === 'z' ? w : c, 0, ry, rep); } };
       for (const p of [...vaos, null]) {
         const m = p?.m ?? VAO, fim = p ? p.c - m : b;
         pano(i, fim, 0, ALTURA, mp, [Math.max(1, Math.round((fim - i) / 1.8)), 1]);
-        if (p) { pano(p.c - m, p.c + m, p.y1 ?? ALTO_PORTA, ALTURA, M.branco); if (p.y0) pano(p.c - m, p.c + m, 0, p.y0, M.cinza); i = p.c + m; }
+        if (p?.aberto) i = p.c + m; else if (p) { pano(p.c - m, p.c + m, p.y1 ?? ALTO_PORTA, ALTURA, M.branco); if (p.y0) pano(p.c - m, p.c + m, 0, p.y0, M.cinza); i = p.c + m; }
       }
     }
+    if (e.fora) continue;
     // luminárias
     const nx = Math.max(1, Math.round((e.x1 - e.x0) / 7)), nz = Math.max(1, Math.round((e.z1 - e.z0) / 6));
     for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) {
@@ -186,6 +190,11 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
   const vaos = PASSAGENS.map((p) => {
     const g = new THREE.Group(); g.position.set(p.x, yDo(p.andar), p.z); if (p.eixo === 'x') g.rotation.y = Math.PI / 2; tudo.add(g);
     const b = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    if (p.aberto) { // só emenda o chão e tapa a quina das paredes
+      const q = new THREE.PlaneGeometry(p.m * 2 + .7, .5), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * p.m * .3, u.getY(i) * .07); const m = new THREE.Mesh(q, LUA.chao); m.rotation.x = -Math.PI / 2; m.position.y = -.004; m.receiveShadow = true; g.add(m);
+      for (const s of [-1, 1]) if (Math.abs(p.c + s * p.m) < 25) b(.32, ALTURA, .32, M.branco, (p.eixo === 'x' ? -s : s) * (p.m + .16), ALTURA / 2, 0);
+      return { p, g, folhas: [], luz: null };
+    }
     if (p.vidro) { // vidraça da prisão
       const h = p.y1 - p.y0, y = (p.y0 + p.y1) / 2, vermelho = pad(0xc23b30);
       for (const k of [p.y0, p.y1]) b(p.m * 2 + .2, .14, .42, vermelho, 0, k, 0); for (const k of [-p.m, -p.m / 3, p.m / 3, p.m]) b(.12, h, k % p.m ? .16 : .42, M.cinza, k, y, 0);
@@ -224,21 +233,21 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
   });
 
   // ---------- poços das escadas: um trecho entre cada par de andares
-  const pocos = ESCADAS.flatMap((s, i) => (grande ? [0, 1] : [0, 1, 2]).map((n) => {
-    const g = new THREE.Group(), f = s.furo, h = PASSO - ALTURA, cx = (f.x0 + f.x1) / 2, w = f.x1 - f.x0, l = f.z1 - f.z0, em = ORDEM[n], emb = ORDEM[n + 1], topo = yDo(em), y = topo - h / 2; tudo.add(g);
-    for (const [W, x, z, ry] of [[w, cx, f.z0, 0], [w, cx, f.z1, Math.PI], [l, f.x0, 0, Math.PI / 2], [l, f.x1, 0, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, h), M.cinza); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); }
+  const pocos = ESCADAS.flatMap((s, i) => N.MAPA.andares.slice(1).map((_, n) => {
+    const g = new THREE.Group(), f = s.furo, h = PASSO - ALTURA, cx = (f.x0 + f.x1) / 2, w = f.x1 - f.x0, l = f.z1 - f.z0, em = N.MAPA.andares[n], emb = N.MAPA.andares[n + 1], zc = (f.z0 + f.z1) / 2, topo = yDo(em), y = topo - h / 2; tudo.add(g);
+    for (const [W, x, z, ry] of [[w, cx, f.z0, 0], [w, cx, f.z1, Math.PI], [l, f.x0, zc, Math.PI / 2], [l, f.x1, zc, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, h), M.cinza); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); }
     // tampa para a nave de 2 andares
-    const tampa = new THREE.Mesh(new THREE.BoxGeometry(w, .08, l), M.aviso); tampa.position.set(cx, n === 0 ? topo - h + .05 : topo - .02, 0); g.add(tampa); tampa.visible = false;
+    const tampa = new THREE.Mesh(new THREE.BoxGeometry(w, .08, l), M.aviso); tampa.position.set(cx, n === 0 ? topo - h + .05 : topo - .02, zc); g.add(tampa); tampa.visible = false;
     return { g, i, em, emb, tampa };
   }));
   for (const s of ESCADAS) {
     const f = s.furo, cx = (f.x0 + f.x1) / 2, w = f.x1 - f.x0, l = f.z1 - f.z0, dentro = s.x < 0 ? f.x1 : f.x0;
-    for (const a of grande ? [2, 0] : [2, 0, 1]) {
-      const c = porId[s.pisos[a]]; bloco(c, M.aviso, .1, .05, l, dentro, .025, 0); for (const z of [f.z0, f.z1]) bloco(c, M.aviso, w, .05, .1, cx, .025, z);
+    for (const a of N.MAPA.andares.slice(0, -1)) {
+      const c = porId[s.pisos[a]]; bloco(c, M.aviso, .1, .05, l, dentro, .025, s.z); for (const z of [f.z0, f.z1]) bloco(c, M.aviso, w, .05, .1, cx, .025, z);
       for (const z of [f.z0, f.z1]) { rolo(c, M.aviso, .045, w, cx, 1, z, 0, Math.PI / 2); for (const x of [f.x0 + .06, cx, f.x1 - .06]) rolo(c, M.cinza, .04, 1, x, .5, z); } // corrimão
-      caixa(a, cx + (s.x < 0 ? -.2 : .2), 0, w, l);
+      caixa(a, cx + (s.x < 0 ? -.2 : .2), s.z, w, l);
     }
-    caixa(fimAndar, s.x, 0, .3, 1); plano(porId[s.pisos[fimAndar]], M.aviso, 1.9, .12, s.x < 0 ? f.x1 + .05 : f.x0 - .05, .013, 0, -Math.PI / 2, Math.PI / 2);
+    caixa(fimAndar, s.x, s.z, .3, 1); plano(porId[s.pisos[fimAndar]], M.aviso, 1.9, .12, s.x < 0 ? f.x1 + .05 : f.x0 - .05, .013, s.z, -Math.PI / 2, Math.PI / 2);
   }
 
   // ---------- elevador: poço fixo e cabine que anda
@@ -287,7 +296,8 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
     const g = Math.abs(s) > .7; caixa(e.andar, x, z, g ? d : w, g ? w : d);
   };
   const banco = (id, x, z) => { const e = porId[id]; rolo(e, M.cinza, .07, .5, x, .25, z); rolo(e, M.azul, .32, .1, x, .52, z); redondo(e.andar, x, z, .3); };
-  if (grande) mobiliaGrande({ N, M, T, pad, porId, por, bloco, rolo, plano, janela, console_, armario, banco });
+  if (lunar) mobiliaLunar({ N, M, T, LUA, pad, porId, por, bloco, rolo, plano, janela, console_, armario, banco });
+  else if (grande) mobiliaGrande({ N, M, T, pad, porId, por, bloco, rolo, plano, janela, console_, armario, banco });
   else {
   janela('pon', 'z', -25.3, 0, 13, 2.1); janela('pon', 'x', -8, -20.3, 5); janela('pon', 'x', 8, -20.3, 5);
   janela('med', 'x', -18, -7.3, 4.6); janela('lab', 'x', 18, -7.3, 4.6); janela('oxi', 'x', 18, 6.8, 4.6); janela('pri', 'z', 16.6, 0, 8); for (const x of [-3.6, 0, 3.6]) rolo(porId.pri, M.aviso, .07, 5.6, x, 3.3, 13.6, Math.PI / 2);
@@ -349,7 +359,7 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
   // giroflex de emergência de cada sala: apagado, até a sala ter problema
   const vidroG = new THREE.MeshBasicMaterial({ color: 0x5a3a1c }), vidroA = new THREE.MeshBasicMaterial({ color: 0xffa02a }), feixe = new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: .09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const giroflex = ESPACOS.map((e, i) => {
-    if (!e.sala) return null;
+    if (!e.sala || e.fora) return null;
     const g = new THREE.Group(); g.position.set((e.x0 + e.x1) / 2, ALTURA - .16, (e.z0 + e.z1) / 2); grupos[i].add(g);
     const bola = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 10, 0, 6.3, Math.PI / 2, Math.PI / 2), vidroG); g.add(bola);
     const roda = new THREE.Group(); g.add(roda); roda.visible = false;
@@ -357,7 +367,7 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
     return { bola, roda };
   });
 
-  baldes.forEach((b, i) => { for (const [mat, l] of b) { const m = new THREE.Mesh(l.length > 1 ? mergeGeometries(l) : l[0], mat); m.receiveShadow = true; m.castShadow = ![...paredes.values(), M.piso, M.metal, M.teto, M.luz, M.brilho, M.fogo, M.espaco, ...lampada].includes(mat); grupos[i].add(m); } });
+  baldes.forEach((b, i) => { for (const [mat, l] of b) { const m = new THREE.Mesh(l.length > 1 ? mergeGeometries(l.some((g) => !g.index) ? l.map((g) => (g.index ? g.toNonIndexed() : g)) : l) : l[0], mat); m.receiveShadow = true; m.castShadow = ![...paredes.values(), M.piso, M.metal, M.teto, M.luz, M.brilho, M.fogo, M.espaco, ...lampada].includes(mat); grupos[i].add(m); } });
 
   // ---------- dutos: o túnel por dentro e a boca de cada grade
   const breu = new THREE.MeshBasicMaterial({ color: 0x0a1216 }), claro = new THREE.MeshBasicMaterial({ color: 0xdff6f2 });
@@ -409,7 +419,7 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
   }));
 
   // ---------- mini rádios
-  const radios = (grande ? [['ref', 5.6, .85, -5.92, 0], ['dor', 20.6, .72, 3.4, -.5], ['tre', 14.4, .72, -13.3, .6], ['han', -9.25, .85, -13, Math.PI / 2]] : [['ref', 4.6, .85, -6.42, 0], ['dor', -14.3, .72, -11.7, .3], ['tre', -9, .72, 10.5, Math.PI], ['han', -7.25, .85, -14.6, Math.PI / 2]]).map(([id, x, y, z, ry]) => {
+  const radios = (lunar ? [['ref', 5.2, .85, -5.92, 0], ['ofi', 13.4, .85, -14, Math.PI / 2], ['est', -6.6, .72, -3.3, .4], ['sol', 22.6, .72, 5.2, Math.PI + .5]] : grande ? [['ref', 5.6, .85, -5.92, 0], ['dor', 20.6, .72, 3.4, -.5], ['tre', 14.4, .72, -13.3, .6], ['han', -9.25, .85, -13, Math.PI / 2]] : [['ref', 4.6, .85, -6.42, 0], ['dor', -14.3, .72, -11.7, .3], ['tre', -9, .72, 10.5, Math.PI], ['han', -7.25, .85, -14.6, Math.PI / 2]]).map(([id, x, y, z, ry]) => {
     const visorRadio = new THREE.MeshBasicMaterial({ color: 0x26333a }), e = porId[id], g = new THREE.Group(), b = (w, h, d, mat, X, Y, Z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(X, Y, Z); m.castShadow = true; g.add(m); }, c = (r, l, mat, X, Y, Z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 20), mat); m.rotation.x = Math.PI / 2; m.position.set(X, Y, Z); g.add(m); };
     b(.74, .4, .2, M.aviso, 0, .2, 0); for (const k of [-.23, .23]) { c(.135, .03, M.escuro, k, .18, .105); c(.055, .04, M.cinza, k, .18, .112); } b(.2, .1, .02, visorRadio, 0, .29, .105); b(.05, .12, .05, M.cinza, -.31, .45, 0); b(.05, .12, .05, M.cinza, .31, .45, 0); b(.67, .045, .05, M.cinza, 0, .52, 0);
     const a = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .55, 6), M.cinza); a.position.set(.36, .64, -.05); a.rotation.z = -.35; g.add(a);
@@ -417,9 +427,9 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
     return { id, andar: e.andar, x, z, y, ry, g, visor: visorRadio };
   });
 
-  let vistos = new Set();
+  const ceu = lunar ? cenarioLunar({ N, M, LUA, pad, porId, tudo }) : null; let vistos = new Set();
   return {
-    mapa, tudo, grupos, paineis, armarios, radios, moveis: porId,
+    mapa, tudo, deCima: false, ceu: (p) => ceu?.seguir(p), grupos, paineis, armarios, radios, moveis: porId,
     ligar(v) { tudo.visible = v; if (!v) for (const r of radios) r.g.visible = false; },
     prender(id, objeto) { grupos[porId[id].i].add(objeto); },
     janela(i, mat) { janelas.forEach((v, k) => { v.material = mat && k === i ? mat : claro; }); },
@@ -427,9 +437,9 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
     // a grade abre quando alguém está mexendo nela ou passando
     mexerGrades(gente) { for (const b of bocas) b.alvo = gente.some((p) => p.andar === b.andar && Math.hypot(p.x - b.q.x, p.z - b.q.z) < 2.6) ? 1 : 0; },
     escada(modelo) {
-      for (const { g, i, em, emb } of pocos) { const s = ESCADAS[i], pe = (y, k) => { const m = modelo.clone(); m.scale.y = k; m.position.set(s.x, y, 0); m.rotation.y = Math.PI / 2; g.add(m); }; for (const k of [0, 1]) pe(yDo(emb) + k * 2.3, .92); if (em === 2) pe(yDo(2), .46); }
+      for (const { g, i, em, emb } of pocos) { const s = ESCADAS[i], pe = (y, k) => { const m = modelo.clone(); m.scale.y = k; m.position.set(s.x, y, s.z); m.rotation.y = Math.PI / 2; g.add(m); }; for (const k of [0, 1]) pe(yDo(emb) + k * 2.3, .92); if (em === topoAndar) pe(yDo(em), .46); }
     },
-    andares() { const f = !abertos.has(2); for (const p of pocos) p.tampa.visible = f && (p.em === 2 || p.emb === 3); alaFechada.visible = f; },
+    andares() { const f = !mapa && !abertos.has(2); for (const p of pocos) p.tampa.visible = f && (p.em === 2 || p.emb === 3); alaFechada.visible = f; },
     atualizar(dt) {
       cabine.position.y = elevador.y;
       for (const a of armarios) if (a.abre !== a.alvo) { a.abre += Math.sign(a.alvo - a.abre) * Math.min(Math.abs(a.alvo - a.abre), dt * 3.4); a.dobra.rotation.y = a.ry - a.abre * a.abre * (3 - 2 * a.abre) * 1.9; }
@@ -457,7 +467,7 @@ export function montarNave(cena) { // monta o mapa que estiver ligado; as listas
     // mostra só o que dá para ver daqui. camera: posição, ou null; apertado: a câmera saiu pela parede
     mostrar(pos, andar, subindo, camera, apertado) {
       const aqui = espacoEm(pos.x, pos.z, andar, 1) ?? porId.ref;
-      vistos = alcance(aqui, 3); tunel.visible = andar === 4;
+      vistos = alcance(aqui, 3); tunel.visible = andar === 4; ceu?.mostrar([...vistos].some((e) => e.fora), aqui, camera, apertado, this.deCima);
       if (subindo) { const s = ESCADAS[subindo.i]; vistos.add(porId[s.pisos[subindo.de]]); vistos.add(porId[s.pisos[subindo.para]]); }
       if (camera && apertado) { const c = espacoEm(camera.x, camera.z, andar, .2); if (c && c !== aqui) vistos.delete(c); }
       ESPACOS.forEach((e, i) => { grupos[i].visible = vistos.has(e); });

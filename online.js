@@ -1,5 +1,5 @@
 // Ligação com o servidor das partidas: a portaria (grupos e fila) e a sala (a partida em si).
-import { SALAS } from './salas.js?v=261227184822';
+import { SALAS } from './salas.js?v=261227190303';
 const base = SALAS.trim().replace(/\/+$/, '').replace(/^http/, 'ws');
 export const temSalas = /^wss?:\/\//.test(base);
 const GUARDA = 'nave-volta';
@@ -20,7 +20,7 @@ export class Portaria { // aviso(mensagem) recebe tudo que a portaria diz
   async ligar(grupo = '') {
     if (grupo) this.grupo = grupo; const vez = ++this.vez; let token; try { token = await this.vale(); } catch (e) { return this.aviso({ t: 'erro', e: e.tipo ?? 'servidor' }); } if (vez !== this.vez || this.fechada) return;
     this.f?.fechar(); this.f = fio('/portaria', {
-      abriu: () => this.f.mandar({ t: 'oi', token, g: this.grupo, mp: 2 }),
+      abriu: () => this.f.mandar({ t: 'oi', token, g: this.grupo, mp: 3 }),
       chegou: (d) => { if (d.t === 'pronto') { this.pronta = true; this.tentou = 0; } if (d.t === 'grupo') this.grupo = d.c; if (d.t === 'erro' && ['sessao', 'conta', 'outro', 'pausa'].includes(d.e)) this.fechar(); if (d.t === 'sala' || d.t === 'volta') anotar({ sala: d.sala, b: d.b }); this.aviso(d); },
       caiu: () => { this.pronta = false; if (this.fechada || vez !== this.vez) return; this.tentou = (this.tentou ?? 0) + 1; this.aviso({ t: 'caiu', n: this.tentou }); setTimeout(() => { if (!this.fechada && vez === this.vez) this.ligar(); }, Math.min(8000, 700 * 2 ** this.tentou)); },
     });
