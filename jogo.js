@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226215318';
-import { trocarCor, CORES } from './trocaCor.js?v=261226215318';
-import { montarNave } from './nave.js?v=261226215318';
-import * as N from './mapa.js?v=261226215318';
-import { clone } from './lib/SkeletonUtils.js?v=261226215318';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226215318';
-import { Rede, LIMITE } from './rede.js?v=261226215318';
-import * as R from './partida.js?v=261226215318';
-import { MUSICAS } from './radio.js?v=261226215318';
-import * as Som from './audio.js?v=261226215318';
-import { Voz } from './voz.js?v=261226215318';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226215318';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226222821';
+import { trocarCor, CORES } from './trocaCor.js?v=261226222821';
+import { montarNave } from './nave.js?v=261226222821';
+import * as N from './mapa.js?v=261226222821';
+import { clone } from './lib/SkeletonUtils.js?v=261226222821';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226222821';
+import { Rede, LIMITE } from './rede.js?v=261226222821';
+import * as R from './partida.js?v=261226222821';
+import { MUSICAS } from './radio.js?v=261226222821';
+import * as Som from './audio.js?v=261226222821';
+import { Voz } from './voz.js?v=261226222821';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226222821';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Goblin'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -161,6 +161,19 @@ function tocarEm(j, nome, { ritmo = 1, transicao = .18, umaVez = false } = {}) {
   if (antes && antes !== a) { if (transicao) a.crossFadeFrom(antes, transicao, false); else antes.stop(); }
   j.atual = nome;
   return a;
+}
+// tentáculos do Polvo: cada um se mexe devagar por conta própria, por cima de qualquer animação
+const giroT = new THREE.Quaternion(), grausT = new THREE.Euler();
+function tentaculos(o) {
+  if (!o.corpo) return;
+  if (o.tentDe !== o.corpo) {
+    o.tentDe = o.corpo; o.tent = [];
+    o.corpo.traverse((b) => { const m = /^Tent(HandE|HandD|Rosto)(\d)_(\d)$/.exec(b.name); if (m) o.tent.push({ b, r: b.quaternion.clone(), q: +m[3], f: +m[2] * 1.9 + (m[1] === 'HandD' ? 2.3 : m[1] === 'Rosto' ? 4.1 : 0), a: (m[1] === 'Rosto' ? 7.5 : 5.5) * (.7 + .35 * m[3]) * Math.PI / 180 }); });
+    o.tentFase = Math.random() * 60;
+  }
+  if (!o.tent.length || (o.grupo && !o.grupo.visible)) return;
+  const t = performance.now() / 1000 + o.tentFase;
+  for (const { b, r, q, f, a } of o.tent) { const w = t * .9 + f - q * .8; b.quaternion.copy(r).multiply(giroT.setFromEuler(grausT.set(a * Math.sin(w), 0, a * .8 * Math.sin(w * .73 + f)))); }
 }
 function tocar(nome, op = {}) {
   if (jogador.atual !== nome || op.umaVez) { jogador.vezes = (jogador.vezes || 0) + 1; jogador.ritmo = op.ritmo ?? 1; }
@@ -1287,7 +1300,7 @@ function moverOutros(dt) {
     o.pos.set(pulo ? b.x : a.x + (b.x - a.x) * k, pulo ? b.y : a.y + (b.y - a.y) * k, pulo ? b.z : a.z + (b.z - a.z) * k);
     o.rumo = a.r + difAng(a.r, b.r) * k;
     naCarona(o, o.id); o.grupo.position.copy(o.pos); o.grupo.rotation.y = o.rumo; erguer(o, o.id, dt);
-    o.mix?.update(dt); if (o.alma) o.fasePe = null; else passos(o, false);
+    o.mix?.update(dt); tentaculos(o); if (o.alma) o.fasePe = null; else passos(o, false);
   }
 }
 function transmitir(dt) {
@@ -2362,7 +2375,7 @@ function passo(dt) {
   else if (!j.gesto && !j.ocupado) tocar(lanterna ? 'Lanterna_Parado' : 'Parado', { transicao: .25 });
   if (j.passageiro && J.pg !== eu()) { j.passageiro = false; if (!travado() && !preso() && !alma) { const p = { x: carro.x + Math.cos(carro.rumo) * 1.45, z: carro.z - Math.sin(carro.rumo) * 1.45 }; N.colidir(p, RAIO, j.andar); j.pos.x = p.x; j.pos.z = p.z; } tocar('Parado', { transicao: .25 }); }
   j.grupo.position.copy(j.pos); j.grupo.rotation.y = j.rumo; erguer(j, eu(), dt);
-  j.mix?.update(dt); if (alma) j.fasePe = null; else passos(j, true); for (const c of corpos.values()) c.mix?.update(dt);
+  j.mix?.update(dt); tentaculos(j); if (alma) j.fasePe = null; else passos(j, true); for (const c of corpos.values()) c.mix?.update(dt);
   moverElevador(dt); rodarPartida(dt); moverRobos(dt); moverSacos(); moverFogo(dt); moverExtintores(); moverArmarios(); moverRadios(); moverCaixas(); moverOutros(dt); transmitir(dt); sonsDeFala();
   const mexendo = [...outros.values()].filter((o) => o.corpo && /^Duto_/.test(o.atual)).map((o) => ({ x: o.pos.x, z: o.pos.z, andar: N.andarDe(o.pos.y) }));
   if (j.duto && (j.duto.sai || j.duto.t > .9)) mexendo.push({ x: j.pos.x, z: j.pos.z, andar: j.andar });
