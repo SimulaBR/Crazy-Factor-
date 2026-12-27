@@ -1,11 +1,11 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226193142';
-import { medalha, oficial, NIVEL } from './selos.js?v=261226193142';
-import { Voz, abrir as abrirSom } from './voz.js?v=261226193142';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226193142';
-import { CORES } from './trocaCor.js?v=261226193142';
-import * as S from './servidor.js?v=261226193142';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226193142';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226203020';
+import { medalha, oficial, NIVEL } from './selos.js?v=261226203020';
+import { Voz, abrir as abrirSom } from './voz.js?v=261226203020';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226203020';
+import { CORES } from './trocaCor.js?v=261226203020';
+import * as S from './servidor.js?v=261226203020';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226203020';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -91,7 +91,7 @@ async function abrir(nick) {
 }
 const meu = () => (eu.meus.includes(eu.personagem) ? eu.personagem : eu.meus[0]);
 // personagens que estão no jogo; os que o banco ainda não conhece aparecem como "Em breve"
-const NOVOS = { Tartaruga: 'Tartaruga', Quati: 'Quati', Texugo: 'Texugo', Raposa: 'Raposa', Tatu: 'Tatu', Macaco: 'Macaco', Jacare: 'Crocodilo', Lula: 'Polvo' };
+const NOVOS = { Tartaruga: 'Tartaruga', Quati: 'Quati', Texugo: 'Texugo', Raposa: 'Raposa', Tatu: 'Tatu', Macaco: 'Macaco', Jacare: 'Crocodilo', Lula: 'Polvo', Gremlin: 'Gremlin', Goblin: 'Goblin', Gosma: 'Gosma', Coruja: 'Coruja', Ciclope: 'Ciclope', Ferrugem: 'Ferrugem', Anubis: 'Anúbis', Soldado: 'Soldado', Ninja: 'Ninja', Gnomo: 'Gnomo' };
 const deRank = (id) => eu.de_rank?.find((x) => x.id === id);
 const nomeDe = (id) => (eu.loja.find((x) => x.id === id) ?? deRank(id))?.nome ?? NOVOS[id] ?? id;
 const lerFoto = () => { const [a, c, l] = (perfil?.foto || `${meu()}:${eu.cor}:0`).split(':'); return { animal: a, cor: c, lado: Number(l) || 0 }; };

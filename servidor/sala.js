@@ -2,7 +2,7 @@
 import { criarMotor, CORES } from './regras.js';
 import { ENDERECO, CHAVE } from '../config.js';
 const NOMES_BOT = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete', 'Bigode', 'Pudim', 'Turbina', 'Mochi', 'Pitanga'];
-const ANIMAIS = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao', 'Tartaruga', 'Quati', 'Lula', 'Texugo', 'Raposa', 'Tatu', 'Jacare', 'Macaco'], DOS_BONECOS = 6; // os bonecos ficam nos seis primeiros, para o celular não baixar todos
+const ANIMAIS = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao', 'Tartaruga', 'Quati', 'Lula', 'Texugo', 'Raposa', 'Tatu', 'Jacare', 'Macaco', 'Gremlin', 'Goblin', 'Gosma', 'Coruja', 'Ciclope', 'Ferrugem', 'Anubis', 'Soldado', 'Ninja', 'Gnomo'], DOS_BONECOS = 6; // os bonecos ficam nos seis primeiros, para o celular não baixar todos
 const PASSO = 50, VOZ = 484, VOZES = 4, JUNTAR = 15000, CAIU = 120000, VAZIA = 90000, MUDO = 45000;
 export const impostores = (n) => (n >= 13 ? 3 : n >= 9 ? 2 : 1);
 const agora = () => Date.now(), json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });

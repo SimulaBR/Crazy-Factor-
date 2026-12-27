@@ -1,9 +1,9 @@
 // Som dos animais, com distância e lado. O navegador só libera áudio depois de um toque: iniciar() vem do botão de entrar.
-import { SONS, VOLTA_CARRINHO } from './sons.js?v=261226193142';
-import { criarRadio } from './radio.js?v=261226193142';
+import { SONS, VOLTA_CARRINHO } from './sons.js?v=261226203020';
+import { criarRadio } from './radio.js?v=261226203020';
 
 // os animais novos ainda não têm som próprio: usam o de um parecido até chegar o deles
-const VOZ = { Tartaruga: 'Castor', Quati: 'Guaxinim', Lula: 'Ornitorrinco', Texugo: 'Furao', Raposa: 'Furao', Tatu: 'Castor', Jacare: 'Ornitorrinco', Macaco: 'Lemure' };
+const VOZ = { Tartaruga: 'Castor', Quati: 'Guaxinim', Lula: 'Ornitorrinco', Texugo: 'Furao', Raposa: 'Furao', Tatu: 'Castor', Jacare: 'Ornitorrinco', Macaco: 'Lemure', Gremlin: 'Lemure', Goblin: 'Furao', Gosma: 'Ornitorrinco', Coruja: 'Pinguim', Ciclope: 'Pinguim', Ferrugem: 'Ornitorrinco', Anubis: 'Furao', Soldado: 'Castor', Ninja: 'Guaxinim', Gnomo: 'Castor' };
 for (const [a, b] of Object.entries(VOZ)) SONS[a] ??= SONS[b];
 
 let ctx = null, saida = null, ligado = true;
