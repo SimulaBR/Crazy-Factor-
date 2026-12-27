@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227132757';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227132757';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227132757';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227132757';
-import { CORES } from './trocaCor.js?v=261227132757';
-import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227132757';
-import * as S from './servidor.js?v=261227132757';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227132757';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227135431';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227135431';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227135431';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227135431';
+import { CORES } from './trocaCor.js?v=261227135431';
+import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227135431';
+import * as S from './servidor.js?v=261227135431';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227135431';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -94,7 +94,7 @@ const meu = () => (eu.meus.includes(eu.personagem) ? eu.personagem : eu.meus[0])
 // personagens que estão no jogo; os que o banco ainda não conhece aparecem como "Em breve"
 const NOVOS = { Tartaruga: 'Tartaruga', Quati: 'Quati', Texugo: 'Texugo', Raposa: 'Raposa', Tatu: 'Tatu', Macaco: 'Macaco', Jacare: 'Crocodilo', Lula: 'Polvo', Gremlin: 'Monstro Azul', Goblin: 'Gato Alienígena', Gosma: 'Gosma', Coruja: 'Coruja', Ciclope: 'B32', Ferrugem: 'B52', Anubis: 'Anúbis', Soldado: 'Caçador Galáctico', Ninja: 'Ninja', Gnomo: 'Gnomo' };
 // edição limitada: nunca vão para a loja
-const LIMITADO = { Goblin: 'evento', Gnomo: 'evento', Anubis: 'evento', Soldado: 'evento', Ninja: 'evento', Ciclope: 'mitico', Ferrugem: 'mitico', Gremlin: 'mitico', Lula: 'mitico' }, NOME_LIMITADO = { evento: 'Evento', mitico: 'Mítico' };
+const LIMITADO = { Goblin: 'evento', Gnomo: 'evento', Anubis: 'evento', Soldado: 'evento', Ninja: 'evento', Ciclope: 'mitico', Ferrugem: 'mitico', Gremlin: 'mitico', Lula: 'mitico' };
 const SOBRE_LIMITADO = { evento: 'Edição limitada: só aparece em evento, por tempo contado.', mitico: 'Mítico, o mais raro do jogo. Ele guarda as pistas na boca!', Lula: 'Mítico, o mais raro do jogo. Os tentáculos dele se mexem sozinhos!' };
 const aVenda = () => (eu.limitados ?? []).filter((x) => x.preco && Date.parse(x.fim) > Date.now()), vendaDe = (id) => aVenda().find((x) => x.id === id);
 const prazo = (f) => { const h = (Date.parse(f) - Date.now()) / 36e5; return h > 48 ? `até ${diaDe(f)}` : h > 1 ? `só mais ${Math.floor(h)} horas` : 'última hora'; };
@@ -229,6 +229,18 @@ function pintarFila() {
   d.replaceChildren(...l.filter(Boolean));
 }
 let comprando = false;
+const PARADO = matchMedia('(prefers-reduced-motion:reduce)');
+const GEMA = '<svg viewBox="0 0 24 20" aria-hidden="true"><path d="M6 1h12l5 6-11 12L1 7z" fill="#e0123f" stroke="#ffd56a" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 1l2 6 4-6 4 6 2-6 5 6h-7l-4 12L8 7H1z" fill="#ff6b88" opacity=".75"/><path d="M8 7h8l-4 12z" fill="#a80730"/></svg>';
+const ESTRELA = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.700 5.900 6.300.700-4.700 4.300 1.300 6.300L10 15l-5.600 3.200 1.300-6.300L1 7.600l6.300-.7z" fill="#e9d8ff"/></svg>';
+// foto do personagem com o selo dele; liberado na loja, a foto vira animação
+function retrato(id, aberta) {
+  const q = el('span', 'carinha'), i = el('img'), vivo = aberta && LIMITADO[id] && !PARADO.matches, fixa = `modelos/t_${id}.webp`, k = deRank(id);
+  Object.assign(i, { alt: '', width: 96, height: 96, loading: 'lazy', decoding: 'async' }); if (vivo) q.classList.add('vivo');
+  i.addEventListener('error', () => { if (i.src.endsWith(fixa)) return i.remove(); q.classList.remove('vivo'); i.src = fixa; }); i.src = vivo ? `modelos/v_${id}.webp` : fixa; q.append(i);
+  if (k && imagemTemporada(k.temporada)) { const t = figura(imagemTemporada(k.temporada), `Prêmio da temporada ${k.temporada}`); t.className = 'temporada'; q.append(t); }
+  if (LIMITADO[id]) { const c = el('span', `selo ${LIMITADO[id]}`); c.innerHTML = LIMITADO[id] === 'mitico' ? GEMA : ESTRELA; c.append(LIMITADO[id] === 'mitico' ? 'Mítico' : 'Limitado'); q.append(c); }
+  return q;
+}
 function personagens() {
   const novo = !eu.meus.length, g = el('div', 'grade'), r = el('p', 'recado'), ok = botao('', 'forte', agir), lado = el('section', 'lateral'); r.setAttribute('role', 'alert'); confirmar = '';
   const diz = (t, dica) => { r.textContent = t; r.hidden = !t; r.classList.toggle('bom', !!dica); }, atual = () => traje().animal, daLoja = () => eu.loja.find((x) => x.id === atual()) ?? (novo ? undefined : vendaDe(atual()));
@@ -241,7 +253,7 @@ function personagens() {
     if (v) return `À venda ${prazo(v.fim)}.${v.missao ? ` Ou de graça: ${v.missao.toLowerCase()}, ${v.feito} de ${v.meta}.` : ''}`; return SOBRE_LIMITADO[id] ?? SOBRE_LIMITADO[LIMITADO[id]] ?? '';
   };
   for (const p of [...(novo ? [] : aVenda().filter((x) => !eu.meus.includes(x.id))), ...eu.loja, ...eu.meus.filter((m) => !eu.loja.some((x) => x.id === m)).map((id) => ({ id, nome: nomeDe(id) })), ...(novo ? [] : Object.keys(NOVOS).filter((k) => !eu.loja.some((x) => x.id === k) && !eu.meus.includes(k) && !vendaDe(k)).map((id) => ({ id, nome: nomeDe(id) })))]) {
-    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; diz(sobre(p.id), true); escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : NOME_LIMITADO[LIMITADO[p.id]] ?? 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; if (LIMITADO[p.id]) b.classList.add(LIMITADO[p.id]); if (!tem && vendaDe(p.id)) b.classList.add('aberta'); g.append(b);
+    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; diz(sobre(p.id), true); escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(retrato(p.id, !!vendaDe(p.id)), el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : LIMITADO[p.id] ? 'Fora da loja' : 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; if (LIMITADO[p.id]) b.classList.add(LIMITADO[p.id]); if (!tem && vendaDe(p.id)) b.classList.add('aberta'); g.append(b);
   }
   async function agir() {
     if (comprando || ultimaCarga) return; const id = atual(), p = daLoja();
@@ -438,7 +450,7 @@ async function painelLoja(dados) {
   try {
     const a = dados?.lista ? dados : await S.adminLoja(); if (a.erro) { r.textContent = RECADO[a.erro] ?? RECADO.outro; return; }
     r.textContent = 'Toque no personagem para liberar ou tirar da loja.';
-    for (const q of a.lista) { const b = botao('', `${q.tipo}${q.aberta ? ' aberta' : ''}`, () => umaVenda(q, a)); b.append(el('b', '', q.nome), el('small', '', q.aberta ? `À venda ${prazo(q.fim)}` : 'Fechado')); g.append(b); }
+    for (const q of a.lista) { const b = botao('', `${q.tipo}${q.aberta ? ' aberta' : ''}`, () => umaVenda(q, a)); b.append(retrato(q.id, q.aberta), el('b', '', q.nome), el('small', '', q.aberta ? `À venda ${prazo(q.fim)}` : 'Fechado')); g.append(b); }
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = e.tipo === 'falta' ? 'Rode o arquivo loja-e-rank.sql novo no Supabase.' : texto(e); }
 }
 const passos = (l, depois) => (nome, mostra, muda) => { const x = el('div'), t = el('b'), w = el('span'), pa = (s, k) => { const b = botao(s, '', () => { muda(k); depois(); }); b.setAttribute('aria-label', `${nome}: ${k < 0 ? 'menos' : 'mais'}`); return b; }; w.append(pa('−', -1), t, pa('+', 1)); x.append(el('small', '', nome), w); l.append(x); return () => { t.textContent = mostra(); }; };
