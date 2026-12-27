@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261226222821';
+import { ENDERECO, CHAVE } from './config.js?v=261227095856';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -50,6 +50,9 @@ export const recuperar = (gmail) => pedir(`/auth/v1/recover?redirect_to=${volta(
 export async function novaSenha(senha) { await pedir('/auth/v1/user', { password: senha }, { metodo: 'PUT', dono: true }); await pedir('/auth/v1/logout?scope=others', undefined, { dono: true }).catch(() => {}); }
 export async function sair() { try { await pedir('/auth/v1/logout?scope=local', undefined, { dono: true }); } catch { /* sai deste aparelho de qualquer jeito */ } guardar(null); }
 export const minhaConta = (nick) => pedir('/rest/v1/rpc/minha_conta', nick ? { p_nick: nick } : {}, { dono: true });
+export const adminLoja = () => pedir('/rest/v1/rpc/admin_loja', {}, { dono: true });
+export const abrirVenda = (id, preco, dias, missao, meta) => pedir('/rest/v1/rpc/abrir_venda', { p_id: id, p_preco: preco, p_dias: dias, p_missao: missao, p_meta: meta }, { dono: true });
+export const fecharVenda = (id) => pedir('/rest/v1/rpc/fechar_venda', { p_id: id }, { dono: true });
 export const comprar = (id) => pedir('/rest/v1/rpc/comprar_personagem', { p_id: id }, { dono: true });
 export const meuRank = () => pedir('/rest/v1/rpc/meu_rank', {}, { dono: true });
 export const melhores = () => pedir('/rest/v1/rpc/melhores', {}, { dono: true });

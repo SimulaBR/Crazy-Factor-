@@ -1,10 +1,6 @@
 // Som dos animais, com distância e lado. O navegador só libera áudio depois de um toque: iniciar() vem do botão de entrar.
-import { SONS, VOLTA_CARRINHO } from './sons.js?v=261226222821';
-import { criarRadio } from './radio.js?v=261226222821';
-
-// os animais novos ainda não têm som próprio: usam o de um parecido até chegar o deles
-const VOZ = { Tartaruga: 'Castor', Quati: 'Guaxinim', Lula: 'Ornitorrinco', Texugo: 'Furao', Raposa: 'Furao', Tatu: 'Castor', Jacare: 'Ornitorrinco', Macaco: 'Lemure', Gremlin: 'Lemure', Goblin: 'Furao', Gosma: 'Ornitorrinco', Coruja: 'Pinguim', Ciclope: 'Pinguim', Ferrugem: 'Ornitorrinco', Anubis: 'Furao', Soldado: 'Castor', Ninja: 'Guaxinim', Gnomo: 'Castor' };
-for (const [a, b] of Object.entries(VOZ)) SONS[a] ??= SONS[b];
+import { SONS, VOLTA_CARRINHO } from './sons.js?v=261227095856';
+import { criarRadio } from './radio.js?v=261227095856';
 
 let ctx = null, saida = null, ligado = true;
 const prontos = new Map();
@@ -22,7 +18,7 @@ function trechos(animal) {
 // toca um trecho ao acaso e devolve quantos segundos ele dura (0 se não tocou)
 const ultimo = new Map(), dura = new Map();
 export function falar(quem, animal, volume, lado = 0) {
-  if (!ctx || !ligado || ctx.state !== 'running' || volume < .01) return 0;
+  if (!ctx || !ligado || ctx.state !== 'running' || volume < .01 || !SONS[animal]?.length) return 0; // Gosma, Ninja e Caçador Galáctico são mudos
   let k = Math.floor(Math.random() * (SONS[animal]?.length ?? 0)); if (k === ultimo.get(quem)) k = (k + 1) % SONS[animal].length; ultimo.set(quem, k);
   trechos(animal).then((l) => {
     if (!l[k]) return;
@@ -31,7 +27,7 @@ export function falar(quem, animal, volume, lado = 0) {
     if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, lado)); g.connect(p); p.connect(saida); } else g.connect(saida);
     f.start(); tocados.n++; tocados.ult = [quem, animal, volume, lado];
   });
-  return dura.get(`${animal}${k}`) ?? .7;
+  return dura.get(`${animal}${k}`) ?? SONS[animal][k].length * .75 / 6000; // antes de abrir, calcula pelo tamanho
 }
 export const tocados = { n: 0, ult: null, estado: () => ctx?.state };
 // bipe do alarme, feito na hora
