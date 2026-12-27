@@ -99,3 +99,8 @@
 #lobby .carinha .selo.mitico{background:linear-gradient(#d11640,#7d0526);color:#ffe7a6;box-shadow:0 0 0 .13em #f3c04a,0 0 0 .2em #7a4b00,0 .2em .45em #10232c99}#lobby .carinha .selo.mitico svg{width:1.35em;height:1.15em}
 #lobby .grade .mitico.aberta{box-shadow:0 0 0 .16em #f3c04a,0 0 .9em #ff3b66b3}#lobby .grade .evento.aberta{box-shadow:0 0 0 .16em #a06bff,0 0 .8em #8f5cf099}
 #lobby .grade .carinha{overflow:visible;clip-path:none;text-overflow:clip}.carinha .temporada{width:2.8em;height:2.8em}
+#lobby .grade button:has(.vivo){position:relative;aspect-ratio:1/1.12;padding:0 0 .35em;align-content:end;background:#10232c}
+#lobby .grade button:has(.vivo) .carinha{position:absolute;inset:0;width:auto;height:auto;margin:0}#lobby .grade .vivo>img:first-child{border-radius:0;object-position:50% 30%}#lobby .grade .vivo::after{content:"";position:absolute;inset:52% 0 0;background:linear-gradient(#0a081400,#0a0814e6 72%)}
+#lobby .grade button:has(.vivo) :is(b,small){position:relative;z-index:1;color:#fff;text-shadow:0 .06em .2em #000}#lobby .grade button:has(.vivo):is(button,.mitico,.aberta) small{color:#ffe39a;font-weight:800}#lobby .grade .vivo .selo{left:.4em;top:.4em;bottom:auto;transform:none;z-index:1}
+#lobby .grade button[aria-pressed=true]:has(.vivo){box-shadow:0 0 0 .25em #17b3b0}
+#lobby .grade .mitico.aberta:has(.vivo) b{color:#fff}#lobby .largo .grade button:has(.vivo){aspect-ratio:auto;min-height:9.5em}#lobby .largo .grade .vivo>img:first-child{object-position:50% 22%}
