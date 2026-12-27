@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227095856';
-import { trocarCor, CORES } from './trocaCor.js?v=261227095856';
-import { montarNave } from './nave.js?v=261227095856';
-import * as N from './mapa.js?v=261227095856';
-import { clone } from './lib/SkeletonUtils.js?v=261227095856';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227095856';
-import { Rede, LIMITE } from './rede.js?v=261227095856';
-import * as R from './partida.js?v=261227095856';
-import { MUSICAS } from './radio.js?v=261227095856';
-import * as Som from './audio.js?v=261227095856';
-import { Voz } from './voz.js?v=261227095856';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227095856';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227104809';
+import { trocarCor, CORES } from './trocaCor.js?v=261227104809';
+import { montarNave } from './nave.js?v=261227104809';
+import * as N from './mapa.js?v=261227104809';
+import { clone } from './lib/SkeletonUtils.js?v=261227104809';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227104809';
+import { Rede, LIMITE } from './rede.js?v=261227104809';
+import * as R from './partida.js?v=261227104809';
+import { MUSICAS } from './radio.js?v=261227104809';
+import * as Som from './audio.js?v=261227104809';
+import { Voz } from './voz.js?v=261227104809';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227104809';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -930,7 +930,7 @@ function abrirAdmin(tela_ = '') {
     if (J.x || J.fo.length || J.l.length) { g.append(bt('Parar os testes', () => { aplicar({ ...J, v: J.v + 1, x: null, fo: [], l: [] }); m.hidden = true; }, 'verde')); if (testeEm) g.append(bt(`Ir para ${nomeSala_(testeEm).toLowerCase()}`, () => { const e = N.porId[testeEm], p = { x: e.x0 + 1.6, z: (e.z0 + e.z1) / 2 }; N.colidir(p, RAIO, e.andar); if (carro.q === eu()) soltarCarro(); jogador.pos.set(p.x, N.yDo(e.andar), p.z); jogador.andar = e.andar; jogador.sobe = jogador.duto = jogador.armario = jogador.caixa = jogador.tombo = jogador.faz = null; jogador.ocupado = false; jogador.rumo = Math.atan2((e.x0 + e.x1) / 2 - p.x, 0); cam.giro = jogador.rumo + Math.PI; cam.foco.set(p.x, jogador.pos.y + 1.45, p.z); m.hidden = true; }, 'claro')); }
     g.append(el('i', '', 'Rádios'), bt(J.rs.some((r) => r[1]) ? 'Desligar todos' : 'Ligar todos', () => { const v = J.rs.some((r) => r[1]) ? 'desliga' : 'liga'; J.rs.forEach((_, i) => pedir('radio', `${i}:${v}`)); abrirAdmin(); }, 'claro'), bt('Escolher músicas', () => abrirAdmin('musica'), 'claro'));
   } else if (tela_ === 'musica') {
-    MUSICAS.forEach((q, i) => { const on = (J.o.mus >> i) & 1, b = bt(`${on ? '✓ ' : ''}${q.nome}`, () => { const mus = J.o.mus ^ (1 << i); if (!(mus & ((1 << MUSICAS.length) - 1))) return avisar('Deixe pelo menos uma música', 1800); guardar('nave-musicas', String(mus)); aplicar({ ...J, v: J.v + 1, o: { ...J.o, mus } }); J.rs.forEach((r, k) => { if (r[1] && !((mus >> r[2]) & 1)) pedir('radio', `${k}:proxima`); }); abrirAdmin('musica'); }, on ? 'verde' : 'claro'); b.setAttribute('aria-pressed', String(!!on)); g.append(b, bt(J.rs.every((r) => r[1] && r[2] === i) ? 'Tocando' : 'Tocar em todos', () => { aplicar({ ...J, v: J.v + 1, rs: J.rs.map((r) => [r[0] + 1, 1, i, ...r.slice(3)]) }); abrirAdmin('musica'); }, 'claro')); });
+    MUSICAS.forEach((q, i) => { const on = (J.o.mus >> i) & 1, b = bt(`${on ? '✓ ' : ''}${q.nome}`, () => { const mus = J.o.mus ^ (1 << i); if (!(mus & ((1 << MUSICAS.length) - 1))) return avisar('Deixe pelo menos uma música', 1800); guardar('nave-musicas-6', String(mus)); aplicar({ ...J, v: J.v + 1, o: { ...J.o, mus } }); J.rs.forEach((r, k) => { if (r[1] && !((mus >> r[2]) & 1)) pedir('radio', `${k}:proxima`); }); abrirAdmin('musica'); }, on ? 'verde' : 'claro'); b.setAttribute('aria-pressed', String(!!on)); g.append(b, bt(J.rs.every((r) => r[1] && r[2] === i) ? 'Tocando' : 'Tocar em todos', () => { aplicar({ ...J, v: J.v + 1, rs: J.rs.map((r) => [r[0] + 1, 1, i, ...r.slice(3)]) }); abrirAdmin('musica'); }, 'claro')); });
   } else {
     if (local.sala && !local.fechada) g.append(bt(`Aqui: ${local.nome.toLowerCase()}`, () => testar(tela_, local.id)), el('i'));
     for (const a of N.ORDEM) g.append(el('i', '', N.NOME_ANDAR[a]), ...N.ESPACOS.filter((e) => e.sala && !e.fechada && e.andar === a).map((e) => bt(e.nome, () => testar(tela_, e.id), 'claro')));
@@ -1775,7 +1775,7 @@ function rodarPartida(dt) {
       const f = agoraS() + J.o.faca; esperasFaca = new Map(J.i.map((x) => [x, f])); votos = new Map(); ausentes.clear();
       if (J.f === 'votos' && J.z.length) mudarPartida({ ...J, v: J.v + 1, z: [] });
     } else bonecos = [];
-    if (sou && J.f === 'espera') { const m = Number(ler('nave-musicas', '')) | 0, o = primeiraVez ? lerRegras(J.o) : { ...J.o }; primeiraVez = false; if (m > 0) o.mus = m; if (JSON.stringify(o) !== JSON.stringify(J.o)) mudarPartida({ ...J, v: J.v + 1, o }); }
+    if (sou && J.f === 'espera') { const m = Number(ler('nave-musicas-6', '')) | 0, o = primeiraVez ? lerRegras(J.o) : { ...J.o }; primeiraVez = false; if (m > 0) o.mus = m; if (JSON.stringify(o) !== JSON.stringify(J.o)) mudarPartida({ ...J, v: J.v + 1, o }); }
     mostrarSala(); if (J.f === 'fim') desenharFim();
   }
   if (souDono) { comandar(dt); } 

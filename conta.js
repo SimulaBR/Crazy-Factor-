@@ -1,11 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227095856';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227095856';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227095856';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227095856';
-import { CORES } from './trocaCor.js?v=261227095856';
-import * as S from './servidor.js?v=261227095856';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227095856';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227104809';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227104809';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227104809';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227104809';
+import { CORES } from './trocaCor.js?v=261227104809';
+import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227104809';
+import * as S from './servidor.js?v=261227104809';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227104809';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -14,7 +15,7 @@ const RECADO = {
   errado: 'Gmail ou senha incorretos.', confirmar: 'Falta abrir o link que enviamos para o seu Gmail.', fraca: 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.', mesma: 'Essa já é a sua senha. Escolha outra.',
   gmail: 'Esse Gmail não parece certo.', existe: 'Este Gmail já tem conta. Entre ou use "Esqueci a senha".', correio: 'O envio de e-mails do jogo ainda não foi configurado.', sessao: 'Sua entrada venceu. Entre de novo.',
   falta: 'O servidor do jogo ainda não está completo. Avise o administrador.', servidor: 'O servidor não respondeu direito. Tente de novo em instantes.', outro: 'Não deu certo. Tente de novo.',
-  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
+  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', codigo_ruim: 'Esse código não existe ou foi cancelado. Confira as letras.', codigo_espere: 'Muitos códigos errados. Espere meia hora e tente de novo.', codigo_usei: 'Você já usou este código.', codigo_venceu: 'Este código venceu.', codigo_acabou: 'Este código já foi usado.', codigo_tem: 'Você já tem este personagem. O código continua valendo: dê para um amigo!', codigo_curto: 'O código próprio precisa de 5 a 16 letras ou números, e vale para um código só.', codigo_existe: 'Já existe um código igual. Escolha outro.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
 };
 const texto = (e) => { if (!e?.tipo) console.error(e); return RECADO[e?.tipo] ?? RECADO.outro; };
 let eu = null, vista = '', confirmar = '', perfil = null;
@@ -262,9 +263,30 @@ function verPremios() {
 // ---------- loja: trocar de nick e como se ganha moeda. Os preços vêm do banco
 function loja() {
   const v = eu.valores ?? {}, preco = v.trocar_nick, d = el('section', 'lateral'), dl = el('dl'), item = (a, b) => { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); };
-  const itens = el('div', 'grade itens'), n = botao('', '', novoNick), p = botao('', '', personagens); n.append(el('b', '', 'Trocar de nick'), el('small', 'preco', preco === undefined ? '' : moeda(preco))); p.append(el('b', '', 'Personagens'), el('small', '', aVenda().length ? 'Tem limitado à venda!' : `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`)); itens.append(n, p); n.disabled = preco === undefined;
+  const itens = el('div', 'grade itens'), n = botao('', '', novoNick), p = botao('', '', personagens); n.append(el('b', '', 'Trocar de nick'), el('small', 'preco', preco === undefined ? '' : moeda(preco))); p.append(el('b', '', 'Personagens'), el('small', '', aVenda().length ? 'Tem limitado à venda!' : `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`)); { const c = botao('', '', resgate); c.append(el('b', '', 'Resgatar código'), el('small', '', 'Cartão presente')); itens.append(p, c, n); } n.disabled = preco === undefined;
   if (v.jogou !== undefined) { item('Jogar até o fim', `+${v.jogou}`); item('Ganhar a partida', `+${v.ganhou}`); item('Voto certo ou eliminação', v.voto === v.elim ? `+${v.voto} cada` : `+${v.voto} e +${v.elim}`); item('Fazer todas as tarefas', `+${v.tarefas}`); }
   d.append(itens, el('h2', '', 'Moedas no Clássico'), dl, el('p', 'miudo', v.jogou === undefined ? 'Em breve.' : `Só com bonecos, vale ${v.so_bonecos}%. Limite de ${moeda(v.limite_dia)} por dia.`)); mostrar('loja', .24, [topo('Loja', inicio), d]);
+}
+const premioDe = (g) => [g.moedas ? `${moeda(g.moedas)} moedas` : '', g.nome ?? ''].filter(Boolean).join(' + ');
+const TERMOS = [
+  ['O que o código dá', 'Moedas ou personagens do jogo Crazy Factor, como está escrito no cartão. Não é dinheiro e não pode ser trocado por dinheiro.'],
+  ['Validade', 'O código vale até a data escrita no cartão. Cartões vendidos valem 1 ano a partir da emissão. Depois de resgatados, as moedas e o personagem não vencem.'],
+  ['Desistência e reembolso', 'Quem comprou pela internet pode desistir em até 7 dias corridos após receber o código e ter o valor integral de volta, desde que o código não tenha sido resgatado. Códigos de brinde ou sorteio não têm reembolso.'],
+  ['Se o código não funcionar', 'Se o código tiver defeito ou não entregar o que está no cartão, ele é trocado por outro ou o valor é devolvido.'],
+  ['Cuide do seu código', 'Quem tem o código pode resgatar. Não mostre o cartão para quem você não conhece: depois de resgatado, não dá para transferir para outra conta.'],
+  ['Menores de idade', 'A compra deve ser feita pelo responsável.'],
+];
+function termos() {
+  const d = el('section', 'lateral termos'); for (const [a, b] of TERMOS) d.append(el('h2', '', a), el('p', '', b)); mostrar('ranking', .24, [topo('Termos do cartão', resgate), d]);
+}
+function resgate() {
+  const d = el('section', 'lateral'), f = el('form', 'codigo'), i = el('input'), r = el('p', 'recado'), b = el('button', 'forte', 'Resgatar'); const diz = (t, bom) => { r.textContent = t; r.hidden = !t; r.classList.toggle('bom', !!bom); }; diz(''); r.setAttribute('role', 'alert');
+  Object.assign(i, { maxLength: 24, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código' }); i.setAttribute('aria-label', 'Código do presente'); f.append(i, r, b);
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (b.disabled) return; i.blur(); if (i.value.replace(/[^a-z0-9]/gi, '').length < 5) return diz('Digite o código do cartão.'); b.disabled = true; b.textContent = 'Conferindo…'; diz('');
+    try { const g = await S.resgatar(i.value); if (g.erro) diz(RECADO[g.erro] ?? RECADO.outro); else { eu = g.conta; const ver = g.personagem ? botao(`Usar ${g.nome}`, 'forte', () => { eu.personagem = g.personagem; S.usar(g.personagem, eu.cor).catch(() => {}); inicio(); }) : botao('Oba!', 'forte', inicio); const q = el('section', 'lateral'); q.append(el('p', 'grande', 'Presente recebido!'), el('p', 'premio', premioDe(g)), ver); mostrar('loja', .24, [topo('Resgatar código', loja), q]); if (g.personagem) escolher(g.personagem); return; } }
+    catch (x) { if (x.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(x.tipo === 'falta' ? 'Os códigos chegam em breve.' : texto(x)); } b.disabled = false; b.textContent = 'Resgatar';
+  }); d.append(el('h2', '', 'Digite o código do cartão'), f, el('p', 'miudo', 'Tanto faz maiúscula, minúscula ou traço.'), botao('Termos do cartão', 'claro', termos)); mostrar('loja', .24, [topo('Resgatar código', loja), d]);
 }
 function novoNick() {
   const preco = eu.valores.trocar_nick, d = el('section', 'lateral'), f = el('form', 'codigo nick'), i = el('input'), r = el('p', 'recado'), b = el('button', 'forte', `Trocar por ${moeda(preco)}`); let certo = '';
@@ -342,12 +364,51 @@ function trocarFoto() {
 }
 // ---------- painel do administrador: liberar Míticos e eventos. O banco confere o cargo em cada pedido
 async function painelLoja(dados) {
-  const d = el('section', 'lateral largo'), r = el('p', 'miudo', 'Carregando…'), g = el('div', 'grade'); r.setAttribute('role', 'status'); d.append(r, g); mostrar('ranking', .24, [topo('Liberar na loja', opcoes), d]);
+  const d = el('section', 'lateral largo'), r = el('p', 'miudo', 'Carregando…'), g = el('div', 'grade'); r.setAttribute('role', 'status'); d.append(r, g); mostrar('ranking', .24, [topo('Míticos e eventos', administracao), d]);
   try {
     const a = dados?.lista ? dados : await S.adminLoja(); if (a.erro) { r.textContent = RECADO[a.erro] ?? RECADO.outro; return; }
     r.textContent = 'Toque no personagem para liberar ou tirar da loja.';
     for (const q of a.lista) { const b = botao('', `${q.tipo}${q.aberta ? ' aberta' : ''}`, () => umaVenda(q, a)); b.append(el('b', '', q.nome), el('small', '', q.aberta ? `À venda ${prazo(q.fim)}` : 'Fechado')); g.append(b); }
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = e.tipo === 'falta' ? 'Rode o arquivo loja-e-rank.sql novo no Supabase.' : texto(e); }
+}
+const passos = (l, depois) => (nome, mostra, muda) => { const x = el('div'), t = el('b'), w = el('span'), pa = (s, k) => { const b = botao(s, '', () => { muda(k); depois(); }); b.setAttribute('aria-label', `${nome}: ${k < 0 ? 'menos' : 'mais'}`); return b; }; w.append(pa('−', -1), t, pa('+', 1)); x.append(el('small', '', nome), w); l.append(x); return () => { t.textContent = mostra(); }; };
+const roda = (lista, n, k) => { const i = k > 0 ? lista.findIndex((x) => x > n) : lista.findLastIndex((x) => x < n); return i < 0 ? n : lista[i]; };
+function administracao() {
+  const g = el('div', 'grade itens'), d = el('section', 'lateral'), t = (a, b, faz) => { const x = botao('', '', faz); x.append(el('b', '', a), el('small', '', b)); g.append(x); };
+  t('Míticos e eventos', 'Liberar na loja', () => painelLoja()); t('Códigos de presente', 'Criar e ver', () => painelPresentes()); d.append(g); mostrar('loja', .24, [topo('Administração', opcoes), d]);
+}
+// ---------- códigos de presente
+const estadoDe = (g) => (g.cancelado ? 'Cancelado' : g.usos >= g.max ? 'Usado' : Date.parse(g.fim) <= Date.now() ? 'Venceu' : g.max > 1 ? `${moeda(g.usos)} de ${moeda(g.max)}` : 'Livre');
+async function painelPresentes(dados) {
+  const d = el('section', 'lateral largo'), r = el('p', 'miudo', 'Carregando…'), l = el('div', 'historico codigos'), novo = botao('Criar código', 'forte', () => {}); r.setAttribute('role', 'status'); novo.disabled = true; d.append(novo, r, l); mostrar('ranking', .24, [topo('Códigos de presente', administracao), d]);
+  try {
+    const a = dados?.lista ? dados : await S.adminPresentes(); if (a.erro) { r.textContent = RECADO[a.erro] ?? RECADO.outro; return; } novo.disabled = false; novo.onclick = () => criarCodigo(a); const meus = new Set(a.novos ?? []);
+    r.textContent = meus.size ? `${meus.size === 1 ? 'Código criado' : `${meus.size} códigos criados`}. Toque para ver o cartão.` : a.lista.length ? 'Toque no código para ver o cartão e quem usou.' : 'Nenhum código ainda.';
+    for (const g of a.lista) { const e = estadoDe(g), b = botao('', /^(Livre|\d)/.test(e) ? (meus.has(g.id) ? 'novo' : '') : 'gasto', () => umCodigo(g, a)); b.append(el('b', '', bonito(g.codigo)), el('span', '', premioDe(g)), el('span', '', g.nota), el('em', '', e)); l.append(b); }
+  } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = e.tipo === 'falta' ? 'Rode o arquivo loja-e-rank.sql novo no Supabase.' : texto(e); }
+}
+function criarCodigo(a) {
+  const d = el('section', 'lateral'), l = el('div', 'ajustes'), r = el('p', 'recado'), v = { moedas: 5000, p: 0, usos: 1, quantos: 1, dias: 365 }, quem = [null, ...a.personagens]; r.setAttribute('role', 'alert'); let certo = false; const diz = (t) => { r.textContent = t; r.hidden = !t; }; diz('');
+  const passo = passos(l, () => { certo = false; pinta(); }), campo_ = (nome, extra) => { const x = el('div'), i = el('input'); Object.assign(i, { autocomplete: 'off', spellcheck: false, ...extra }); i.setAttribute('aria-label', nome); i.addEventListener('input', () => { certo = false; pinta(); }); x.append(el('small', '', nome), i); l.append(x); return i; };
+  const M = [0, 500, 1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000, 30000, 50000, 100000], linhas = [passo('Moedas', () => (v.moedas ? moeda(v.moedas) : 'Nenhuma'), (k) => { v.moedas = roda(M, v.moedas, k); }), passo('Personagem', () => quem[v.p]?.nome ?? 'Nenhum', (k) => { v.p = (v.p + k + quem.length) % quem.length; }),
+    passo('Quantas pessoas usam', () => (v.usos === 1 ? 'Só uma' : moeda(v.usos)), (k) => { v.usos = roda([1, 5, 10, 20, 50, 100, 200, 500, 1000, 5000, 10000], v.usos, k); }), passo('Quantos códigos', () => String(v.quantos), (k) => { v.quantos = roda([1, 2, 3, 5, 10, 20, 30, 50], v.quantos, k); }), passo('Vale por', () => (v.dias === 1 ? '1 dia' : `${v.dias} dias`), (k) => { v.dias = roda([1, 3, 7, 15, 30, 60, 90, 180, 365], v.dias, k); })];
+  const nota = campo_('Anotação', { maxLength: 60, placeholder: 'Para quem, quanto pagou…' }), proprio = campo_('Código próprio', { maxLength: 16, placeholder: 'Opcional', autocapitalize: 'characters' });
+  const ok = botao('', 'forte', async () => {
+    if (ok.disabled) return; if (!v.moedas && !v.p) return diz('Escolha moedas, um personagem ou os dois.'); if (proprio.value.trim() && v.quantos > 1) return diz(RECADO.codigo_curto); if (!certo) { certo = true; ok.textContent = `Confirmar: ${v.quantos > 1 ? `${v.quantos} de ` : ''}${premioDe({ moedas: v.moedas, nome: quem[v.p]?.nome })}`; return; } ok.disabled = true;
+    try { const n = await S.criarPresentes({ moedas: v.moedas, personagem: quem[v.p]?.id ?? null, usos: v.usos, quantos: v.quantos, dias: v.dias, codigo: proprio.value.trim(), nota: nota.value.trim() }); if (n.erro) diz(RECADO[n.erro] ?? RECADO.outro); else { const u = n.novos.length === 1 && n.lista.find((x) => x.id === n.novos[0]); return u ? umCodigo(u, n) : painelPresentes(n); } } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(texto(e)); }
+    ok.disabled = false; certo = false; pinta();
+  });
+  const pinta = () => { diz(''); for (const f of linhas) f(); ok.textContent = v.quantos > 1 ? `Criar ${v.quantos} códigos` : 'Criar código'; };
+  d.append(l, r, ok); mostrar('personagens criando', .24, [topo('Criar código', () => painelPresentes(a)), d]); pinta();
+}
+function umCodigo(g, a) {
+  const d = el('section', 'lateral largo umcodigo'), foto = el('div', 'cartaz'), lado = el('div'), r = el('p', 'recado bom'), dl = el('dl'), item = (x, y) => { const z = el('div'); z.append(el('dt', '', x), el('dd', '', y)); dl.append(z); }, diz = (t) => { r.textContent = t; r.hidden = !t; }; diz(''); r.setAttribute('role', 'status');
+  const estado = estadoDe(g), vale = /^(Livre|\d)/.test(estado), site = `${location.host}${location.pathname}`.replace(/(index\.html|\/)$/, '').replace(/\/$/, ''), dia = new Date(g.fim).toLocaleDateString('pt-BR'), texto_ = `Presente do Crazy Factor: ${premioDe(g)}! Código: ${bonito(g.codigo)}. Jogue em ${location.origin}${location.pathname} e digite na Loja, em Resgatar código. Vale até ${dia}. Os termos estão no jogo, na mesma tela.`; let pronto = null, certo = false;
+  item('Prêmio', premioDe(g)); item('Situação', estado); item('Vale até', dia); if (g.nota) item('Anotação', g.nota); for (const q of g.quem.slice(0, 5)) item(q.nick, new Date(q.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })); if (g.usos > 5) item('E mais', moeda(g.usos - 5));
+  const manda = botao('Mandar cartão', 'forte', async () => { if (pronto) diz(await mandarCartao(pronto, g.codigo, texto_)); }), copia = botao('Copiar código', 'claro', async () => { try { await navigator.clipboard.writeText(texto_); diz('Copiado. Cole na conversa.'); } catch { diz(bonito(g.codigo)); } });
+  const tira = botao('Cancelar código', 'claro', async () => { if (!certo) { certo = true; tira.textContent = 'Confirmar: cancelar'; return; } tira.disabled = true; try { const n = await S.cancelarPresente(g.id); if (!n.erro) return painelPresentes(n); diz(RECADO[n.erro] ?? RECADO.outro); } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(texto(e)); } tira.disabled = false; });
+  manda.disabled = true; lado.append(dl, r, ...(vale ? [manda, linha(copia, tira)] : [])); d.append(foto, lado); mostrar('ranking', .24, [topo(bonito(g.codigo), () => painelPresentes({ ...a, novos: [] })), d]);
+  cartaoPresente({ codigo: g.codigo, moedas: g.moedas, personagem: g.personagem, nome: g.nome, premio: premioDe(g), ate: dia, site, varios: g.max > 1 }).then((c) => { pronto = c; manda.disabled = false; foto.append(c); }).catch(() => { foto.textContent = 'A arte do cartão não abriu. Confira a internet.'; });
 }
 function umaVenda(q, a) {
   const d = el('section', 'lateral'), r = el('p', 'recado'), volta = () => painelLoja(a), diz = (t) => { r.textContent = t; r.hidden = !t; }; diz(''); r.setAttribute('role', 'alert'); let certo = false;
@@ -356,8 +417,7 @@ function umaVenda(q, a) {
     try { const m = missoes[v.missao], n = q.aberta ? await S.fecharVenda(q.id) : await S.abrirVenda(q.id, v.preco, v.dias, m?.id ?? null, m ? v.meta : null); if (n.erro) diz(RECADO[n.erro] ?? RECADO.outro); else { S.minhaConta().then((c) => { if (!c.erro && eu) eu = c; }).catch(() => {}); return painelLoja(n); } } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(texto(e)); }
     ok.disabled = false; certo = false; pinta();
   });
-  const passo = (nome, mostra, muda) => { const x = el('div'), t = el('b'), w = el('span'), pa = (s, k) => { const b = botao(s, '', () => { certo = false; muda(k); pinta(); }); b.setAttribute('aria-label', `${nome}: ${k < 0 ? 'menos' : 'mais'}`); return b; }; w.append(pa('−', -1), t, pa('+', 1)); x.append(el('small', '', nome), w); l.append(x); return () => { t.textContent = mostra(); }; };
-  const entre = (n, a_, b_) => Math.max(a_, Math.min(b_, n)), roda = (lista, n, k) => { const i = k > 0 ? lista.findIndex((x) => x > n) : lista.findLastIndex((x) => x < n); return i < 0 ? n : lista[i]; };
+  const passo = passos(l, () => { certo = false; pinta(); }), entre = (n, a_, b_) => Math.max(a_, Math.min(b_, n));
   const linhas = q.aberta ? [] : [passo('Preço', () => moeda(v.preco), (k) => { v.preco = entre(v.preco + k * 1000, 1000, 1000000); }), passo('Dias na loja', () => String(v.dias), (k) => { v.dias = roda([1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90], v.dias, k); }),
     ...(q.tipo === 'evento' ? [passo('Ganhar por missão', () => missoes[v.missao]?.para ?? 'Só com moedas', (k) => { v.missao = (v.missao + k + missoes.length) % missoes.length; }), passo('Quantas vezes', () => (v.missao ? String(v.meta) : '–'), (k) => { v.meta = roda([1, 3, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500, 1000], v.meta, k); })] : [])];
   const pinta = () => { for (const f of linhas) f(); ok.textContent = q.aberta ? 'Tirar da loja' : 'Liberar na loja'; };
@@ -367,7 +427,7 @@ function umaVenda(q, a) {
 function opcoes() {
   const d = el('section', 'lateral'), som = botao('', 'claro', () => { trocarSom(); p(); }), cheia = botao('', 'claro', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape').catch(() => {}); } } catch { /* aparelho sem tela cheia */ } p(); });
   const p = () => { som.textContent = somLigado() ? 'Som: ligado' : 'Som: desligado'; cheia.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; }; p();
-  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...testeDeMicrofone(), ...(eu.cargo === 'administrador' ? [botao('Liberar Míticos e eventos', 'forte', () => painelLoja())] : []), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean))); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
+  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...testeDeMicrofone(), ...(eu.cargo === 'administrador' ? [botao('Administração', 'forte', administracao)] : []), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean))); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
 }
 // arrastar o dedo no vazio gira o personagem
 let dedo = null;

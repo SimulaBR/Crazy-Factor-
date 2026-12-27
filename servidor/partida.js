@@ -18,8 +18,8 @@ export const CAIXAS = 5;
 // símbolo do rank pelo total de degraus: 0 a 5 são os ranks, 6 a 9 os secretos
 export const simbolo = (t) => (t >= 325 ? 9 : t >= 275 ? 8 : t >= 225 ? 7 : t >= 175 ? 6 : Math.min(5, Math.floor(t / 25)));
 const caixasEmCasa = () => Array.from({ length: CAIXAS }, () => ['', 0, 0, -1]);
-const radiosEmCasa = (rs) => Array.from({ length: RADIOS }, (_, i) => [(rs?.[i]?.[0] ?? 0) + (rs ? 1 : 0), rs?.[i]?.[1] ?? 0, rs?.[i]?.[2] ?? 0, '', 0, 0, -1, 0]);
-export const OPCOES = { imp: 1, bot: 0, faca: 30, and: 0, mus: 7, vel: 100, ver: 0, vei: 0, conv: 30, vot: 90, tar: 4, reu: 1, dis: 1, sec: 0, rev: 1, pul: 0, cla: 1 };
+const radiosEmCasa = (rs) => Array.from({ length: RADIOS }, (_, i) => [(rs?.[i]?.[0] ?? 0) + (rs ? 1 : 0), rs?.[i]?.[1] ?? 0, rs?.[i]?.[2] ?? [3, 4, 5, 0][i], '', 0, 0, -1, 0]); // cada rádio começa em uma música
+export const OPCOES = { imp: 1, bot: 0, faca: 30, and: 0, mus: 63, vel: 100, ver: 0, vei: 0, conv: 30, vot: 90, tar: 4, reu: 1, dis: 1, sec: 0, rev: 1, pul: 0, cla: 1 };
 // ver e vei: visão da tripulação e do impostor (posição em VISAO, 0 = livre); conv e vot: segundos; tar e reu: por pessoa;
 // dis: alcance da faca; sec: voto secreto; rev: contar se o preso era impostor; pul: pular vale como voto e pode vencer
 export const VISAO = [0, 20, 16, 12, 8], FACADAS = [1.45, 1.9, 2.6];
