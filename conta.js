@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227104809';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227104809';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227104809';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227104809';
-import { CORES } from './trocaCor.js?v=261227104809';
-import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227104809';
-import * as S from './servidor.js?v=261227104809';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227104809';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227105522';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227105522';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227105522';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227105522';
+import { CORES } from './trocaCor.js?v=261227105522';
+import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227105522';
+import * as S from './servidor.js?v=261227105522';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227105522';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -15,7 +15,7 @@ const RECADO = {
   errado: 'Gmail ou senha incorretos.', confirmar: 'Falta abrir o link que enviamos para o seu Gmail.', fraca: 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.', mesma: 'Essa já é a sua senha. Escolha outra.',
   gmail: 'Esse Gmail não parece certo.', existe: 'Este Gmail já tem conta. Entre ou use "Esqueci a senha".', correio: 'O envio de e-mails do jogo ainda não foi configurado.', sessao: 'Sua entrada venceu. Entre de novo.',
   falta: 'O servidor do jogo ainda não está completo. Avise o administrador.', servidor: 'O servidor não respondeu direito. Tente de novo em instantes.', outro: 'Não deu certo. Tente de novo.',
-  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', codigo_ruim: 'Esse código não existe ou foi cancelado. Confira as letras.', codigo_espere: 'Muitos códigos errados. Espere meia hora e tente de novo.', codigo_usei: 'Você já usou este código.', codigo_venceu: 'Este código venceu.', codigo_acabou: 'Este código já foi usado.', codigo_tem: 'Você já tem este personagem. O código continua valendo: dê para um amigo!', codigo_curto: 'O código próprio precisa de 5 a 16 letras ou números, e vale para um código só.', codigo_existe: 'Já existe um código igual. Escolha outro.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
+  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', chamado_curto: 'Conte um pouco mais, com pelo menos 10 letras.', chamado_muitos: 'Você já tem 3 pedidos abertos. Espere a resposta ou continue em um deles.', chamado_dia: 'Você já mandou muitos pedidos hoje. Tente amanhã.', chamado_fechado: 'Este pedido foi encerrado. Abra outro se precisar.', codigo_ruim: 'Esse código não existe ou foi cancelado. Confira as letras.', codigo_espere: 'Muitos códigos errados. Espere meia hora e tente de novo.', codigo_usei: 'Você já usou este código.', codigo_venceu: 'Este código venceu.', codigo_acabou: 'Este código já foi usado.', codigo_tem: 'Você já tem este personagem. O código continua valendo: dê para um amigo!', codigo_curto: 'O código próprio precisa de 5 a 16 letras ou números, e vale para um código só.', codigo_existe: 'Já existe um código igual. Escolha outro.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
 };
 const texto = (e) => { if (!e?.tipo) console.error(e); return RECADO[e?.tipo] ?? RECADO.outro; };
 let eu = null, vista = '', confirmar = '', perfil = null;
@@ -103,6 +103,7 @@ const nomeDe = (id) => (eu.loja.find((x) => x.id === id) ?? deRank(id))?.nome ??
 const lerFoto = () => { const [a, c, l] = (perfil?.foto || `${meu()}:${eu.cor}:0`).split(':'); return { animal: a, cor: c, lado: Number(l) || 0 }; };
 const RISCO = { // desenhos de linha dos botões
   animais: 'M5 9.5a2 2.4 0 1 0 .01 0M9.5 5.5a2 2.4 0 1 0 .01 0M14.5 5.5a2 2.4 0 1 0 .01 0M19 9.5a2 2.4 0 1 0 .01 0M12 12c-3 0-5.5 3-5.5 5.2 0 3 3.300 2.300 5.500 2.300s5.500.7 5.500-2.300C17.500 15 15 12 12 12z',
+  suporte: 'M4 14v-2a8 8 0 0 1 16 0v2M4 13.500h3v5H5.500A1.500 1.500 0 0 1 4 17zM20 13.500h-3v5h1.500A1.500 1.500 0 0 0 20 17zM18.500 18.500c0 2-2 2.500-5 2.500',
   loja: 'M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2',
   trajes: 'M8 4 3.500 7l2 4L8 10v10h8V10l2.500 1 2-4L16 4c-1 2-7 2-8 0z', opcoes: 'M4 7h9M17 7h3M15 4.500v5M4 17h3M11 17h9M9 14.500v5', voltar: 'M14.500 5 8 12l6.500 7',
 };
@@ -120,6 +121,10 @@ const dinheiro = () => { const m = el('span', 'moedas', moeda(eu.moedas)); m.set
 const topo = (titulo, volta) => { const t = el('header'); if (volta) t.append(comIcone('voltar', 'Voltar', 'volta', volta)); t.append(el('h1', '', titulo), dinheiro()); return t; };
 function pintarAvatar() { const b = lobby.querySelector('.avatar i'); if (!b || !eu?.meus.length) return; const f = lerFoto(); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { b.style.backgroundImage = `url(${u})`; }).catch(() => {}); }
 
+// número no botão do Suporte (resposta nova) e no das Opções (pedidos esperando o administrador)
+function pintarAvisos(onde = lobby) { for (const [q, n] of [['.suporte', eu?.avisos?.suporte], ['.opc:not(.suporte)', eu?.avisos?.fila]]) { const b = onde.querySelector(`header>${q}`) ?? onde.querySelector(q); if (!b) continue; b.querySelector('.bola')?.remove(); if (n) { const x = el('i', 'bola', n > 9 ? '9+' : String(n)); x.setAttribute('aria-label', `${n} ${n === 1 ? 'novo' : 'novos'}`); b.append(x); } } }
+let avisosEm = Date.now();
+async function lerAvisos() { if (Date.now() - avisosEm < 45000) return; avisosEm = Date.now(); try { const c = await S.minhaConta(); if (c.erro || !eu) return; eu = { ...eu, avisos: c.avisos, moedas: c.moedas, limitados: c.limitados }; if (vista === 'inicio') pintarAvisos(); } catch { /* tenta na próxima */ } }
 let vistoEm = Date.now();
 async function versaoNova() { // o site mudou enquanto o jogo estava aberto? recarrega, só quando a pessoa está parada na tela inicial
   if (!window.VERSAO || Date.now() - vistoEm < 60000) return; vistoEm = Date.now();
@@ -130,7 +135,7 @@ function inicio() {
   versaoNova();
   if (traje().animal !== meu()) escolher(meu()); if (traje().cor !== eu.cor && eu.cor in CORES) pintarTraje(eu.cor);
   const a = botao('', 'avatar', verPerfil), n = el('span'); n.append(el('b', '', eu.nick), el('small', '', 'Ver perfil')); a.append(el('i'), n);
-  const t = el('header'); t.append(a, dinheiro(), comIcone('opcoes', 'Opções', 'opc', opcoes));
+  const t = el('header'); t.append(a, dinheiro(), comIcone('suporte', 'Suporte', 'opc suporte', suporte), comIcone('opcoes', 'Opções', 'opc', opcoes)); pintarAvisos(t); lerAvisos();
   if (virada) { const f = el('button', 'virada'), k = rankDe(virada.t); f.type = 'button'; f.append(el('b', '', 'A temporada acabou!'), el('span', '', `Você terminou em ${k.nome} e ganhou ${moeda(virada.premio)} moedas${virada.personagem ? ` e o personagem ${virada.personagem}` : ''}.`)); f.addEventListener('click', () => { virada = null; f.remove(); }); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
   const aberta = aVenda().filter((x) => !eu.meus.includes(x.id));
   if (eu.ganhou?.length) { const f = botao('', 'virada', () => { eu.ganhou = []; f.remove(); personagens(); }); f.append(el('b', '', 'Missão completa!'), el('span', '', `Você ganhou ${eu.ganhou.join(' e ')}. Toque para ver.`)); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
@@ -267,6 +272,54 @@ function loja() {
   if (v.jogou !== undefined) { item('Jogar até o fim', `+${v.jogou}`); item('Ganhar a partida', `+${v.ganhou}`); item('Voto certo ou eliminação', v.voto === v.elim ? `+${v.voto} cada` : `+${v.voto} e +${v.elim}`); item('Fazer todas as tarefas', `+${v.tarefas}`); }
   d.append(itens, el('h2', '', 'Moedas no Clássico'), dl, el('p', 'miudo', v.jogou === undefined ? 'Em breve.' : `Só com bonecos, vale ${v.so_bonecos}%. Limite de ${moeda(v.limite_dia)} por dia.`)); mostrar('loja', .24, [topo('Loja', inicio), d]);
 }
+// ---------- suporte
+const ASSUNTOS = { codigo: 'Código de presente', reembolso: 'Reembolso', moedas: 'Moedas ou personagem', conta: 'Minha conta', erro: 'Erro no jogo', outro: 'Outro' }, SITUACAO = { aberto: 'Esperando resposta', respondido: 'Respondido', fechado: 'Encerrado' };
+const diaHora = (q) => new Date(q).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const caixaTexto = (dica, linhas = 3) => { const t = el('textarea'); Object.assign(t, { maxLength: 800, rows: linhas, placeholder: dica }); t.setAttribute('aria-label', dica); return t; };
+const conversa = (falas, nome) => { const l = el('div', 'conversa'); for (const f of falas) { const x = el('div', f.equipe ? 'equipe' : ''); x.append(el('small', '', `${f.equipe ? 'Equipe Crazy Factor' : nome}, ${diaHora(f.quando)}`), el('p', '', f.texto)); l.append(x); } return l; };
+async function suporte(dados) {
+  const d = el('section', 'lateral largo'), r = el('p', 'miudo', 'Carregando…'), l = el('div', 'historico chamados'), novo = botao('Pedir ajuda', 'forte', novoChamado); r.setAttribute('role', 'status'); d.append(novo, r, l); mostrar('ranking', .24, [topo('Suporte', inicio), d]);
+  try {
+    const a = Array.isArray(dados) ? dados : await S.meusChamados(); r.textContent = a.length ? 'Toque no pedido para ver a resposta.' : 'Teve um problema? Conte para a equipe. A resposta chega aqui mesmo.'; eu.avisos = { ...eu.avisos, suporte: a.filter((q) => q.novo).length };
+    for (const q of a) { const b = botao('', q.novo ? 'novo' : q.estado === 'fechado' ? 'gasto' : '', () => meuChamado(q)); b.append(el('b', '', ASSUNTOS[q.tipo]), el('span', '', q.falas.at(-1)?.texto ?? ''), el('em', '', q.novo ? 'Resposta nova!' : SITUACAO[q.estado])); l.append(b); }
+  } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = e.tipo === 'falta' ? 'O suporte abre em breve.' : texto(e); if (e.tipo === 'falta') novo.disabled = true; }
+}
+function novoChamado() {
+  const d = el('section', 'lateral largo escrever'), f = el('form', 'pedido'), g = el('div', 'fichas'), t = caixaTexto('O que aconteceu? Conte quando foi e o que você estava fazendo.'), c = el('input'), r = el('p', 'recado'), b = el('button', 'forte', 'Enviar'); let tipo = ''; const diz = (x) => { r.textContent = x; r.hidden = !x; }; diz(''); r.setAttribute('role', 'alert'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Assunto');
+  Object.assign(c, { maxLength: 24, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código do cartão' }); c.setAttribute('aria-label', 'Código do cartão'); c.hidden = true;
+  for (const [k, n] of Object.entries(ASSUNTOS)) { const x = botao(n, '', () => { tipo = k; for (const y of g.children) y.setAttribute('aria-pressed', String(y === x)); c.hidden = !['codigo', 'reembolso'].includes(k); diz(''); }); x.setAttribute('aria-pressed', 'false'); g.append(x); }
+  f.append(g, c, t, r, b); f.noValidate = true; f.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (b.disabled) return; document.activeElement?.blur(); if (!tipo) return diz('Escolha o assunto.'); if (t.value.trim().length < 10) return diz(RECADO.chamado_curto); if (!c.hidden && !c.value.trim()) return diz('Digite o código do cartão.'); b.disabled = true; b.textContent = 'Enviando…';
+    try { const q = await S.abrirChamado(tipo, t.value.trim(), c.hidden ? '' : c.value, { versao: window.VERSAO ?? '', aparelho: navigator.userAgent, tela: `${innerWidth}x${innerHeight}` }); if (!q.erro) return suporte(q.lista); diz(RECADO[q.erro] ?? RECADO.outro); } catch (x) { if (x.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(texto(x)); } b.disabled = false; b.textContent = 'Enviar';
+  }); d.append(f, el('p', 'miudo', 'Vai junto: seu nick, o modelo do aparelho e a versão do jogo. Nunca escreva sua senha.')); mostrar('ranking', .24, [topo('Pedir ajuda', () => suporte()), d]);
+}
+function responder(d, aberto, mandar, rotulo = 'Enviar', extra = []) { // caixa de resposta, igual para o jogador e para a equipe
+  const t = caixaTexto('Escreva aqui', 2), r = el('p', 'recado'), b = botao(rotulo, 'forte', () => vai(false)); r.hidden = true; r.setAttribute('role', 'alert'); const todos = [b];
+  const vai = async (fechar) => { if (b.disabled) return; if (!fechar && !t.value.trim()) return; t.blur(); for (const x of todos) x.disabled = true; try { const q = await mandar(t.value.trim(), fechar); if (!q?.erro) return; r.textContent = RECADO[q.erro] ?? RECADO.outro; } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = texto(e); } r.hidden = false; for (const x of todos) x.disabled = false; };
+  if (!aberto) return; for (const [n, f] of extra) { const x = botao(n, 'claro', () => f(vai)); todos.push(x); } d.append(t, r, linha(...todos.slice(1), b));
+}
+function meuChamado(q) {
+  const d = el('section', 'lateral largo'); if (q.novo) { q.novo = false; S.lerChamado(q.id).catch(() => {}); } d.append(el('p', 'miudo', SITUACAO[q.estado]), conversa(q.falas, eu.nick));
+  responder(d, q.estado !== 'fechado', async (t) => { const n = await S.falarChamado(q.id, t); if (!n.erro) meuChamado(n.lista.find((x) => x.id === q.id)); return n; }); mostrar('ranking', .24, [topo(ASSUNTOS[q.tipo], () => suporte()), d]);
+}
+async function painelSuporte(dados) {
+  const d = el('section', 'lateral largo'), r = el('p', 'miudo', 'Carregando…'), l = el('div', 'historico chamados'); r.setAttribute('role', 'status'); d.append(r, l); mostrar('ranking', .24, [topo('Suporte dos jogadores', administracao), d]);
+  try {
+    const a = dados?.lista ? dados : await S.adminChamados(); if (a.erro) { r.textContent = RECADO[a.erro] ?? RECADO.outro; return; } const n = a.lista.filter((q) => q.estado === 'aberto').length; eu.avisos = { ...eu.avisos, fila: n };
+    r.textContent = n ? `${n} esperando resposta. O mais antigo vem primeiro.` : a.lista.length ? 'Tudo respondido!' : 'Nenhum pedido ainda.';
+    for (const q of a.lista) { const b = botao('', q.estado === 'aberto' ? 'novo' : q.estado === 'fechado' ? 'gasto' : '', () => umChamado(q)); b.append(el('b', '', `${q.nick}: ${ASSUNTOS[q.tipo]}`), el('span', '', q.falas.at(-1)?.texto ?? ''), el('em', '', q.estado === 'aberto' ? 'Responder' : SITUACAO[q.estado])); l.append(b); }
+  } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = e.tipo === 'falta' ? 'Rode o arquivo loja-e-rank.sql novo no Supabase.' : texto(e); }
+}
+function situacaoCodigo(q) { // para o reembolso: o código foi usado? por quem? ainda está nos 7 dias?
+  const g = q.presente; if (!q.codigo) return []; if (!g) return ['ruim', `O código ${bonito(q.codigo)} não existe.`]; const u = g.quem.find((x) => x.mesmo) ?? g.quem[0], dias = Math.floor((Date.now() - Date.parse(g.criado)) / 864e5), de = `${premioDe(g)}, criado ${dias < 1 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}${g.nota ? ` (${g.nota})` : ''}`;
+  if (g.cancelado) return ['ruim', `Código cancelado. ${de}.`]; if (u) return ['ruim', `JÁ USADO por ${u.nick} em ${diaHora(u.quando)}${u.mesmo ? '' : ', que é outra conta'}. ${de}.`]; if (Date.parse(g.fim) <= Date.now()) return ['ruim', `Código vencido e nunca usado. ${de}.`]; return ['bom', `NÃO foi usado. ${de}. ${dias <= 7 ? 'Está nos 7 dias.' : 'Passou dos 7 dias.'} Se for devolver o dinheiro, cancele o código antes.`];
+}
+function umChamado(q) {
+  const d = el('section', 'lateral largo'), [tom, cod] = situacaoCodigo(q), n = (x) => `${moeda(x)} ${x === 1 ? 'partida' : 'partidas'}`; d.append(el('p', 'miudo', `${q.nick}: ${moeda(q.moedas)} moedas, ${n(q.partidas)}, na nave desde ${new Date(q.desde).toLocaleDateString('pt-BR')}`));
+  if (cod) { const c = el('div', `situacao ${tom}`); c.append(el('p', '', cod)); if (q.presente) c.append(botao('Ver código', 'claro', () => umCodigo(q.presente))); d.append(c); }
+  d.append(conversa(q.falas, q.nick), el('p', 'miudo', [(/\(([^)]*)\)/.exec(q.dados.aparelho ?? '') ?? [])[1], q.dados.tela, q.dados.versao && `versão ${q.dados.versao}`].filter(Boolean).join(' · ')));
+  responder(d, true, async (t, fechar) => { const n = await S.responderChamado(q.id, t, fechar); if (!n.erro) painelSuporte(n); return n; }, 'Responder', q.estado === 'fechado' ? [] : [['Encerrar', (vai) => vai(true)]]); mostrar('ranking', .24, [topo(ASSUNTOS[q.tipo], () => painelSuporte()), d]);
+}
 const premioDe = (g) => [g.moedas ? `${moeda(g.moedas)} moedas` : '', g.nome ?? ''].filter(Boolean).join(' + ');
 const TERMOS = [
   ['O que o código dá', 'Moedas ou personagens do jogo Crazy Factor, como está escrito no cartão. Não é dinheiro e não pode ser trocado por dinheiro.'],
@@ -275,6 +328,7 @@ const TERMOS = [
   ['Se o código não funcionar', 'Se o código tiver defeito ou não entregar o que está no cartão, ele é trocado por outro ou o valor é devolvido.'],
   ['Cuide do seu código', 'Quem tem o código pode resgatar. Não mostre o cartão para quem você não conhece: depois de resgatado, não dá para transferir para outra conta.'],
   ['Menores de idade', 'A compra deve ser feita pelo responsável.'],
+  ['Precisa de ajuda?', 'Fale com a nossa tripulação no botão Suporte, na tela inicial. Para pedir reembolso, escolha o assunto Reembolso e digite o código.'],
 ];
 function termos() {
   const d = el('section', 'lateral termos'); for (const [a, b] of TERMOS) d.append(el('h2', '', a), el('p', '', b)); mostrar('ranking', .24, [topo('Termos do cartão', resgate), d]);
@@ -375,7 +429,7 @@ const passos = (l, depois) => (nome, mostra, muda) => { const x = el('div'), t =
 const roda = (lista, n, k) => { const i = k > 0 ? lista.findIndex((x) => x > n) : lista.findLastIndex((x) => x < n); return i < 0 ? n : lista[i]; };
 function administracao() {
   const g = el('div', 'grade itens'), d = el('section', 'lateral'), t = (a, b, faz) => { const x = botao('', '', faz); x.append(el('b', '', a), el('small', '', b)); g.append(x); };
-  t('Míticos e eventos', 'Liberar na loja', () => painelLoja()); t('Códigos de presente', 'Criar e ver', () => painelPresentes()); d.append(g); mostrar('loja', .24, [topo('Administração', opcoes), d]);
+  t('Míticos e eventos', 'Liberar na loja', () => painelLoja()); t('Códigos de presente', 'Criar e ver', () => painelPresentes());  t('Suporte', eu.avisos?.fila ? `${eu.avisos.fila} esperando` : 'Pedidos dos jogadores', () => painelSuporte()); d.append(g); mostrar('loja', .24, [topo('Administração', opcoes), d]);
 }
 // ---------- códigos de presente
 const estadoDe = (g) => (g.cancelado ? 'Cancelado' : g.usos >= g.max ? 'Usado' : Date.parse(g.fim) <= Date.now() ? 'Venceu' : g.max > 1 ? `${moeda(g.usos)} de ${moeda(g.max)}` : 'Livre');

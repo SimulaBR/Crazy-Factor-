@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261227104809';
+import { ENDERECO, CHAVE } from './config.js?v=261227105522';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -57,6 +57,9 @@ export const resgatar = (c) => pedir('/rest/v1/rpc/resgatar_presente', { p_codig
 export const adminPresentes = () => pedir('/rest/v1/rpc/admin_presentes', {}, { dono: true });
 export const criarPresentes = (q) => pedir('/rest/v1/rpc/criar_presentes', { p_moedas: q.moedas, p_personagem: q.personagem, p_usos: q.usos, p_quantos: q.quantos, p_dias: q.dias, p_codigo: q.codigo || null, p_nota: q.nota }, { dono: true });
 export const cancelarPresente = (id) => pedir('/rest/v1/rpc/cancelar_presente', { p_id: id }, { dono: true });
+const rpc = (n, d = {}) => pedir(`/rest/v1/rpc/${n}`, d, { dono: true });
+export const meusChamados = () => rpc('meus_chamados'), abrirChamado = (tipo, texto, codigo, dados) => rpc('abrir_chamado', { p_tipo: tipo, p_texto: texto, p_codigo: codigo, p_dados: dados }), falarChamado = (id, texto) => rpc('falar_chamado', { p_id: id, p_texto: texto }), lerChamado = (id) => rpc('ler_chamado', { p_id: id });
+export const adminChamados = () => rpc('admin_chamados'), responderChamado = (id, texto, fechar) => rpc('responder_chamado', { p_id: id, p_texto: texto, p_fechar: fechar });
 export const comprar = (id) => pedir('/rest/v1/rpc/comprar_personagem', { p_id: id }, { dono: true });
 export const meuRank = () => pedir('/rest/v1/rpc/meu_rank', {}, { dono: true });
 export const melhores = () => pedir('/rest/v1/rpc/melhores', {}, { dono: true });
