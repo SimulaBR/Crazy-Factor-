@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227174340';
-import { trocarCor, CORES } from './trocaCor.js?v=261227174340';
-import { montarNave } from './nave.js?v=261227174340';
-import * as N from './mapa.js?v=261227174340';
-import { clone } from './lib/SkeletonUtils.js?v=261227174340';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227174340';
-import { Rede, LIMITE } from './rede.js?v=261227174340';
-import * as R from './partida.js?v=261227174340';
-import { MUSICAS } from './radio.js?v=261227174340';
-import * as Som from './audio.js?v=261227174340';
-import { Voz } from './voz.js?v=261227174340';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227174340';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227182918';
+import { trocarCor, CORES } from './trocaCor.js?v=261227182918';
+import { montarNave } from './nave.js?v=261227182918';
+import * as N from './mapa.js?v=261227182918';
+import { clone } from './lib/SkeletonUtils.js?v=261227182918';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227182918';
+import { Rede, LIMITE } from './rede.js?v=261227182918';
+import * as R from './partida.js?v=261227182918';
+import { MUSICAS } from './radio.js?v=261227182918';
+import * as Som from './audio.js?v=261227182918';
+import { Voz } from './voz.js?v=261227182918';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227182918';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -1302,7 +1302,7 @@ function moverOutros(dt) {
     o.pos.set(pulo ? b.x : a.x + (b.x - a.x) * k, pulo ? b.y : a.y + (b.y - a.y) * k, pulo ? b.z : a.z + (b.z - a.z) * k);
     o.rumo = a.r + difAng(a.r, b.r) * k;
     naCarona(o, o.id); o.grupo.position.copy(o.pos); o.grupo.rotation.y = o.rumo; erguer(o, o.id, dt);
-    o.mix?.update(dt); tentaculos(o); if (o.alma) o.fasePe = null; else passos(o, false);
+    o.mix?.update(dt); tentaculos(o); if (o.alma || o.oculto) o.fasePe = null; else passos(o, false);
   }
 }
 function transmitir(dt) {
@@ -1459,16 +1459,18 @@ function desenharPoder() {
 }
 // ---------- classe: o botão do Médico, do Disfarçado e do Programador
 let classeEm = 0, sinaisFim = 0;
+const ESCOLHER = { dis: ['Ficar igual a quem?', 'disfarce'], rad: ['Seguir quem no radar?', 'radar'], prt: ['Proteger quem?', 'escudo'] }, meuEfeito = () => ({ dis: J.df?.[0] === eu(), rad: J.rd?.[0] === eu(), prt: J.es?.[0] === eu(), cam: !!J.iv && J.iv === eu() })[minhaClasse()] ?? false; let radarPonto = null;
 const minhaClasse = () => (J.f === 'espera' || fantasma() || preso() ? '' : J.cl[eu()] ?? '');
 function usarClasse() {
-  const c = minhaClasse(), m = $('classe'); if (menu || J.f !== 'jogo' || !R.CLASSES[c]?.poder) return; if (!m.hidden) { m.hidden = true; return; } if (agoraS() < classeEm || J.df) return;
+  const c = minhaClasse(), m = $('classe'); if (menu || J.f !== 'jogo' || !R.CLASSES[c]?.poder) return; if (!m.hidden) { m.hidden = true; return; } if (agoraS() < classeEm || meuEfeito()) return;
+  if (c === 'cam') { if (!R.maosLivres(J, eu()) || carro.q === eu()) return avisar('Largue o que está carregando para sumir', 2200); classeEm = agoraS() + R.DURA.cam + R.ESPERA_CLASSE.cam; return pedir('sumir'); }
   if (c === 'med') { sinaisFim = agoraS() + R.SINAIS; classeEm = sinaisFim + R.ESPERA_CLASSE.med; } $('sabotar').hidden = $('ordens').hidden = true; painelClasse(); m.hidden = false; m.scrollTop = 0;
 }
 function painelClasse() {
   const c = minhaClasse(), m = $('classe'), topo = el('header'), g = el('div'), bt = (t, faz, k = '') => { const b = el('button', k); b.append(t); b.addEventListener('click', faz); return b; };
-  topo.append(el('b', '', { med: 'Sinais da tripulação', dis: 'Ficar igual a quem?', pro: 'Qual robô?' }[c]), bt('Fechar', () => { m.hidden = true; }, 'claro'));
+  topo.append(el('b', '', ESCOLHER[c]?.[0] ?? { med: 'Sinais da tripulação', pro: 'Qual robô?' }[c]), bt('Fechar', () => { m.hidden = true; }, 'claro'));
   if (c === 'med') g.append(...J.j.map((id) => { const s = J.y.includes(id) ? 'Preso' : J.d.includes(id) ? 'Morto' : 'Vivo', e = el('span', `sinal ${s.toLowerCase()}`); e.append(verFoto(id, 0), el('b', '', id === eu() ? 'Você' : deVerdade(id).nome), el('em', '', s)); return e; }));
-  else if (c === 'dis') g.append(...R.vivos(J).filter((id) => id !== eu()).map((id) => { const b = bt(verFoto(id, 0), () => { m.hidden = true; classeEm = agoraS() + R.DISFARCE + R.ESPERA_CLASSE.dis; pedir('disfarce', id); }, 'claro pessoa'); b.append(el('b', '', quem(id).nome)); return b; }));
+  else if (ESCOLHER[c]) g.append(...R.vivos(J).filter((id) => id !== eu()).map((id) => { const b = bt(verFoto(id, 0), () => { m.hidden = true; classeEm = agoraS() + R.DURA[c] + R.ESPERA_CLASSE[c]; pedir(ESCOLHER[c][1], id); if (c === 'rad') { radarPonto = null; avisar(`Radar em ${quem(id).nome}. Abra o mapa.`, 3000); } else if (c === 'prt') avisar(`${quem(id).nome} está com escudo por ${R.DURA.prt} segundos`, 2600); }, 'claro pessoa'); b.append(el('b', '', quem(id).nome)); return b; }));
   else g.append(...robos.map((r) => { const livre = roboLivre(r), b = bt(`Robô ${r.i + 1}: ${livre ? r.tipo ? 'à espera' : 'desligado' : 'ocupado'}`, () => { m.hidden = true; abrirOrdens(r, '', true); }); b.disabled = !livre; return b; }));
   m.dataset.v = c === 'med' ? J.d.length : ''; m.replaceChildren(topo, g);
 }
@@ -1476,7 +1478,7 @@ $('btClasse').addEventListener('click', usarClasse);
 function desenharClasse() {
   const c = minhaClasse(), m = $('classe'), v = !menu && J.f === 'jogo' && !!R.CLASSES[c]?.poder, b = $('btClasse'); if (b.hidden === v) b.hidden = !v;
   if (!m.hidden) { if (!v || (c === 'med' && agoraS() > sinaisFim)) m.hidden = true; else if (c === 'med' && m.dataset.v !== String(J.d.length)) painelClasse(); }
-  if (!v) return; const f = Math.ceil(classeEm - agoraS()), meu = J.df?.[0] === eu(), t = meu ? `Disfarce ${Math.max(0, f - R.ESPERA_CLASSE.dis)}` : c === 'med' && !m.hidden ? 'Fechar' : f > 0 ? String(f) : R.CLASSES[c].poder; if (b.textContent !== t) b.textContent = t; b.disabled = m.hidden && (f > 0 || meu);
+  if (!v) return; const f = Math.ceil(classeEm - agoraS()), meu = meuEfeito(), t = meu ? `${R.CLASSES[c].poder} ${Math.max(0, f - R.ESPERA_CLASSE[c])}` : c === 'med' && !m.hidden ? 'Fechar' : f > 0 ? String(f) : R.CLASSES[c].poder; if (b.textContent !== t) b.textContent = t; b.disabled = m.hidden && (f > 0 || meu);
 }
 // quem se disfarça também se vê com o corpo do outro
 let corpoVez = 0;
@@ -1486,6 +1488,16 @@ async function mudarDisfarce(antes) {
   try { const p = await boneco(alvo.animal); if (vez !== corpoVez) return largar(p.corpo); const anim = jogador.atual; jogador.mix?.stopAllAction(); largar(jogador.corpo); jogador.grupo.clear(); jogador.grupo.add(p.corpo); Object.assign(jogador, p, { alma: false }); trocarCor(p.corpo, CORES[alvo.cor] ?? CORES.branco); tocar(anim || 'Parado'); if (fantasma()) { jogador.alma = true; assombrar(jogador.corpo, true); } } catch (e) { console.warn('disfarce', e); }
 }
 const classeNoFim = (q) => { const t = el('td', 'papel', q.imp ? 'Impostor' : 'Tripulante'), c = R.CLASSES[q.cl]; if (c) t.append(el('small', '', c.nome)); return t; };
+// quem some se vê transparente; os impostores e os mortos também veem assim
+function mudarSumico(antes) {
+  for (const id of new Set([antes.iv, J.iv])) { if (!id) continue; const v = J.iv === id; if (id === eu()) { if (!fantasma() && jogador.corpo) assombrar(jogador.corpo, v); avisar(v ? `Você sumiu por ${R.DURA.cam} segundos. Não dá para atacar agora.` : 'Você apareceu de novo', 2600); } else { const o = outros.get(id); if (o?.corpo && !ehAlma(id)) assombrar(o.corpo, v); } }
+}
+function avisarClasses(antes) {
+  if (J.iv !== antes.iv) mudarSumico(antes); if (!J.rd) radarPonto = null;
+  if (J.nt && String(J.nt) !== String(antes.nt)) { if (J.nt[0] === eu()) { facaEm = agoraS() + J.o.faca; avisar('Um escudo segurou o seu ataque!', 3500); } else if (J.nt[1] === eu()) avisar('Seu escudo segurou um ataque!', 4500); navigator.vibrate?.(120); }
+  if (J.al && String(J.al) !== String(antes.al)) { const [v, x, z, a] = J.al; if (v !== eu()) { avisar(`Alarme! ${quem(v).nome} foi atacado ${naSala(N.espacoEm(x, z, a, .6)?.id)}`, 7000); navigator.vibrate?.([120, 80, 120]); } for (const t of [0, 420, 840]) setTimeout(() => Som.bipe(.22), t); }
+}
+const pontoRadar = (id) => { const p = posDe(id), c = J.c.find((q) => q[0] === id); if (c) return [c[1], c[2], c[6]]; if (!p) return null; const [x, z, a] = chaoDe(p); return [Math.round(x), Math.round(z), a]; };
 // bonecos por perto correm para consertar
 function chamarBonecos() {
   const pts = consertos(), usados = new Set(), l = J.x[1] === 'grav' ? pts.slice(0, 1) : pts;
@@ -1558,7 +1570,7 @@ const verFoto = (id, x) => { const q = deVerdade(id), f = foto(q.animal || 'Guax
 // ---------- partida
 let J = R.novo(), souDono = false, pedidos = [], pedidoN = Math.floor(Date.now() / 100) % 1e9, batida = 0, bonecos = [];
 let faseFim = 0, facaEm = 0, botaoEm = 0, votos = new Map(), meuVoto = null, escolha = null, desde = performance.now(), ultimoPasso = performance.now();
-let esperasClasse = new Map(), horaMorte = new Map(), disfarceFim = 0;
+let esperasClasse = new Map(), horaMorte = new Map(), disfarceFim = 0; const fimDe = { es: 0, iv: 0, rd: 0, al: 0 };
 let esperasFaca = new Map(), testemunhas = new Map(), ausentes = new Map(), nomes = new Map();
 const corpos = new Map();
 const agoraS = () => performance.now() / 1000;
@@ -1615,7 +1627,7 @@ function mudarPartida(N_) {
   if (tenho && !tinha && !jogador.ocupado) executar('Receber', 1.35, { ritmo: 1.4 });
   if (N_.h.length > antes.h.length && N_.k === antes.k && local.id === 'lab') { const [f, v] = N_.h.at(-1); avisar(`Quem matou ${quem(v).nome} ${R.FATOS[f]}`, 6500); }
   { const e = N_.ex[eu()] ?? [], a = antes.ex[eu()] ?? []; if (N_.k === antes.k && e.length > a.length) { const [f, v, s] = e.at(-1); avisar(`Só você sabe: quem matou ${quem(v).nome} ${R.FATOS[f]}. ${s < 6 ? 'Morreu agora mesmo.' : `Morreu há uns ${s < 60 ? `${Math.round(s / 5) * 5} segundos` : `${Math.round(s / 60)} min`}.`}`, 8000); } }
-  if (String(N_.df) !== String(antes.df)) mudarDisfarce(antes);
+  if (String(N_.df) !== String(antes.df)) mudarDisfarce(antes); if (N_.k === antes.k) avisarClasses(antes);
   desenharLista(); arrumarCorpos(); desenharMesa(); $('hud').classList.toggle('partida', R.emPartida(J));
   if (jogador.corpo && jogador.alma !== fantasma()) { jogador.alma = fantasma(); assombrar(jogador.corpo, jogador.alma); }
   aoMudarSabotagem(antes); atualizarQuadro();
@@ -1668,11 +1680,12 @@ function decidir(id, t, a) {
   if (t === 'matar') {
     if (escondido(a)) return;
     const p = posDe(id), q = posDe(a), h = agoraS();
-    if (!p || !q || Math.abs(p.y - q.y) > 1 || Math.hypot(p.x - q.x, p.z - q.z) > R.alcance(J) + 1.6 || h < (esperasFaca.get(id) ?? 0) - 1.5) return;
+    if (!p || !q || Math.abs(p.y - q.y) > 1 || Math.hypot(p.x - q.x, p.z - q.z) > R.alcance(J) + 1.6 || h < (esperasFaca.get(id) ?? 0) - 1.5 || J.iv === id) return;
+    { const S_ = R.segurou(J, id, a); if (S_) { esperasFaca.set(id, h + J.o.faca); return mudarPartida(S_); } } // o escudo gasta a faca de quem atacou
     const v = quem(a);
     const [cx, cz, ca] = N.andarDe(q.y) === N.NO_DUTO ? chaoDe(q) : [arred(q.x), arred(q.z), N.andarDe(q.y)]; // morto dentro do duto: o corpo cai na sala da grade
     Q = R.matar(J, id, a, [cx, cz, arred(a === eu() ? jogador.rumo : outros.get(a).rumo), Math.max(0, ANIMAIS.findIndex(([x]) => x === v.animal)), Math.max(0, Object.keys(CORES).indexOf(v.cor)), ca]);
-    if (Q === J) return; horaMorte.set(a, h);
+    if (Q === J) return; horaMorte.set(a, h); if (Q.al && Q.al !== J.al) fimDe.al = h + R.ALARME;
     if (Q.f === 'jogo') { // pistas em volta do corpo
       const andar = ca; let base = R.levando(Q, a) ? R.soltar(Q, a, cx, cz, andar) : Q;
       Q = R.deixarPistas(base, a, R.escolherFatos(base, id, quem).map((f, n) => { const g = Math.random() * 6.28, c = { x: cx + Math.sin(g) * (1.3 + n * .5), z: cz + Math.cos(g) * (1.3 + n * .5) }; const alto = !n && Math.random() < .3 ? altoPerto({ x: cx, z: cz, y: N.yDo(andar) }, 9) : null; if (alto) return [f, arred(alto.x), arred(alto.z), andar]; N.colidir(c, RAIO, andar); return [f, arred(c.x), arred(c.z), andar]; })); // às vezes uma pista fica no alto de um armário
@@ -1689,6 +1702,9 @@ function decidir(id, t, a) {
     Q = R.reunir(base, id, a || null); if (Q === base) return; votos = new Map(); suspeitas.clear(); guardarLugares(o_);
   } else if (t === 'disfarce') {
     if (agoraS() < (esperasClasse.get(id) ?? 0) - 1.5) return; Q = R.disfarcar(J, id, a); if (Q === J) return; disfarceFim = agoraS() + R.DISFARCE; esperasClasse.set(id, disfarceFim + R.ESPERA_CLASSE.dis);
+  } else if (t === 'radar' || t === 'escudo' || t === 'sumir') {
+    const h = agoraS(), c = { radar: 'rad', escudo: 'prt', sumir: 'cam' }[t], k = { rad: 'rd', prt: 'es', cam: 'iv' }[c]; if (h < (esperasClasse.get(id) ?? 0) - 1.5 || (c === 'cam' && carro.q === id)) return;
+    Q = c === 'rad' ? R.usarRadar(J, id, a) : c === 'prt' ? R.proteger(J, id, a) : R.sumir(J, id); if (Q === J) return; fimDe[k] = h + R.DURA[c]; esperasClasse.set(id, fimDe[k] + R.ESPERA_CLASSE[c]);
   } else if (t === 'examinar') {
     const p = posDe(id), c = J.c.find((x) => x[0] === a), o_ = c && pontoCorpo(c); if (!c || !p || N.andarDe(p.y) !== N.andarDe(o_.y) || Math.hypot(p.x - o_.x, p.z - o_.z) > R.VER_CORPO + 1.6) return;
     Q = R.examinar(J, id, a, quem, Math.round(agoraS() - (horaMorte.get(a) ?? agoraS())));
@@ -1793,6 +1809,7 @@ function comandar(dt) {
     if (ia === 'reuniao') votos = new Map();
   }
   if (J.df && h > disfarceFim) mudarPartida(R.tirarDisfarce(J));
+  for (const k in fimDe) if (J[k] && (h > fimDe[k] || (k === 'iv' && (!R.maosLivres(J, J.iv) || carro.q === J.iv)))) mudarPartida(R.acabou(J, k));
   if (J.x?.[1] === 'oxi' && h > sabFim) mudarPartida(J.f === 'espera' ? { ...J, v: J.v + 1, x: null } : R.estourar(J));
   mandarBombeiros(h); if (J.pg && J.pg !== eu() && !outros.has(J.pg)) mudarPartida(R.descer(J, J.pg));
   J.rs.forEach((r, i) => { const c = relogioRadio[i]; if (!r[1]) return; if (c.v !== r[0]) { c.v = r[0]; c.t = h; } else if (h - c.t > (MUSICAS[r[2]]?.dura ?? 90)) mudarPartida(R.radio(J, i, 'proxima', MUSICAS.length)); });
@@ -1990,7 +2007,7 @@ function segurarFaca(o) {
 const FACA = { pos: [0, .1, .03], giro: [0, 0, 0] };
 
 function alvoFaca() {
-  if (!souImpostor() || J.f !== 'jogo') return null;
+  if (!souImpostor() || J.f !== 'jogo' || J.iv === eu()) return null;
   let m = null, d = R.alcance(J);
   for (const id of R.vivos(J)) {
     const o = outros.get(id);
@@ -2090,6 +2107,8 @@ function desenharMapa() {
     }
     const bola = (x, z, cor_, raio) => { g.fillStyle = cor_; g.strokeStyle = '#10232c'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(x), Z(z), raio, 0, 7); g.fill(); g.stroke(); };
     if (J.f === 'jogo') TAREFAS.forEach((t, n) => { if (N.porId[t.sala].andar === andar && pendente(n)) bola(t.x, t.z, '#ffc21a', 6 + pulsa * 1.5); });
+    if (J.al?.[3] === andar) { g.strokeStyle = '#e0123f'; g.lineWidth = 3; for (const r_ of [8, 15]) { g.globalAlpha = 1 - pulsa * .5; g.beginPath(); g.arc(X(J.al[1]), Z(J.al[2]), r_ + pulsa * 6, 0, 7); g.stroke(); } g.globalAlpha = 1; bola(J.al[1], J.al[2], '#e0123f', 6); }
+    { const q = J.rd?.[0] === eu() ? (souDono ? pontoRadar(J.rd[1]) : radarPonto) : null; if (q?.[2] === andar) { const a = quem(J.rd[1]), x = X(q[0]), z = Z(q[1]); g.strokeStyle = '#0f7d83'; g.lineWidth = 3; g.beginPath(); g.arc(x, z, 11 + pulsa * 7, 0, 7); g.stroke(); bola(q[0], q[1], hexCor(a.cor), 8); g.font = "800 13px 'Baloo 2', system-ui, sans-serif"; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(a.nome, x, z - 15); g.fillStyle = '#10232c'; g.fillText(a.nome, x, z - 15); } }
     for (const q of consertos()) if (q.andar === andar) bola(q.x, q.z, '#ff3b30', 5 + pulsa * 3);
     for (const f of J.fo) if (N.porId[f[0]].andar === andar) bola(f[1], f[2], '#ff6a00', 6 + pulsa * 4);
     if (J.fo.length) for (const q of EXTINTORES) { const o = lugarExt(q); if (o?.andar === andar) { g.fillStyle = '#c81e2b'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(X(o.x) - 3.5, Z(o.z) - 6, 7, 12, 3); g.fill(); g.stroke(); } }
@@ -2345,7 +2364,8 @@ function receberPacote(p, dados) { // dados: tudo que já se sabe de cada um
   if (rede.elevador) { const [n, de, para] = rede.elevador; if (n > el_.n || primeiroPacote) N.viajar(n, de, para, primeiroPacote); if (n === el_.n) delete rede.difE; else if (h - (rede.difE ??= h) > 1500) { N.viajar(n, de, para, true); delete rede.difE; } }
   if (Array.isArray(p.k)) { const [v, x, z, r, q, y] = p.k; carro.vai = [x, z, r, y]; if (v >= carro.v) { const era = carro.q === eu(); carro.v = v; carro.q = String(q ?? ''); if (era && carro.q !== eu()) avisar('Você soltou o carrinho', 1500); } if (primeiroPacote) Object.assign(carro, { x, z, rumo: r, y }); }
   if (p.lu && !fantasma()) { const [x, z, y] = p.lu; Object.assign(jogador, { sobe: null, duto: null, caixa: null, armario: null, tombo: null, ocupado: !!tarefaAberta }); jogador.pos.set(x, y, z); jogador.andar = N.andarDe(y); cam.foco.set(x, y + 1.4, z); }
-  if (p.j) { p.j.cl ??= {}; p.j.df ??= null; p.j.mt ??= []; p.j.ex ??= {}; if (p.j.o) p.j.o.cla ??= 0; if (R.valido(p.j)) mudarPartida(p.j); }
+  if (Array.isArray(p.ra) && p.ra.length === 3 && p.ra.every(Number.isFinite)) radarPonto = p.ra;
+  if (p.j) { p.j.cl ??= {}; p.j.df ??= null; p.j.es ??= null; p.j.rd ??= null; p.j.al ??= null; p.j.nt ??= null; p.j.iv ??= ''; p.j.mt ??= []; p.j.ex ??= {}; if (p.j.o) p.j.o.cla ??= 0; if (R.valido(p.j)) mudarPartida(p.j); }
   primeiroPacote = false;
 }
 // ---------- laço

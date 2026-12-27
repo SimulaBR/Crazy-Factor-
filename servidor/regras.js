@@ -459,6 +459,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
   return CONSERTOS[J.x[1]].map((c, k) => ({ ...c, andar: N.porId[c.sala].andar, parte: k })).filter((c) => !((J.x[3] >> c.parte) & 1));
 }
   let sabotarEm = 0;
+  const pontoRadar = (id) => { const p = posDe(id), c = J.c.find((q) => q[0] === id); if (c) return [c[1], c[2], c[6]]; if (!p) return null; const [x, z, a] = chaoDe(p); return [Math.round(x), Math.round(z), a]; };
   function chamarBonecos() {
   const pts = consertos(), usados = new Set(), l = J.x[1] === 'grav' ? pts.slice(0, 1) : pts;
   for (const c of l) {
@@ -476,6 +477,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
   let esperasClasse = new Map();
   let horaMorte = new Map();
   let disfarceFim = 0;
+  const fimDe = { es: 0, iv: 0, rd: 0, al: 0 };
   let esperasFaca = new Map();
   let testemunhas = new Map();
   let ausentes = new Map();
@@ -493,11 +495,12 @@ export function criarMotor({ ausente = 120000 } = {}) {
   if (t === 'matar') {
     if (escondido(a)) return;
     const p = posDe(id), q = posDe(a), h = agoraS();
-    if (!p || !q || Math.abs(p.y - q.y) > 1 || Math.hypot(p.x - q.x, p.z - q.z) > R.alcance(J) + 1.6 || h < (esperasFaca.get(id) ?? 0) - 1.5) return;
+    if (!p || !q || Math.abs(p.y - q.y) > 1 || Math.hypot(p.x - q.x, p.z - q.z) > R.alcance(J) + 1.6 || h < (esperasFaca.get(id) ?? 0) - 1.5 || J.iv === id) return;
+    { const S_ = R.segurou(J, id, a); if (S_) { esperasFaca.set(id, h + J.o.faca); return mudarPartida(S_); } } // o escudo gasta a faca de quem atacou
     const v = quem(a);
     const [cx, cz, ca] = N.andarDe(q.y) === N.NO_DUTO ? chaoDe(q) : [arred(q.x), arred(q.z), N.andarDe(q.y)]; // morto dentro do duto: o corpo cai na sala da grade
     Q = R.matar(J, id, a, [cx, cz, arred(a === eu() ? jogador.rumo : outros.get(a).rumo), Math.max(0, ANIMAIS.findIndex(([x]) => x === v.animal)), Math.max(0, Object.keys(CORES).indexOf(v.cor)), ca]);
-    if (Q === J) return; horaMorte.set(a, h);
+    if (Q === J) return; horaMorte.set(a, h); if (Q.al && Q.al !== J.al) fimDe.al = h + R.ALARME;
     if (Q.f === 'jogo') { // pistas em volta do corpo
       const andar = ca; let base = R.levando(Q, a) ? R.soltar(Q, a, cx, cz, andar) : Q;
       Q = R.deixarPistas(base, a, R.escolherFatos(base, id, quem).map((f, n) => { const g = Math.random() * 6.28, c = { x: cx + Math.sin(g) * (1.3 + n * .5), z: cz + Math.cos(g) * (1.3 + n * .5) }; const alto = !n && Math.random() < .3 ? altoPerto({ x: cx, z: cz, y: N.yDo(andar) }, 9) : null; if (alto) return [f, arred(alto.x), arred(alto.z), andar]; N.colidir(c, RAIO, andar); return [f, arred(c.x), arred(c.z), andar]; })); // às vezes uma pista fica no alto de um armário
@@ -514,6 +517,9 @@ export function criarMotor({ ausente = 120000 } = {}) {
     Q = R.reunir(base, id, a || null); if (Q === base) return; votos = new Map(); suspeitas.clear(); guardarLugares(o_);
   } else if (t === 'disfarce') {
     if (agoraS() < (esperasClasse.get(id) ?? 0) - 1.5) return; Q = R.disfarcar(J, id, a); if (Q === J) return; disfarceFim = agoraS() + R.DISFARCE; esperasClasse.set(id, disfarceFim + R.ESPERA_CLASSE.dis);
+  } else if (t === 'radar' || t === 'escudo' || t === 'sumir') {
+    const h = agoraS(), c = { radar: 'rad', escudo: 'prt', sumir: 'cam' }[t], k = { rad: 'rd', prt: 'es', cam: 'iv' }[c]; if (h < (esperasClasse.get(id) ?? 0) - 1.5 || (c === 'cam' && carro.q === id)) return;
+    Q = c === 'rad' ? R.usarRadar(J, id, a) : c === 'prt' ? R.proteger(J, id, a) : R.sumir(J, id); if (Q === J) return; fimDe[k] = h + R.DURA[c]; esperasClasse.set(id, fimDe[k] + R.ESPERA_CLASSE[c]);
   } else if (t === 'examinar') {
     const p = posDe(id), c = J.c.find((x) => x[0] === a), o_ = c && pontoCorpo(c); if (!c || !p || N.andarDe(p.y) !== N.andarDe(o_.y) || Math.hypot(p.x - o_.x, p.z - o_.z) > R.VER_CORPO + 1.6) return;
     Q = R.examinar(J, id, a, quem, Math.round(agoraS() - (horaMorte.get(a) ?? agoraS())));
@@ -589,6 +595,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
     if (ia === 'reuniao') votos = new Map();
   }
   if (J.df && h > disfarceFim) mudarPartida(R.tirarDisfarce(J));
+  for (const k in fimDe) if (J[k] && (h > fimDe[k] || (k === 'iv' && (!R.maosLivres(J, J.iv) || carro.q === J.iv)))) mudarPartida(R.acabou(J, k));
   if (J.x?.[1] === 'oxi' && h > sabFim) mudarPartida(J.f === 'espera' ? { ...J, v: J.v + 1, x: null } : R.estourar(J));
   mandarBombeiros(h); if (J.pg && J.pg !== eu() && !outros.has(J.pg)) mudarPartida(R.descer(J, J.pg));
   J.rs.forEach((r, i) => { const c = relogioRadio[i]; if (!r[1]) return; if (c.v !== r[0]) { c.v = r[0]; c.t = h; } else if (h - c.t > (MUSICAS[r[2]]?.dura ?? 90)) mudarPartida(R.radio(J, i, 'proxima', MUSICAS.length)); });
@@ -834,7 +841,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
   function visao(id) { // a partida sem os segredos: cada celular só recebe o que o jogador pode ver
     const fim = J.f === 'fim', eu_ = outros.get(id), imp = J.i.includes(id), morto = J.d.includes(id), andar = eu_ ? N.andarDe(eu_.pos.y) : 0;
     const base = { ...J, s: Math.max(0, Math.round((faseFim - agoraS()) * 10) / 10), pr: [R.progresso(J), R.progresso(J, true)], ni: J.i.length }; if (fim) return base;
-    return { ...base, cl: J.cl[id] ? { [id]: J.cl[id] } : {}, df: J.df?.[0] === id ? J.df : null, mt: [], ex: J.ex[id] ? { [id]: J.ex[id] } : {}, pr: [R.progresso(J, !J.o.rev), R.progresso(J, true)], i: imp ? J.i : J.o.rev ? J.i.filter((x) => J.y.includes(x)) : [], t: J.t[id] ? { [id]: J.t[id] } : {}, ab: J.ab.map(() => 0), ac: J.ac.map(() => 0),
+    return { ...base, cl: J.cl[id] ? { [id]: J.cl[id] } : {}, df: J.df?.[0] === id ? J.df : null, es: J.es?.[0] === id ? J.es : null, rd: J.rd?.[0] === id ? J.rd : null, iv: imp || morto ? J.iv : '', nt: J.nt?.includes(id) ? [J.nt[0] === id ? id : '', J.nt[1] === id ? id : ''] : null, mt: [], ex: J.ex[id] ? { [id]: J.ex[id] } : {}, pr: [R.progresso(J, !J.o.rev), R.progresso(J, true)], i: imp ? J.i : J.o.rev ? J.i.filter((x) => J.y.includes(x)) : [], t: J.t[id] ? { [id]: J.t[id] } : {}, ab: J.ab.map(() => 0), ac: J.ac.map(() => 0),
       g: J.g.map((g) => [...g.slice(0, 6), 0, '']), h: R.naMesa(J) || N.espacoEm(eu_?.pos.x ?? 0, eu_?.pos.z ?? 0, andar, .3)?.id === 'lab' ? J.h : J.h.map(([, v]) => [-1, v]),
       c: morto || J.f !== 'jogo' ? J.c : J.c.filter((c) => { const p = pontoCorpo(c); return Math.abs((p.y ?? 0) - (eu_?.pos.y ?? 0)) < LADO - 2.6; }) };
   }
@@ -845,7 +852,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
     const l = [];
     for (const q of outros.values()) {
       if (q.id === id) continue; let a = e.l.get(q.id); const x = {}, novo = !a; if (novo) { e.l.set(q.id, a = {}); Object.assign(x, { t: 1, ...(q.bot ? { bot: true } : {}) }); }
-      const some = !morto && (ehAlma(q.id) || Math.abs(q.pos.y - o.pos.y) > (N.andarDe(q.pos.y) === N.NO_DUTO ? 1 : LADO - 2.6)), v = some ? { oc: 1 } : { oc: 0, p: redondos([q.pos.x, q.pos.z, q.rumo, q.pos.y]), a: q.anim ?? ['Parado', 0, 1], w: q.armario | 0, d: q.dig | 0, f: q.luz | 0, off: q.bot || q.ligado ? 0 : 1 }, vis = quem(R.parece(J, q.id)); Object.assign(v, { an: vis.animal, c: vis.cor, n: vis.nome, rk: vis.rk ?? null }); // disfarçado vai com a cara do outro
+      const some = !morto && (ehAlma(q.id) || (J.iv === q.id && !J.i.includes(id)) || Math.abs(q.pos.y - o.pos.y) > (N.andarDe(q.pos.y) === N.NO_DUTO ? 1 : LADO - 2.6)), v = some ? { oc: 1 } : { oc: 0, p: redondos([q.pos.x, q.pos.z, q.rumo, q.pos.y]), a: q.anim ?? ['Parado', 0, 1], w: q.armario | 0, d: q.dig | 0, f: q.luz | 0, off: q.bot || q.ligado ? 0 : 1 }, vis = quem(R.parece(J, q.id)); Object.assign(v, { an: vis.animal, c: vis.cor, n: vis.nome, rk: vis.rk ?? null }); // disfarçado vai com a cara do outro
       if (q.fala && (q.bot || q.fala.pr || livres.has(id)) && (!some || R.naMesa(J)) && (!q.fala.dono || J.d.includes(id))) v.m = { i: q.fala.i, x: q.fala.x }; if (q.pisca) v.z = q.pisca;
       for (const k in v) { const s = JSON.stringify(v[k]); if (a[k] !== s) { a[k] = s; x[k] = v[k]; } }
       if (Object.keys(x).length) l.push([q.id, x]);
@@ -855,6 +862,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
     for (const k in m) { const s = JSON.stringify(m[k]); if (e.g[k] !== s) { e.g[k] = s; r[k] = m[k]; } }
     const lab = N.espacoEm(o.pos.x, o.pos.z, andar, .3)?.id === 'lab', chave = `${J.v} ${morto || Math.round(o.pos.y)} ${lab} ${J.c.map((c) => (c[7] > 1 ? Math.round(pontoCorpo(c).y) : 0))}`;
     if (e.v !== chave) { e.v = chave; r.j = visao(id); }
+    if (J.rd?.[0] === id) { const q = pontoRadar(J.rd[1]), s = JSON.stringify(q); if (q && e.radar !== s) { e.radar = s; r.ra = q; } } else e.radar = '';
     if (o.volta) { r.lu = o.volta; o.volta = null; }
     return Object.keys(r).length ? r : null;
   }
@@ -870,7 +878,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
     guardar() { const h = agoraS(); return { J, feitos_: [...feitos], gente_: [...deGente], fase: faseFim - h, sab: sabFim - h, carro: { ...carro }, portas: N.PORTAS.map((p) => p.n), el: [N.elevador.n, N.elevador.para], gente: [...outros.values()].map(({ id, bot, nome, animal, cor, rk, pos, rumo }) => ({ id, bot: !!bot, nome, animal, cor, rk, pos: { ...pos }, rumo })) }; },
     voltar(g) {
       for (const q of g.gente) { if (q.bot) { const b = { ...criarBoneco(q.id, q.animal, q.cor, q.nome), x: q.pos.x, y: N.yDo(N.andarDe(q.pos.y)), z: q.pos.z, andar: N.andarDe(q.pos.y), rumo: q.rumo }; bonecos.push(b); } outros.set(q.id, { ...q, armario: 0, anim: ['Parado', 0, 1], ligado: false, visto: D() }); if (!q.bot) delete outros.get(q.id).bot; }
-      for (const [k, v] of g.feitos_ ?? []) feitos.set(k, v); for (const [k, v] of g.gente_ ?? []) deGente.set(k, v); J = { ...R.novo(), ...g.J, o: { ...R.OPCOES, cla: 0, ...g.J.o }, df: null }; navePor = J.f === 'espera' ? 4 : J.a; N.abrirAndares(navePor); const h = agoraS(); faseFim = h + Math.max(8, g.fase); sabFim = h + g.sab; facaEm = botaoEm = sabotarEm = h + 10; esperasFaca = new Map(J.i.map((x) => [x, h + 10])); esperasClasse = new Map(Object.keys(J.cl).map((x) => [x, h + 10])); Object.assign(carro, g.carro, { q: '' }); N.PORTAS.forEach((p, i) => { p.n = g.portas[i] ?? 0; }); N.viajar(g.el[0], g.el[1], g.el[1], true); robosNaBase(); if (J.f === 'votos') J = { ...J, v: J.v + 1, z: [] };
+      for (const [k, v] of g.feitos_ ?? []) feitos.set(k, v); for (const [k, v] of g.gente_ ?? []) deGente.set(k, v); J = { ...R.novo(), ...g.J, o: { ...R.OPCOES, cla: 0, ...g.J.o }, df: null, es: null, iv: '', rd: null, al: null, nt: null }; navePor = J.f === 'espera' ? 4 : J.a; N.abrirAndares(navePor); const h = agoraS(); faseFim = h + Math.max(8, g.fase); sabFim = h + g.sab; facaEm = botaoEm = sabotarEm = h + 10; esperasFaca = new Map(J.i.map((x) => [x, h + 10])); esperasClasse = new Map(Object.keys(J.cl).map((x) => [x, h + 10])); Object.assign(carro, g.carro, { q: '' }); N.PORTAS.forEach((p, i) => { p.n = g.portas[i] ?? 0; }); N.viajar(g.el[0], g.el[1], g.el[1], true); robosNaBase(); if (J.f === 'votos') J = { ...J, v: J.v + 1, z: [] };
     },
   };
 }

@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227174340';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227174340';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227174340';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261227174340';
-import { CORES } from './trocaCor.js?v=261227174340';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227174340';
-import * as S from './servidor.js?v=261227174340';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227174340';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227182918';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227182918';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227182918';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261227182918';
+import { CORES } from './trocaCor.js?v=261227182918';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227182918';
+import * as S from './servidor.js?v=261227182918';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227182918';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -15,6 +15,7 @@ const RECADO = {
   errado: 'Gmail ou senha incorretos.', confirmar: 'Falta abrir o link que enviamos para o seu Gmail.', fraca: 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.', mesma: 'Essa já é a sua senha. Escolha outra.',
   gmail: 'Esse Gmail não parece certo.', existe: 'Este Gmail já tem conta. Entre ou use "Esqueci a senha".', correio: 'O envio de e-mails do jogo ainda não foi configurado.', sessao: 'Sua entrada venceu. Entre de novo.',
   falta: 'O servidor do jogo ainda não está completo. Avise o administrador.', servidor: 'O servidor não respondeu direito. Tente de novo em instantes.', outro: 'Não deu certo. Tente de novo.',
+  evento_nome: 'Dê um nome ao evento, com 3 a 40 letras.', evento_cheio: 'Já são 6 eventos abertos. Encerre um antes.',
   so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', chamado_curto: 'Conte um pouco mais, com pelo menos 10 letras.', chamado_muitos: 'Você já tem 3 pedidos abertos. Espere a resposta ou continue em um deles.', chamado_dia: 'Você já mandou muitos pedidos hoje. Tente amanhã.', chamado_fechado: 'Este pedido foi encerrado. Abra outro se precisar.', codigo_outro: 'Este código foi reservado para outra conta.', para_ninguem: 'Não achei esse nick. Confira como está no perfil da pessoa.', para_um: 'Código para um nick vale para uma pessoa e um código só.', para_tem: 'Essa pessoa já tem este personagem.', email_ja: 'Este e-mail já foi enviado.', email_limite: 'O limite de e-mails de hoje acabou.', email_chave: 'Falta a chave do Brevo no Supabase (BREVO_CHAVE).', email_remetente: 'O Brevo não tem um remetente confirmado, ou a chave está errada.', email_falhou: 'O Brevo não aceitou o envio. Tente de novo mais tarde.', banido: 'Este Gmail está suspenso ou banido do jogo. Fale com a equipe: crazyfactor.jogo2@gmail.com', den_eu: 'Você não pode denunciar a si mesmo.', den_ja: 'Você já denunciou essa pessoa por esse motivo hoje. A equipe vai conferir.', den_limite: 'Muitas denúncias hoje. Tente amanhã.', pun_equipe: 'Essa conta é da equipe. Só o administrador decide, e ninguém pune a si mesmo.', pun_motivo: 'Escreva o motivo, com pelo menos 5 letras.', pun_poder: 'Isso só o administrador pode fazer.', mod_adulto: 'Primeiro confirme em Idade e conversa que essa pessoa é adulta.', sal_cedo: 'Ainda não dá para receber.', apagar_admin: 'A conta do administrador não pode ser apagada pelo jogo.', apagar_nick: 'O nick não confere. Escreva igual, com maiúsculas e minúsculas.', resp_adulto: 'Só conta de menor de 18 convida um responsável.', resp_ja: 'Seu responsável já está ligado à conta. Para trocar, fale com a equipe pelo Suporte.', resp_email: 'Confira o e-mail. Exemplo: nome@email.com', resp_seu: 'Esse é o seu próprio e-mail. Escreva o do seu responsável.', resp_nao: 'Essa pessoa pediu para não receber convites.', resp_limite: 'Muitos convites por hoje. Tente amanhã.', idade_estranha: 'Essa data não combina com a que você deu antes. Fale com a equipe: crazyfactor.jogo2@gmail.com', doacao_fechada: 'As doações estão fechadas agora.', doacao_falta: 'Para ligar, preencha a chave, o nome e a cidade.', pedido_idade: 'Só adulto confirmado pela equipe pode comprar.', data_ruim: 'Confira a data de nascimento.', idade_ja: 'Sua idade já está anotada. Se errou, fale com a equipe pelo Suporte.', idade_menor: 'Esta conta não disse que é de adulto. Texto e voz continuam fechados.', pedido_ja: 'Você já tem um pedido esperando. Veja em Suporte.', pedido_mudou: 'Os cartões mudaram agora. Volte e abra esta tela de novo.', pedido_nome: 'Escreva o nome e o sobrenome de quem vai pagar, igual aparece no banco.', pedido_cheio: 'Muitos pedidos deste valor agora. Tente outro valor ou volte mais tarde.', pedido_andou: 'Este pedido já mudou de situação. Volte e abra de novo.', pedido_aberto: 'Termine o pedido antes de encerrar a conversa.', pix_id: 'Esse ID não parece certo. Copie do comprovante do banco: começa com E.', pix_repetido: 'Esse Pix já foi usado em outro pedido. Confira o comprovante.', pix_chave: 'Use uma chave Pix aleatória, daquelas com letras, números e traços.', devolver_usado: 'O código acabou de ser usado. Volte e abra o pedido de novo para conferir.', preco_ruim: 'Confira os preços. O mínimo é R$ 2,00.', venda_falta: 'Para ligar, preencha a chave, o nome, a cidade e pelo menos um preço.', codigo_ruim: 'Esse código não existe ou foi cancelado. Confira as letras.', codigo_espere: 'Muitos códigos errados. Espere meia hora e tente de novo.', codigo_usei: 'Você já usou este código.', codigo_venceu: 'Este código venceu.', codigo_acabou: 'Este código já foi usado.', codigo_tem: 'Você já tem este personagem. O código continua valendo: dê para um amigo!', codigo_curto: 'O código próprio precisa de 5 a 16 letras ou números, e vale para um código só.', codigo_existe: 'Já existe um código igual. Escolha outro.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
 };
 const texto = (e) => { if (!e?.tipo) console.error(e); return RECADO[e?.tipo] ?? RECADO.outro; };
@@ -162,16 +163,17 @@ function pintarAvatar() { const b = lobby.querySelector('.avatar i'); if (!b || 
 
 // número no botão do Suporte (resposta nova) e no das Opções (pedidos esperando o administrador)
 function pintarAvisos(onde = lobby) { for (const [q, n] of [['.suporte', eu?.avisos?.suporte], ['.opc:not(.suporte)', (eu?.avisos?.fila ?? 0) + (eu?.avisos?.denuncias ?? 0) + (eu?.avisos?.recursos ?? 0)]]) { const b = onde.querySelector(`header>${q}`) ?? onde.querySelector(q); if (!b) continue; b.querySelector('.bola')?.remove(); if (n) { const x = el('i', 'bola', n > 9 ? '9+' : String(n)); x.setAttribute('aria-label', `${n} ${n === 1 ? 'novo' : 'novos'}`); b.append(x); } } }
-let avisosEm = Date.now();
+let avisosEm = Date.now(), vezes = 0; // evento e loja se revezam na faixa a cada visita
 function pintarFaixa() {
   if (vista !== 'inicio' || virada) return; lobby.querySelector('.virada')?.remove();
-  const aberta = aVenda().filter((x) => !eu.meus.includes(x.id)), poe = (titulo, resto, faz, c = '') => { const f = botao('', `virada ${c}`.trim(), () => faz(f)); f.append(el('b', '', titulo), el('span', '', resto)); lobby.append(f); };
+  const evento = abertos().find((q) => !q.ganhou), aberta = aVenda().filter((x) => !eu.meus.includes(x.id)), poe = (titulo, resto, faz, c = '') => { const f = botao('', `virada ${c}`.trim(), () => faz(f)); f.append(el('b', '', titulo), el('span', '', resto)); lobby.append(f); };
   if (eu.ganhou?.length) poe('Missão completa!', `Você ganhou ${eu.ganhou.join(' e ')}. Toque para ver.`, () => { eu.ganhou = []; personagens(); });
   else if (eu.avisos?.recado) poe('Recado da equipe', 'Toque para ler.', () => telaRecado(eu.avisos.recado));
   else if (eu.avisos?.presente) poe('Chegou um presente para você!', 'Toque para abrir.', () => resgate(eu.avisos.presente));
+  else if (evento && !(aberta.length && vezes % 2)) poe(evento.nome, `${contaDe(evento)}. Prêmio: ${premioEvento(evento)}`, () => verEventos(), 'evento');
   else if (aberta.length) poe(aberta.length > 1 ? `${aberta.length} personagens limitados na loja` : `${aberta[0].nome} na loja`, aberta.length > 1 ? aberta.slice(0, 3).map((x) => x.nome).join(', ') + (aberta.length > 3 ? '…' : '') : `${moeda(aberta[0].preco)} moedas, ${prazo(aberta[0].fim)}`, personagens, 'evento');
 }
-async function lerAvisos() { if (Date.now() - avisosEm < 45000) return; avisosEm = Date.now(); try { const c = await S.minhaConta(); if (c.erro || !eu) return; eu = { ...eu, avisos: c.avisos, moedas: c.moedas, limitados: c.limitados, ganhou: eu.ganhou?.length ? eu.ganhou : c.ganhou }; if (vista === 'inicio') { pintarAvisos(); pintarFaixa(); lobby.querySelector('.moedas')?.replaceWith(dinheiro()); } } catch { /* tenta na próxima */ } }
+async function lerAvisos() { if (Date.now() - avisosEm < 45000) return; avisosEm = Date.now(); try { const c = await S.minhaConta(); if (c.erro || !eu) return; eu = { ...eu, avisos: c.avisos, moedas: c.moedas, limitados: c.limitados, desafios: c.desafios, ganhou: eu.ganhou?.length ? eu.ganhou : c.ganhou }; if (vista === 'inicio') { pintarAvisos(); pintarFaixa(); lobby.querySelector('.moedas')?.replaceWith(dinheiro()); } } catch { /* tenta na próxima */ } }
 let vistoEm = Date.now();
 async function versaoNova() { // o site mudou enquanto o jogo estava aberto? recarrega, só quando a pessoa está parada na tela inicial
   if (!window.VERSAO || Date.now() - vistoEm < 60000) return; vistoEm = Date.now();
@@ -180,7 +182,7 @@ async function versaoNova() { // o site mudou enquanto o jogo estava aberto? rec
 document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'inicio') { versaoNova(); lerAvisos(); } });
 setInterval(() => { if (!document.hidden && vista === 'inicio' && !lobby.hidden) lerAvisos(); }, 60000);
 function inicio() {
-  if (parado()) return;
+  if (parado()) return; vezes++;
   versaoNova();
   if (traje().animal !== meu()) escolher(meu()); if (traje().cor !== eu.cor && eu.cor in CORES) pintarTraje(eu.cor);
   const a = botao('', 'avatar', verPerfil), n = el('span'); n.append(el('b', '', eu.nick), el('small', '', 'Ver perfil')); a.append(el('i'), n);
@@ -630,7 +632,7 @@ function verPerfil(ja) {
   const f = lerFoto(), foto = el('img', 'preso'), d = el('section', 'lateral meuperfil'), dl = el('dl'); foto.alt = `Foto de ${eu.nick} segurando a placa com o nome`; const item = (a, b) => { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); };
   if (perfil?.n) { const n = perfil.n; item('Partidas', moeda(n.partidas)); item('Vitórias e derrotas', `${moeda(n.ganhou)} e ${moeda(n.perdeu)}`); item('Abandonos (AFK)', moeda(n.afk)); item('Eliminações / mortes / votos certos', `${moeda(n.elim)} / ${moeda(n.mortes)} / ${moeda(n.certos)}`); }
   if (!rank) item('Personagens', `${eu.meus.length} de ${Math.max(eu.loja.length, eu.meus.length)}`); if (perfil?.desde && !rank) item('Na nave desde', new Date(perfil.desde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })); if (eu.cargo === 'moderador') item('Cargo', 'Moderador'); else if (eu.cargo === 'administrador' && !perfil?.selos) item('Cargo', 'Administrador');
-  const fim = linha(...(perfil?.ultimas?.length ? [botao('Partidas', 'claro', ultimas)] : []), ...(perfil?.selos ? [botao('Missões', 'claro', verMissoes)] : []), botao('Foto', 'forte', trocarFoto));
+  const fim = linha(...(perfil?.ultimas?.length ? [botao('Partidas', 'claro', ultimas)] : []), ...(perfil?.selos ? [botao('Missões', 'claro', () => verMissoes())] : []), botao('Foto', 'forte', trocarFoto));
   d.append(nomeComSelos(eu.nick, perfil), doisRanks(rank), dl, fim); mostrar('perfil', -.24, [topo('Perfil', inicio), foto, d]); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { foto.src = u; }).catch(() => {});
 }
 function nomeComSelos(nick, p) { // nick, escudo da equipe e até 3 medalhas
@@ -655,7 +657,7 @@ async function verOutro(nick) {
 const abreNick = (e) => { const t = e.target.closest?.('tr[data-nick]'); if (t && (e.type === 'click' || e.key === 'Enter')) verOutro(t.dataset.nick); }; $('resumo').addEventListener('click', abreNick); $('resumo').addEventListener('keydown', abreNick);
 // ---------- missões: progresso de cada selo e quais aparecem no perfil
 async function verMissoes() {
-  const d = el('section', 'lateral largo'), l = el('div', 'missoes'), r = el('p', 'miudo', 'Carregando…'); r.setAttribute('role', 'status'); d.append(r, l); mostrar('ranking', -.24, [topo('Missões', verPerfil), d]);
+  const d = el('section', 'lateral largo'), l = el('div', 'missoes'), r = el('p', 'miudo', 'Carregando…'); r.setAttribute('role', 'status'); d.append(r, l); if (eu.desafios?.length) d.prepend(botao(`Ver eventos (${eu.desafios.length})`, 'claro', () => verEventos(verMissoes))); mostrar('ranking', -.24, [topo('Missões', verPerfil), d]);
   try {
     const m = await S.missoes(); let mostra = m.mostra; const v = eu.valores ?? {}, diz = () => { r.textContent = mostra.length ? `Toque no selo para mostrar no perfil (${mostra.length} de 3)` : `Ganhe selos jogando Clássico ou Rank. Prêmios: ${[1, 2, 3].map((k) => `${NIVEL[k]} ${moeda(v[`selo_${k}`] ?? 0)}`).join(', ')}.`; };
     const pinta = () => { l.replaceChildren(...m.lista.map((q) => { const alvo = q.niveis[q.nivel], b = botao('', '', async () => { if (!q.nivel) return; const era = mostra; mostra = mostra.includes(q.id) ? mostra.filter((x) => x !== q.id) : mostra.length < 3 ? [...mostra, q.id] : mostra; if (mostra === era) { r.textContent = 'Já são 3. Tire um para colocar outro.'; return; } pinta(); diz(); perfil = null; await S.mostrarSelos(mostra).catch((e) => { mostra = era; pinta(); r.textContent = texto(e); }); }), n = el('span'), p = el('progress'); p.max = alvo ?? 1; p.value = alvo ? Math.min(q.n, alvo) : 1; b.disabled = !q.nivel; b.setAttribute('aria-pressed', String(mostra.includes(q.id)));
@@ -677,9 +679,52 @@ function trocarFoto() {
   });
   d.append(el('h2', '', 'Quem aparece'), grupo('Quem aparece', eu.meus.map((id) => [id, nomeDe(id)]), 'animal'), el('h2', '', 'Lado'), grupo('Lado', [[-1, 'Esquerda'], [0, 'Frente'], [1, 'Direita']], 'lado'), r, ok); mostrar('perfil', -.24, [topo('Trocar foto', verPerfil), foto, d]); pinta();
 }
+// ---------- eventos com meta e prêmio. O banco conta e entrega; aqui só mostra
+const abertos = () => (eu.desafios ?? []).filter((q) => Date.parse(q.inicio) <= Date.now() && Date.parse(q.fim) > Date.now());
+const ultimoDia = (f) => new Date(Date.parse(f) - 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }), diaBr = (n = 0) => new Date(Date.now() + n * 864e5).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+const contaDe = (q) => `${q.para}: ${moeda(q.feito)} de ${moeda(q.meta)}`, gentePedida = (n) => (n < 2 ? 'Vale até sozinho com bonecos.' : `Só partidas online com ${n} pessoas ou mais, sem contar bonecos.`);
+const premioEvento = (q) => premioDe({ moedas: q.moedas, nome: q.personagem && (eu.limitados?.find((x) => x.id === q.personagem)?.nome ?? nomeDe(q.personagem)) });
+function verEventos(volta = inicio) {
+  const d = el('section', 'lateral largo'), l = el('div', 'eventos'), lista = eu.desafios ?? []; d.append(l); if (!lista.length) l.append(el('p', 'explica', 'Nenhum evento aberto agora.'));
+  for (const q of lista) {
+    const x = el('article', q.ganhou ? 'ganhou' : ''), foto = el('div', 'premiado'), n = el('div'), p = el('progress'), vai = Date.parse(q.inicio) > Date.now(); p.max = q.meta; p.value = q.feito; p.setAttribute('aria-label', contaDe(q));
+    if (q.personagem) foto.append(retrato(q.personagem, true)); else foto.append(icone('presente')); foto.append(el('b', '', premioEvento(q)));
+    n.append(el('h2', '', q.nome), el('p', '', `${q.para}: ${moeda(q.meta)}`), p, el('em', '', q.ganhou ? 'Completo! O cartão é seu.' : vai ? `Começa em ${diaBr((Date.parse(q.inicio) - Date.now()) / 864e5)}` : `${moeda(q.feito)} de ${moeda(q.meta)}, até ${ultimoDia(q.fim)}`), el('small', '', gentePedida(q.gente) + (q.missao === 'seguidas' ? ' Perder ou abandonar zera a sequência.' : ''))); x.append(foto, n); l.append(x);
+  }
+  if (lista.some((q) => q.personagem && eu.meus.includes(q.personagem) && !q.ganhou)) d.append(el('p', 'miudo', 'Se você já tem o personagem do prêmio, o cartão vem com metade do preço dele em moedas.'));
+  mostrar('ranking', .24, [topo('Eventos', () => volta()), d]);
+}
+async function painelEventos(dados) { // só o administrador
+  const d = el('section', 'lateral largo'), r = el('p', 'miudo', 'Carregando…'), l = el('div', 'historico codigos'), novo = botao('Criar evento', 'forte', () => {}); r.setAttribute('role', 'status'); novo.disabled = true; d.append(novo, r, l); mostrar('ranking', .24, [topo('Eventos', administracao), d]);
+  try {
+    const a = dados?.lista ? dados : await S.adminDesafios(); if (a.erro) { r.textContent = RECADO[a.erro] ?? RECADO.outro; return; } novo.disabled = false; novo.onclick = () => criarEvento(a); r.textContent = a.lista.length ? 'Toque no evento para ver ou encerrar.' : 'Nenhum evento ainda.';
+    for (const q of a.lista) { const acabou = Date.parse(q.fim) <= Date.now(), vai = Date.parse(q.inicio) > Date.now(), b = botao('', acabou ? 'gasto' : '', () => umEvento(q, a)); b.append(el('b', '', q.nome), el('span', '', `${q.para}: ${moeda(q.meta)}`), el('span', '', premioDe({ moedas: q.moedas, nome: a.personagens.find((x) => x.id === q.personagem)?.nome })), el('em', '', acabou ? 'Acabou' : vai ? `Começa ${new Date(q.inicio).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : `Até ${ultimoDia(q.fim)}`)); l.append(b); }
+  } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = e.tipo === 'falta' ? 'Rode o arquivo eventos.sql no Supabase.' : texto(e); }
+}
+function umEvento(q, a) {
+  const d = el('section', 'lateral'), dl = el('dl'), r = el('p', 'recado'), item = (x, y) => { const z = el('div'); z.append(el('dt', '', x), el('dd', '', y)); dl.append(z); }; r.hidden = true; r.setAttribute('role', 'alert');
+  item('Meta', `${q.para}: ${moeda(q.meta)}`); item('Prêmio', premioDe({ moedas: q.moedas, nome: a.personagens.find((x) => x.id === q.personagem)?.nome })); item('Pessoas na partida', q.gente < 2 ? 'Tanto faz' : `${q.gente} ou mais`); item('Começa', diaHora(q.inicio)); item('Acaba', Date.parse(q.fim) <= Date.now() ? 'Acabou' : `Fim do dia ${ultimoDia(q.fim)}`); item('Já ganharam', moeda(q.ganharam)); d.append(dl, r);
+  if (Date.parse(q.fim) > Date.now()) { d.append(el('p', 'miudo', 'Se encerrar antes, quem já cumpriu a meta ainda recebe.')); const b = botao('Encerrar agora', 'claro', () => {}); duasVezes(b, 'Confirmar: encerrar', async () => { const n = await tentar((t) => { r.textContent = t; r.hidden = !t; }, () => S.encerrarDesafio(q.id)); if (n) painelEventos(n); }); d.append(b); }
+  mostrar('perfil', .24, [topo(q.nome, () => painelEventos(a)), d]);
+}
+function criarEvento(a) {
+  const d = el('section', 'lateral'), l = el('div', 'ajustes'), r = el('p', 'recado'), v = { missao: 0, meta: 3, gente: 4, premio: 0, moedas: 1000, espera: 0, dias: 7 }, quem = [null, ...a.personagens]; r.setAttribute('role', 'alert'); let certo = false; const diz = (t) => { r.textContent = t; r.hidden = !t; };
+  const x = el('div'), nome = el('input'); Object.assign(nome, { autocomplete: 'off', maxLength: 40, placeholder: 'Ex.: Semana das tarefas' }); nome.setAttribute('aria-label', 'Nome do evento'); nome.addEventListener('input', () => { certo = false; pinta(); }); x.append(el('small', '', 'Nome do evento'), nome); l.append(x);
+  const passo = passos(l, () => { certo = false; pinta(); }), missao = () => a.missoes[v.missao];
+  const linhas = [passo('O que fazer', () => missao().para, (k) => { v.missao = (v.missao + k + a.missoes.length) % a.missoes.length; v.meta = missao().id === 'seguidas' ? 3 : missao().id === 'tarefas' ? 30 : 10; }), passo('Quantas vezes', () => String(v.meta), (k) => { v.meta = roda(missao().id === 'seguidas' ? [2, 3, 4, 5, 6, 7, 8, 10] : [1, 3, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500], v.meta, k); }),
+    passo('Personagem', () => quem[v.premio]?.nome ?? 'Nenhum', (k) => { v.premio = (v.premio + k + quem.length) % quem.length; }), passo('Moedas', () => (v.premio ? 'Nenhuma' : moeda(v.moedas)), (k) => { v.premio = 0; v.moedas = roda([100, 200, 300, 500, 1000, 1500, 2000, 3000, 5000, 8000, 10000], v.moedas, k); }),
+    passo('Começa', () => (v.espera ? `${diaBr(v.espera)}, meia-noite` : 'Agora'), (k) => { v.espera = Math.max(0, Math.min(60, v.espera + k)); }), passo('Dura', () => `${v.dias === 1 ? '1 dia' : `${v.dias} dias`}, até ${diaBr(v.espera + v.dias - 1)}`, (k) => { v.dias = roda([1, 2, 3, 5, 7, 10, 15, 20, 30, 45, 60, 90], v.dias, k); }),
+    passo('Pessoas na partida', () => (v.gente < 2 ? 'Tanto faz' : `${v.gente} ou mais`), (k) => { v.gente = roda([1, 2, 4, 6, 8, 10], v.gente, k); })];
+  const ok = botao('', 'forte', async () => {
+    if (ok.disabled) return; const n = nome.value.trim(); if (n.length < 3) return diz(RECADO.evento_nome); if (!certo) { certo = true; ok.textContent = `Confirmar: ${premioDe({ moedas: v.premio ? 0 : v.moedas, nome: quem[v.premio]?.nome })}`; return; } ok.disabled = true;
+    const q = await tentar(diz, () => S.criarDesafio({ nome: n, missao: missao().id, meta: v.meta, gente: v.gente, moedas: v.premio ? 0 : v.moedas, personagem: quem[v.premio]?.id ?? null, espera: v.espera, dias: v.dias })); if (q) { S.minhaConta().then((c) => { if (!c.erro && eu) eu = c; }).catch(() => {}); return painelEventos(q); } const erro = r.textContent; ok.disabled = certo = false; pinta(); diz(erro);
+  });
+  const pinta = () => { diz(''); for (const f of linhas) f(); ok.textContent = 'Criar evento'; };
+  d.append(l, r, ok); mostrar('personagens criando', .24, [topo('Criar evento', () => painelEventos(a)), d]); pinta();
+}
 // ---------- painel do administrador: liberar Míticos e eventos. O banco confere o cargo em cada pedido
 async function painelLoja(dados) {
-  const d = el('section', 'lateral largo'), r = el('p', 'miudo', 'Carregando…'), g = el('div', 'grade'); r.setAttribute('role', 'status'); d.append(r, g); mostrar('ranking', .24, [topo('Míticos e eventos', administracao), d]);
+  const d = el('section', 'lateral largo'), r = el('p', 'miudo', 'Carregando…'), g = el('div', 'grade'); r.setAttribute('role', 'status'); d.append(r, g); mostrar('ranking', .24, [topo('Míticos e limitados', administracao), d]);
   try {
     const a = dados?.lista ? dados : await S.adminLoja(); if (a.erro) { r.textContent = RECADO[a.erro] ?? RECADO.outro; return; }
     r.textContent = 'Toque no personagem para liberar ou tirar da loja.';
@@ -690,7 +735,7 @@ const passos = (l, depois) => (nome, mostra, muda) => { const x = el('div'), t =
 const roda = (lista, n, k) => { const i = k > 0 ? lista.findIndex((x) => x > n) : lista.findLastIndex((x) => x < n); return i < 0 ? n : lista[i]; };
 function administracao() {
   const g = el('div', 'grade itens'), d = el('section', 'lateral'), t = (a, b, faz) => { const x = botao('', '', faz); x.append(el('b', '', a), el('small', '', b)); g.append(x); };
-  t('Míticos e eventos', 'Liberar na loja', () => painelLoja()); t('Códigos de presente', 'Criar e ver', () => painelPresentes());  { const k = eu.avisos?.pedidos ?? 0, s = (eu.avisos?.fila ?? 0) - k; t('Pedidos de cartão', k ? `${k} esperando` : 'Aprovar presentes', () => painelSuporte(null, true)); t('Suporte', s > 0 ? `${s} esperando` : 'Dúvidas dos jogadores', () => painelSuporte()); t('Idade e conversa', 'Liberar texto e voz', () => painelIdades()); t('Doações', 'Ligar e chave Pix', () => painelDoacao()); t('Denúncias', eu.avisos?.denuncias ? `${eu.avisos.denuncias} para conferir` : 'Conferir e punir', () => painelDenuncias()); t('Equipe e punições', eu.avisos?.recursos ? `${eu.avisos.recursos} ${eu.avisos.recursos === 1 ? 'recurso' : 'recursos'}` : 'Moderadores e recursos', () => painelEquipe()); } d.append(g); mostrar('loja', .24, [topo('Administração', opcoes), d]);
+  t('Eventos', 'Meta e prêmio', () => painelEventos()); t('Míticos e limitados', 'Liberar na loja', () => painelLoja()); t('Códigos de presente', 'Criar e ver', () => painelPresentes());  { const k = eu.avisos?.pedidos ?? 0, s = (eu.avisos?.fila ?? 0) - k; t('Pedidos de cartão', k ? `${k} esperando` : 'Aprovar presentes', () => painelSuporte(null, true)); t('Suporte', s > 0 ? `${s} esperando` : 'Dúvidas dos jogadores', () => painelSuporte()); t('Idade e conversa', 'Liberar texto e voz', () => painelIdades()); t('Doações', 'Ligar e chave Pix', () => painelDoacao()); t('Denúncias', eu.avisos?.denuncias ? `${eu.avisos.denuncias} para conferir` : 'Conferir e punir', () => painelDenuncias()); t('Equipe e punições', eu.avisos?.recursos ? `${eu.avisos.recursos} ${eu.avisos.recursos === 1 ? 'recurso' : 'recursos'}` : 'Moderadores e recursos', () => painelEquipe()); } d.append(g); mostrar('loja', .24, [topo('Administração', opcoes), d]);
 }
 // ---------- códigos de presente
 const estadoDe = (g) => (g.cancelado ? 'Cancelado' : g.usos >= g.max ? 'Usado' : Date.parse(g.fim) <= Date.now() ? 'Venceu' : g.max > 1 ? `${moeda(g.usos)} de ${moeda(g.max)}` : 'Livre');
