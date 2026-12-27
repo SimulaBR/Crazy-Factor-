@@ -803,7 +803,8 @@ export function criarMotor({ ausente = 120000 } = {}) {
     }
     if (d.m && typeof d.m === 'object' && n_(d.m.i, 0, 1e9) > (o.falaN ?? 0)) {
       o.falaN = d.m.i; const x = String(d.m.x ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 80);
-      if (x && h - (o.falou ?? -9) > .6 && !J.y.includes(id)) { o.falou = h; o.fala = { i: (o.fala?.i ?? 0) + 1, x, dono: vivo ? 0 : 1 }; if (R.naMesa(J) && vivo) { acusar(id, x); responderBonecos(id, x); } }
+      const pr = !!x && R.frasePronta(x, SALAS_FALADAS, [...outros.values()].map((q) => q.nome));
+      if (x && (pr || livres.has(id)) && h - (o.falou ?? -9) > .6 && !J.y.includes(id)) { o.falou = h; o.fala = { i: (o.fala?.i ?? 0) + 1, x, pr, dono: vivo ? 0 : 1 }; if (R.naMesa(J) && vivo) { acusar(id, x); responderBonecos(id, x); } }
     }
     if (Array.isArray(d.z) && !vivo && ehAlma(id) && Object.hasOwn(N.porId, d.z[1]) && h - (o.piscou ?? -99) > 8 && n_(d.z[0], 0, 1e9) > (o.pisca?.[0] ?? 0)) { o.piscou = h; o.pisca = [d.z[0], d.z[1]]; }
     if (Array.isArray(d.q)) for (const r of d.q.slice(-4)) {
@@ -837,6 +838,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
       g: J.g.map((g) => [...g.slice(0, 6), 0, '']), h: R.naMesa(J) || N.espacoEm(eu_?.pos.x ?? 0, eu_?.pos.z ?? 0, andar, .3)?.id === 'lab' ? J.h : J.h.map(([, v]) => [-1, v]),
       c: morto || J.f !== 'jogo' ? J.c : J.c.filter((c) => { const p = pontoCorpo(c); return Math.abs((p.y ?? 0) - (eu_?.pos.y ?? 0)) < LADO - 2.6; }) };
   }
+  const livres = new Set(), SALAS_FALADAS = [...N.ESPACOS.filter((e) => e.sala).map((e) => naSala(e.id)), 'no corredor'];
   function pacote(id, inteiro) { // só o que mudou desde o último envio para esta pessoa
     const o = outros.get(id); if (!o) return null; if (inteiro || !o.enviado) o.enviado = { g: {}, l: new Map(), v: -1 };
     const e = o.enviado, r = {}, morto = J.d.includes(id) || J.f !== 'jogo', andar = N.andarDe(o.pos.y);
@@ -844,7 +846,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
     for (const q of outros.values()) {
       if (q.id === id) continue; let a = e.l.get(q.id); const x = {}, novo = !a; if (novo) { e.l.set(q.id, a = {}); Object.assign(x, { t: 1, ...(q.bot ? { bot: true } : {}) }); }
       const some = !morto && (ehAlma(q.id) || Math.abs(q.pos.y - o.pos.y) > (N.andarDe(q.pos.y) === N.NO_DUTO ? 1 : LADO - 2.6)), v = some ? { oc: 1 } : { oc: 0, p: redondos([q.pos.x, q.pos.z, q.rumo, q.pos.y]), a: q.anim ?? ['Parado', 0, 1], w: q.armario | 0, d: q.dig | 0, f: q.luz | 0, off: q.bot || q.ligado ? 0 : 1 }, vis = quem(R.parece(J, q.id)); Object.assign(v, { an: vis.animal, c: vis.cor, n: vis.nome, rk: vis.rk ?? null }); // disfarçado vai com a cara do outro
-      if (q.fala && (!some || R.naMesa(J)) && (!q.fala.dono || J.d.includes(id))) v.m = { i: q.fala.i, x: q.fala.x }; if (q.pisca) v.z = q.pisca;
+      if (q.fala && (q.bot || q.fala.pr || livres.has(id)) && (!some || R.naMesa(J)) && (!q.fala.dono || J.d.includes(id))) v.m = { i: q.fala.i, x: q.fala.x }; if (q.pisca) v.z = q.pisca;
       for (const k in v) { const s = JSON.stringify(v[k]); if (a[k] !== s) { a[k] = s; x[k] = v[k]; } }
       if (Object.keys(x).length) l.push([q.id, x]);
     }
@@ -860,6 +862,7 @@ export function criarMotor({ ausente = 120000 } = {}) {
     get J() { return J; }, get encerrado() { return encerrado; }, N, R, outros, bonecos, robos, carro, nave, decidir, mudarPartida, visao, pacote, receber, passo,
     feitos: (id) => feitos.get(id) ?? {}, eliminou: (id) => deGente.get(id) | 0, acabarFase() { faseFim = 0; }, regras(o) { J = { ...J, o: { ...J.o, ...o } }; },
     pessoa(id, { nome, animal, cor, rk = null }) { const n = outros.size, l = lugar(n); outros.set(id, { id, nome, animal, cor, rk, pos: { x: l.x, y: 0, z: l.z }, rumo: l.rumo, armario: 0, anim: ['Parado', 0, 1], ligado: false, visto: D(), sorte: 0 }); },
+    livre(id, v) { if (v) livres.add(id); else livres.delete(id); }, // texto livre: quem não tem não manda nem recebe
     boneco(n, { nome, animal, cor }) { const l = lugar(outros.size), b = { ...criarBoneco(`b${n}`, animal, cor, nome), x: l.x, z: l.z, rumo: l.rumo }; bonecos.push(b); atualizarOutro(b.id, { an: b.animal, c: b.cor, n: b.nome, p: [b.x, b.z, b.rumo, 0], a: [b.anim, 0, 1], m: { i: 0, x: '' } }); },
     comecar(rank, antes = {}) { mudarPartida(R.comecar(J, [...outros.keys()], rank ? bonecos.map((b) => b.id) : [], pessoasS().map((o) => o.id), antes)); return J.f === 'papel'; },
     ligar(id, v) { const o = outros.get(id); if (!o) return; o.ligado = v; o.visto = D(); if (v) { ausentes.delete(id); o.pedidoN = 0; o.falaN = 0; o.enviado = null; o.volta = J.f === 'jogo' ? [arred(o.pos.x), arred(o.pos.z), arred(o.pos.y)] : null; if (N.andarDe(o.pos.y) !== N.NO_DUTO && J.f === 'jogo') { const y = N.yDo(N.andarDe(o.pos.y)), q = { x: o.pos.x, z: o.pos.z }; N.colidir(q, RAIO, N.andarDe(o.pos.y)); if (N.naCabine(o.pos.x, o.pos.z)) o.volta = [arred(o.pos.x), arred(o.pos.z), arred(o.pos.y)]; else { Object.assign(o.pos, { x: q.x, z: q.z, y }); o.volta = [arred(q.x), arred(q.z), arred(y)]; } } o.armario = 0; o.movEm = D() / 1000; } },

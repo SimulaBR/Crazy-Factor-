@@ -40,7 +40,7 @@ export class Portaria {
     let rk = null; try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/meu_rank`, { method: 'POST', headers: { apikey: CHAVE.trim(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }), q = r.ok ? await r.json() : null; if (Number.isInteger(q?.t)) rk = q.t; } catch { /* sem símbolo */ }
     let id = ''; try { id = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch { /* sem número */ } if (typeof id !== 'string' || !id) return this.mandar(f, { t: 'erro', e: 'sessao' });
     let g = ''; for (const [q, b] of this.todos()) if (b.id === id) { g = b.g || g; this.por(q, b, { velho: 1 }); this.mandar(q, { t: 'erro', e: 'outro' }); q.close(4001, 'outro aparelho'); }
-    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, rk, g: '', busca: 0 });
+    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, tx: c.idade?.texto === true ? 1 : 0, vz: c.idade?.voz === true ? 1 : 0, rk, g: '', busca: 0 });
     const v = await this.s.get(`j:${id}`); if (v && agora() - v.em < DURA_VOLTA) this.mandar(f, { t: 'volta', sala: v.sala, b: v.b });
     g = String(d.g || g || ''); if (g) await this.entrar(f, a, g, true); if (!a.g) this.mandar(f, { t: 'grupo', c: '', l: [] }); this.mandar(f, { t: 'pronto' });
   }
@@ -103,7 +103,7 @@ export class Portaria {
     if (alarme) await this.s.setAlarm(alarme); this.avisarFila();
   }
   async abrir(vai, tam, modo) {
-    const id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, b: hexa(16) })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
+    const id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, tx: b.tx === 1, vz: b.vz === 1, b: hexa(16) })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
     try {
       const r = await this.env.SALA.get(this.env.SALA.idFromName(id), { locationHint: 'sam' }).fetch('https://sala/preparar', { method: 'POST', body: JSON.stringify({ id, modo, gente, bots: Math.max(0, tam - gente.length) }) }); if (!r.ok) throw new Error(`sala ${r.status}`);
       for (const [i, [f]] of vai.entries()) { await this.s.put(`j:${gente[i].uid}`, { sala: id, b: gente[i].b, em: agora() }); this.mandar(f, { t: 'sala', sala: id, b: gente[i].b, n: gente.length }); }

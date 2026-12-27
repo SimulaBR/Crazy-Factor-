@@ -119,7 +119,9 @@ input:focus{outline:0;border-color:#12a3a8}
 #conversa i{vertical-align:-3px;margin-right:6px}
 #prontas{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;margin:0 -12px;padding:0 12px}#prontas::-webkit-scrollbar{display:none}
 #prontas button{flex:none;height:40px;padding:0 13px;border-radius:20px;background:#ff8a1f;color:#10232c;font-size:15px;white-space:nowrap}#prontas .volta{background:#f4f6f4}#prontas button:disabled{opacity:.55}
-#falaMesa{display:flex;gap:8px}
+#falaMesa{display:flex;gap:8px}#falaMesa[hidden]{display:none}
+#prontasPerto{display:flex;flex-wrap:wrap;gap:6px;max-height:9.5em;overflow-y:auto;touch-action:pan-x pan-y;flex:1}#prontasPerto[hidden],#falar.sofrases :is(input,form>button,#falar>button){display:none}#falar.sofrases>button{display:none}#falar #prontasPerto button{height:40px;padding:0 13px;border-radius:20px;font-size:15px;color:#10232c}#falar #prontasPerto .volta{background:#f4f6f4}
+.sofrases #prontas{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;max-height:min(46vmin,190px);touch-action:pan-x pan-y;align-content:flex-start}
 #falaMesa button{height:44px;padding:0 16px;border-radius:14px;background:#12a3a8;color:#fff}
 #mesa.digitando{grid-template-columns:minmax(0,1fr)}
 #mesa.digitando :is(#mesaVotos,#prontas){display:none}

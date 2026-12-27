@@ -1,6 +1,6 @@
 // Som dos animais, com distância e lado. O navegador só libera áudio depois de um toque: iniciar() vem do botão de entrar.
-import { SONS, VOLTA_CARRINHO } from './sons.js?v=261227161343';
-import { criarRadio } from './radio.js?v=261227161343';
+import { SONS, VOLTA_CARRINHO } from './sons.js?v=261227163612';
+import { criarRadio } from './radio.js?v=261227163612';
 
 let ctx = null, saida = null, ligado = true;
 const prontos = new Map();

@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227161343';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227161343';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227161343';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227161343';
-import { CORES } from './trocaCor.js?v=261227161343';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227161343';
-import * as S from './servidor.js?v=261227161343';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227161343';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227163612';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227163612';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227163612';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227163612';
+import { CORES } from './trocaCor.js?v=261227163612';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227163612';
+import * as S from './servidor.js?v=261227163612';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227163612';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -15,7 +15,7 @@ const RECADO = {
   errado: 'Gmail ou senha incorretos.', confirmar: 'Falta abrir o link que enviamos para o seu Gmail.', fraca: 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.', mesma: 'Essa já é a sua senha. Escolha outra.',
   gmail: 'Esse Gmail não parece certo.', existe: 'Este Gmail já tem conta. Entre ou use "Esqueci a senha".', correio: 'O envio de e-mails do jogo ainda não foi configurado.', sessao: 'Sua entrada venceu. Entre de novo.',
   falta: 'O servidor do jogo ainda não está completo. Avise o administrador.', servidor: 'O servidor não respondeu direito. Tente de novo em instantes.', outro: 'Não deu certo. Tente de novo.',
-  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', chamado_curto: 'Conte um pouco mais, com pelo menos 10 letras.', chamado_muitos: 'Você já tem 3 pedidos abertos. Espere a resposta ou continue em um deles.', chamado_dia: 'Você já mandou muitos pedidos hoje. Tente amanhã.', chamado_fechado: 'Este pedido foi encerrado. Abra outro se precisar.', codigo_outro: 'Este código foi reservado para outra conta.', para_ninguem: 'Não achei esse nick. Confira como está no perfil da pessoa.', para_um: 'Código para um nick vale para uma pessoa e um código só.', para_tem: 'Essa pessoa já tem este personagem.', email_ja: 'Este e-mail já foi enviado.', email_limite: 'O limite de e-mails de hoje acabou.', email_chave: 'Falta a chave do Brevo no Supabase (BREVO_CHAVE).', email_remetente: 'O Brevo não tem um remetente confirmado, ou a chave está errada.', email_falhou: 'O Brevo não aceitou o envio. Tente de novo mais tarde.', pedido_ja: 'Você já tem um pedido esperando. Veja em Suporte.', pedido_mudou: 'Os cartões mudaram agora. Volte e abra esta tela de novo.', pedido_nome: 'Escreva o nome e o sobrenome de quem vai pagar, igual aparece no banco.', pedido_cheio: 'Muitos pedidos deste valor agora. Tente outro valor ou volte mais tarde.', pedido_andou: 'Este pedido já mudou de situação. Volte e abra de novo.', pedido_aberto: 'Termine o pedido antes de encerrar a conversa.', pix_id: 'Esse ID não parece certo. Copie do comprovante do banco: começa com E.', pix_repetido: 'Esse Pix já foi usado em outro pedido. Confira o comprovante.', pix_chave: 'Use uma chave Pix aleatória, daquelas com letras, números e traços.', devolver_usado: 'O código acabou de ser usado. Volte e abra o pedido de novo para conferir.', preco_ruim: 'Confira os preços. O mínimo é R$ 2,00.', venda_falta: 'Para ligar, preencha a chave, o nome, a cidade e pelo menos um preço.', codigo_ruim: 'Esse código não existe ou foi cancelado. Confira as letras.', codigo_espere: 'Muitos códigos errados. Espere meia hora e tente de novo.', codigo_usei: 'Você já usou este código.', codigo_venceu: 'Este código venceu.', codigo_acabou: 'Este código já foi usado.', codigo_tem: 'Você já tem este personagem. O código continua valendo: dê para um amigo!', codigo_curto: 'O código próprio precisa de 5 a 16 letras ou números, e vale para um código só.', codigo_existe: 'Já existe um código igual. Escolha outro.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
+  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', chamado_curto: 'Conte um pouco mais, com pelo menos 10 letras.', chamado_muitos: 'Você já tem 3 pedidos abertos. Espere a resposta ou continue em um deles.', chamado_dia: 'Você já mandou muitos pedidos hoje. Tente amanhã.', chamado_fechado: 'Este pedido foi encerrado. Abra outro se precisar.', codigo_outro: 'Este código foi reservado para outra conta.', para_ninguem: 'Não achei esse nick. Confira como está no perfil da pessoa.', para_um: 'Código para um nick vale para uma pessoa e um código só.', para_tem: 'Essa pessoa já tem este personagem.', email_ja: 'Este e-mail já foi enviado.', email_limite: 'O limite de e-mails de hoje acabou.', email_chave: 'Falta a chave do Brevo no Supabase (BREVO_CHAVE).', email_remetente: 'O Brevo não tem um remetente confirmado, ou a chave está errada.', email_falhou: 'O Brevo não aceitou o envio. Tente de novo mais tarde.', pedido_idade: 'Só adulto confirmado pela equipe pode comprar.', data_ruim: 'Confira a data de nascimento.', idade_ja: 'Sua idade já está anotada. Se errou, fale com a equipe pelo Suporte.', idade_menor: 'Esta conta não disse que é de adulto. Texto e voz continuam fechados.', pedido_ja: 'Você já tem um pedido esperando. Veja em Suporte.', pedido_mudou: 'Os cartões mudaram agora. Volte e abra esta tela de novo.', pedido_nome: 'Escreva o nome e o sobrenome de quem vai pagar, igual aparece no banco.', pedido_cheio: 'Muitos pedidos deste valor agora. Tente outro valor ou volte mais tarde.', pedido_andou: 'Este pedido já mudou de situação. Volte e abra de novo.', pedido_aberto: 'Termine o pedido antes de encerrar a conversa.', pix_id: 'Esse ID não parece certo. Copie do comprovante do banco: começa com E.', pix_repetido: 'Esse Pix já foi usado em outro pedido. Confira o comprovante.', pix_chave: 'Use uma chave Pix aleatória, daquelas com letras, números e traços.', devolver_usado: 'O código acabou de ser usado. Volte e abra o pedido de novo para conferir.', preco_ruim: 'Confira os preços. O mínimo é R$ 2,00.', venda_falta: 'Para ligar, preencha a chave, o nome, a cidade e pelo menos um preço.', codigo_ruim: 'Esse código não existe ou foi cancelado. Confira as letras.', codigo_espere: 'Muitos códigos errados. Espere meia hora e tente de novo.', codigo_usei: 'Você já usou este código.', codigo_venceu: 'Este código venceu.', codigo_acabou: 'Este código já foi usado.', codigo_tem: 'Você já tem este personagem. O código continua valendo: dê para um amigo!', codigo_curto: 'O código próprio precisa de 5 a 16 letras ou números, e vale para um código só.', codigo_existe: 'Já existe um código igual. Escolha outro.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
 };
 const texto = (e) => { if (!e?.tipo) console.error(e); return RECADO[e?.tipo] ?? RECADO.outro; };
 let eu = null, vista = '', confirmar = '', perfil = null;
@@ -79,6 +79,19 @@ function telaNick(usado) {
 function telaAviso(titulo, t, b = 'Voltar para entrar', faz = () => telaEntrar()) { tela('entrada', titulo, [el('p', 'explica', t), botao(b, 'forte', faz)]); }
 async function sairDaConta() { sairDaFila(); tela('entrada', '', [el('p', 'explica', 'Saindo…')]); await S.sair(); telaEntrar(); }
 
+// ---------- idade: guarda só a faixa. Todo mundo começa com frases prontas; adulto confirmado pela equipe ganha texto e voz
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const situacaoConversa = () => { const i = eu.idade, l = [i.texto && 'texto livre', i.voz && 'voz'].filter(Boolean); return l.length ? `Conversa: frases prontas, ${l.join(' e ')}.` : i.faixa === 'adulto' ? 'Conversa: só frases prontas. Texto e voz abrem quando a equipe confirma que a conta é de um adulto.' : 'Conversa: só frases prontas, para a sua proteção.'; };
+function telaIdade() {
+  const lista = (nome, rotulo, itens) => { const l = el('label', '', rotulo), s = el('select'); s.name = nome; s.id = `c_${nome}`; const v = el('option', '', '–'); v.value = ''; s.append(v, ...itens.map(([k, t]) => { const o = el('option', '', t); o.value = k; return o; })); l.append(s); return l; }, n = (a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => a + Math.sign(b - a) * i).map((x) => [x, String(x)]), ano = new Date().getFullYear();
+  const caixa = el('div', 'data'); caixa.append(lista('dia', 'Dia', n(1, 31)), lista('mes', 'Mês', MESES.map((m, i) => [i + 1, m])), lista('ano', 'Ano', n(ano, ano - 100)));
+  tela('entrada', 'Quando você nasceu?', [formulario([caixa], 'Continuar', async ({ dia, mes, ano: a }) => {
+    if (!dia || !mes || !a) return 'Escolha o dia, o mês e o ano.'; const d = new Date(Date.UTC(a, mes - 1, dia)); if (d.getUTCDate() !== Number(dia) || d > new Date()) return RECADO.data_ruim;
+    const r = await S.dizerIdade(d.toISOString().slice(0, 10)); if (r.erro && r.erro !== 'idade_ja') return RECADO[r.erro] ?? RECADO.outro;
+    telaAviso('Conversa protegida', r.faixa === 'adulto' ? 'Nas partidas, todos conversam por frases prontas. Texto livre e voz abrem só para adultos que a equipe confirmar.' : 'Nas partidas, você conversa por frases prontas. Assim ninguém manda recado estranho para você. Nunca conte seu nome completo, endereço, escola ou telefone.', 'Entendi', () => abrir());
+  }), el('p', 'explica', 'Responda a data certa. O jogo guarda só a sua faixa de idade, não a data.'), linha(botao('Sair', 'claro', sairDaConta))]);
+}
+
 // ---------- depois de entrar
 async function abrir(nick) {
   tela('entrada', '', [el('p', 'explica', 'Entrando…')]);
@@ -86,6 +99,7 @@ async function abrir(nick) {
     const d = await S.minhaConta(nick);
     if (d.erro === 'nick') return telaNick(d.valido); if (d.erro) { await S.sair(); return telaEntrar(RECADO[d.erro] ?? RECADO.outro); }
     eu = d; perfil = null; if (d.cor in CORES) pintarTraje(d.cor);
+    if (d.idade && !d.idade.faixa) return telaIdade(); // antes de tudo; banco antigo não tem essa pergunta
     S.meuPerfil().then((p) => { perfil = p; pintarAvatar(); }).catch(() => {}); lerRank();
     const cartao = pegarCodigo(); if (d.meus.length) escolher(meu()); if (cartao) return resgate(cartao); if (!d.meus.length) return personagens(); if (temSalas && (convite || pendente())) return classico(); inicio();
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); telaAviso('Não deu para entrar', texto(e), 'Tentar de novo', () => abrir(nick)); }
@@ -310,7 +324,7 @@ async function suporte(dados) {
 function novoChamado() {
   const d = el('section', 'lateral largo escrever'), f = el('form', 'pedido'), g = el('div', 'fichas'), t = caixaTexto('O que aconteceu? Conte quando foi e o que você estava fazendo.'), c = el('input'), r = el('p', 'recado'), b = el('button', 'forte', 'Enviar'); let tipo = ''; const diz = (x) => { r.textContent = x; r.hidden = !x; }; diz(''); r.setAttribute('role', 'alert'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Assunto');
   Object.assign(c, { maxLength: 24, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código do cartão' }); c.setAttribute('aria-label', 'Código do cartão'); c.hidden = true;
-  for (const [k, n] of Object.entries(ASSUNTOS)) { if (k === 'cartao') continue; const x = botao(n, '', () => { tipo = k; for (const y of g.children) y.setAttribute('aria-pressed', String(y === x)); c.hidden = !['codigo', 'reembolso'].includes(k); diz(''); }); x.setAttribute('aria-pressed', 'false'); g.append(x); }
+  for (const [k, n] of Object.entries(ASSUNTOS)) { if (['cartao', 'reembolso'].includes(k)) continue; const x = botao(n, '', () => { tipo = k; for (const y of g.children) y.setAttribute('aria-pressed', String(y === x)); c.hidden = !['codigo', 'reembolso'].includes(k); diz(''); }); x.setAttribute('aria-pressed', 'false'); g.append(x); }
   f.append(g, c, t, r, b); f.noValidate = true; f.addEventListener('submit', async (e) => {
     e.preventDefault(); if (b.disabled) return; document.activeElement?.blur(); if (!tipo) return diz('Escolha o assunto.'); if (t.value.trim().length < 10) return diz(RECADO.chamado_curto); if (!c.hidden && !c.value.trim()) return diz('Digite o código do cartão.'); b.disabled = true; b.textContent = 'Enviando…';
     try { const q = await S.abrirChamado(tipo, t.value.trim(), c.hidden ? '' : c.value, { versao: window.VERSAO ?? '', aparelho: navigator.userAgent, tela: `${innerWidth}x${innerHeight}` }); if (!q.erro) return suporte(q.lista); diz(RECADO[q.erro] ?? RECADO.outro); } catch (x) { if (x.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(texto(x)); } b.disabled = false; b.textContent = 'Enviar';
@@ -404,7 +418,23 @@ function pedidoDaEquipe(q) { // conferir o Pix, aprovar, recusar e devolver
   } else d.append(r);
   return d;
 }
-async function venda() { // preços e chave Pix
+const FAIXAS = { ate11: 'Até 11 anos', '12a16': '12 a 16 anos', 17: '17 anos', adulto: 'Disse que é adulto' };
+async function painelIdades(nick = '') { // só o administrador: liberar texto e voz para adulto que ele conhece
+  const d = el('section', 'lateral largo'), f = el('form', 'pedido'), i = el('input'), b = el('button', 'forte', 'Procurar'), [r, diz] = aviso(), l = el('div', 'liberados'), dica = el('p', 'miudo', 'Carregando…'); Object.assign(i, { maxLength: 12, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: 'Nick da pessoa', value: nick }); i.setAttribute('aria-label', 'Nick da pessoa');
+  const p = linha(i, b); p.classList.add('procura'); f.append(p, r); f.noValidate = true; f.addEventListener('submit', (e) => { e.preventDefault(); i.blur(); painelIdades(i.value.trim()); }); d.append(f, dica, l); mostrar('ranking', .24, [topo('Idade e conversa', nick ? () => painelIdades() : administracao), d]);
+  const pinta = (a) => {
+    dica.textContent = nick ? (a.lista.length ? 'Libere só quem você conhece pessoalmente e sabe que é adulto. Nunca peça foto de documento.' : 'Não achei esse nick.') : a.lista.length ? 'Quem já está liberado. Para liberar outra pessoa, procure o nick.' : 'Ninguém liberado ainda. Procure o nick de um adulto que você conhece.';
+    l.replaceChildren(...a.lista.map((q) => {
+      const c = el('div', 'situacao'), t = el('p'), muda = (x, v) => tentar(diz, () => S.liberarConversa(q.nick, x, v)).then((n) => { if (n) { if (q.nick === eu.nick) eu.idade = { ...eu.idade, texto: x, voz: v, confirmado: x || v }; nick ? pinta(n) : painelIdades(); } }); c.classList.toggle('bom', q.confirmado); if (!q.confirmado) c.classList.add('aviso_');
+      t.append(el('b', '', q.nick), el('br'), `${q.faixa ? FAIXAS[q.faixa] : 'Ainda não disse a idade'}. ${q.confirmado ? [q.texto && 'Texto', q.voz && 'Voz'].filter(Boolean).join(' e ') + (q.texto && q.voz ? ' liberados' : q.voz ? ' liberada' : ' liberado') : 'Só frases prontas'}`); c.append(t);
+      if (q.faixa === 'adulto' && !q.confirmado) c.append(duasVezes(botao('Liberar', 'forte', () => {}), 'Conheço e é adulto', () => muda(true, true)));
+      if (q.confirmado) c.append(botao(q.texto ? 'Tirar texto' : 'Liberar texto', 'claro', () => muda(!q.texto, q.voz)), botao(q.voz ? 'Tirar voz' : 'Liberar voz', 'claro', () => muda(q.texto, !q.voz)));
+      if (nick && q.faixa) c.append(duasVezes(botao('Refazer idade', 'claro', () => {}), 'Trancar e perguntar de novo?', async () => { const n = await tentar(diz, () => S.refazerIdade(q.nick)); if (n) pinta(n); })); return c;
+    }));
+  };
+  try { const a = await S.adminIdades(nick); if (a.erro) { dica.textContent = RECADO[a.erro] ?? RECADO.outro; return; } pinta(a); } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); dica.textContent = e.tipo === 'falta' ? 'Rode o arquivo loja-e-rank.sql novo no Supabase.' : texto(e); }
+}
+async function venda() { // guardada, fora do menu: o jogo não vende cartões. Preços e chave Pix
   const d = el('section', 'lateral'), espera = el('p', 'miudo', 'Carregando…'); d.append(espera); mostrar('personagens criando', .24, [topo('Venda de cartões', administracao), d]); let a;
   try { a = await S.adminVenda(); if (a.erro) { espera.textContent = RECADO[a.erro] ?? RECADO.outro; return; } } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); espera.textContent = e.tipo === 'falta' ? 'Rode o arquivo loja-e-rank.sql novo no Supabase.' : texto(e); return; }
   if (!d.isConnected) return; const l = el('div', 'ajustes'), [r, diz] = aviso(), ok = botao('Guardar', 'forte', () => {}); let ligada = a.ligada, certo = false; const mexeu = () => { certo = false; ok.textContent = 'Guardar'; diz(''); liga(); }, liga = passos(l, () => mexeu())('Cobrar por Pix', () => (ligada ? 'Ligado' : 'Desligado'), (k) => { ligada = k > 0; });
@@ -419,14 +449,11 @@ async function venda() { // preços e chave Pix
 const premioDe = (g) => [g.moedas ? `${moeda(g.moedas)} moedas` : '', g.nome ?? ''].filter(Boolean).join(' + ');
 const TERMOS = [
   ['O que o código dá', 'Moedas ou personagens do jogo Crazy Factor, como está escrito no cartão. Não é dinheiro e não pode ser trocado por dinheiro.'],
-  ['Validade', 'O código vale até a data escrita no cartão. Cartões vendidos valem 1 ano a partir da emissão. Depois de resgatados, as moedas e o personagem não vencem.'],
-  ['Desistência e reembolso', 'Quem comprou pela internet pode desistir em até 7 dias corridos após receber o código e ter o valor integral de volta, desde que o código não tenha sido resgatado. Códigos de brinde ou sorteio não têm reembolso.'],
-  ['Compra por Pix', 'Cada pedido tem um valor de Pix só dele. O cartão é entregue depois que a equipe confere o pagamento. Se houver devolução, o dinheiro volta para a mesma conta que pagou.'],
-  ['Seus dados na compra', 'Para achar o seu Pix e devolver se for preciso, guardamos o nome de quem pagou, o valor, a data e o ID do Pix. Só a administração do jogo vê. Não guardamos CPF, chave Pix nem dados da sua conta no banco.'],
-  ['Se o código não funcionar', 'Se o código tiver defeito ou não entregar o que está no cartão, ele é trocado por outro ou o valor é devolvido.'],
+  ['Só presente', 'Os cartões são presentes da equipe. O jogo não vende cartões nem moedas. Se alguém cobrar por um código, não pague e avise pelo Suporte.'],
+  ['Validade', 'O código vale até a data escrita no cartão. Depois de resgatado, as moedas e o personagem não vencem.'],
+  ['Se o código não funcionar', 'Se o código tiver defeito ou não entregar o que está no cartão, ele é trocado por outro.'],
   ['Cuide do seu código', 'Quem tem o código pode resgatar. Não mostre o cartão para quem você não conhece: depois de resgatado, não dá para transferir para outra conta.'],
-  ['Menores de idade', 'A compra deve ser feita pelo responsável.'],
-  ['Precisa de ajuda?', 'Fale com a nossa tripulação no botão Suporte, na tela inicial. Para pedir reembolso, escolha o assunto Reembolso e digite o código.'],
+  ['Precisa de ajuda?', 'Fale com a nossa tripulação no botão Suporte, na tela inicial.'],
 ];
 function termos(codigo, volta = () => resgate(codigo)) {
   const d = el('section', 'lateral termos'); for (const [a, b] of TERMOS) d.append(el('h2', '', a), el('p', '', b)); mostrar('ranking', .24, [topo('Termos do cartão', volta), d]);
@@ -531,7 +558,7 @@ const passos = (l, depois) => (nome, mostra, muda) => { const x = el('div'), t =
 const roda = (lista, n, k) => { const i = k > 0 ? lista.findIndex((x) => x > n) : lista.findLastIndex((x) => x < n); return i < 0 ? n : lista[i]; };
 function administracao() {
   const g = el('div', 'grade itens'), d = el('section', 'lateral'), t = (a, b, faz) => { const x = botao('', '', faz); x.append(el('b', '', a), el('small', '', b)); g.append(x); };
-  t('Míticos e eventos', 'Liberar na loja', () => painelLoja()); t('Códigos de presente', 'Criar e ver', () => painelPresentes());  { const k = eu.avisos?.pedidos ?? 0, s = (eu.avisos?.fila ?? 0) - k; t('Pedidos de cartão', k ? `${k} esperando` : 'Aprovar e devolver', () => painelSuporte(null, true)); t('Suporte', s > 0 ? `${s} esperando` : 'Dúvidas dos jogadores', () => painelSuporte()); t('Venda de cartões', 'Preços e chave Pix', () => venda()); } d.append(g); mostrar('loja', .24, [topo('Administração', opcoes), d]);
+  t('Míticos e eventos', 'Liberar na loja', () => painelLoja()); t('Códigos de presente', 'Criar e ver', () => painelPresentes());  { const k = eu.avisos?.pedidos ?? 0, s = (eu.avisos?.fila ?? 0) - k; t('Pedidos de cartão', k ? `${k} esperando` : 'Aprovar presentes', () => painelSuporte(null, true)); t('Suporte', s > 0 ? `${s} esperando` : 'Dúvidas dos jogadores', () => painelSuporte()); t('Idade e conversa', 'Liberar texto e voz', () => painelIdades()); } d.append(g); mostrar('loja', .24, [topo('Administração', opcoes), d]);
 }
 // ---------- códigos de presente
 const estadoDe = (g) => (g.cancelado ? 'Cancelado' : g.usos >= g.max ? 'Usado' : Date.parse(g.fim) <= Date.now() ? 'Venceu' : g.max > 1 ? `${moeda(g.usos)} de ${moeda(g.max)}` : 'Livre');
@@ -585,7 +612,7 @@ function umaVenda(q, a) {
 function opcoes() {
   const d = el('section', 'lateral'), som = botao('', 'claro', () => { trocarSom(); p(); }), cheia = botao('', 'claro', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape').catch(() => {}); } } catch { /* aparelho sem tela cheia */ } p(); });
   const p = () => { som.textContent = somLigado() ? 'Som: ligado' : 'Som: desligado'; cheia.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; }; p();
-  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...testeDeMicrofone(), ...(eu.cargo === 'administrador' ? [botao('Administração', 'forte', administracao)] : []), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean))); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
+  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...(eu.idade?.voz ? testeDeMicrofone() : []), ...(eu.idade ? [el('p', 'miudo', situacaoConversa())] : []), ...(eu.cargo === 'administrador' ? [botao('Administração', 'forte', administracao)] : []), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean))); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
 }
 // arrastar o dedo no vazio gira o personagem
 let dedo = null;

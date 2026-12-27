@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227161343';
-import { trocarCor, CORES } from './trocaCor.js?v=261227161343';
-import { montarNave } from './nave.js?v=261227161343';
-import * as N from './mapa.js?v=261227161343';
-import { clone } from './lib/SkeletonUtils.js?v=261227161343';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227161343';
-import { Rede, LIMITE } from './rede.js?v=261227161343';
-import * as R from './partida.js?v=261227161343';
-import { MUSICAS } from './radio.js?v=261227161343';
-import * as Som from './audio.js?v=261227161343';
-import { Voz } from './voz.js?v=261227161343';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227161343';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227163612';
+import { trocarCor, CORES } from './trocaCor.js?v=261227163612';
+import { montarNave } from './nave.js?v=261227163612';
+import * as N from './mapa.js?v=261227163612';
+import { clone } from './lib/SkeletonUtils.js?v=261227163612';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227163612';
+import { Rede, LIMITE } from './rede.js?v=261227163612';
+import * as R from './partida.js?v=261227163612';
+import { MUSICAS } from './radio.js?v=261227163612';
+import * as Som from './audio.js?v=261227163612';
+import { Voz } from './voz.js?v=261227163612';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227163612';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -1346,7 +1346,7 @@ function abrirFala(v) {
   if (v && preso()) return avisar('Ninguém ouve você daqui de dentro', 2200);
   if (menu || falando === v || (v && travado() && !(girado && R.naMesa(J)))) return;
   falando = v; $('falar').hidden = !v; teclas.clear(); soltarVara();
-  if (v) { $('texto').value = ''; $('texto').focus(); }
+  if (v && !conversa_.texto) desenharFrases(-1, 'prontasPerto'); else if (v) { $('texto').value = ''; $('texto').focus(); }
   else { $('texto').blur(); if (jogador.gesto === 'Gesticular_Digitando') jogador.gesto = ''; }
 }
 $('btFalar').addEventListener('click', () => abrirFala(true));
@@ -1637,7 +1637,7 @@ function aoMudarFase() {
   if (J.f === 'espera') estavaFora = false; else if (J.f !== 'fim') estavaFora = fantasma() || preso();
   if (J.f !== 'espera' || R.emPartida(J)) { fecharTarefa(); jogador.faz = null; }
   faseFim = agoraS() + J.s; $('textoMesa').blur(); if (R.naMesa(J)) abrirFala(false);
-  if (J.f === 'papel' || J.f === 'reuniao') { abrirFala(false); abrirMapa(false); irParaMesa(); $('conversa').replaceChildren(el('p', 'vazia', 'A conversa aparece aqui.')); desenharFrases(); meuVoto = escolha = null; soltarVara(); $('movs').hidden = true; }
+  if (J.f === 'papel' || J.f === 'reuniao') { abrirFala(false); abrirMapa(false); irParaMesa(); $('conversa').replaceChildren(el('p', 'vazia', conversa_.texto ? 'A conversa aparece aqui.' : 'Toque nas frases para conversar.')); desenharFrases(); meuVoto = escolha = null; soltarVara(); $('movs').hidden = true; }
   if (J.f === 'jogo') { facaEm = agoraS() + (J.m === null && !J.e.length && J.p && J.r === null && primeira ? 10 : J.o.faca); botaoEm = agoraS() + R.ESPERA_BOTAO; poderEm = sabotarEm = agoraS() + (primeira ? 15 : R.ESPERA_SABOTAR); classeEm = agoraS() + R.INICIO_CLASSE; primeira = false; }
   $('classe').hidden = true;
   if (J.f === 'papel' || J.f === 'espera') robosNaBase();
@@ -2208,7 +2208,7 @@ function desenharMesa() {
 }
 // ---------- voz: só no servidor, só na reunião e na votação. Quem morreu ouve, mas não fala
 let voz = null;
-const horaDeFalar = () => !!online && (J.f === 'reuniao' || J.f === 'votos') && J.j.includes(eu()) && !preso(), possoFalar = () => horaDeFalar() && !J.d.includes(eu()) && Voz.serve();
+const horaDeFalar = () => !!online && conversa_.voz && (J.f === 'reuniao' || J.f === 'votos') && J.j.includes(eu()) && !preso(), possoFalar = () => horaDeFalar() && !J.d.includes(eu()) && Voz.serve();
 const FALTA_VOZ = { negado: 'O microfone está bloqueado. Libere nas permissões do site, no cadeado do navegador.', sem: 'Não encontrei um microfone livre neste aparelho.', solte: 'Microfone liberado. Segure o botão para falar.' };
 function desenharVoz() {
   const v = horaDeFalar(), b = $('btVoz'), ouvidos = v && voz ? [...voz.gente.keys()].filter((id) => id !== eu()) : []; $('vozMesa').hidden = !v; if (!v) return;
@@ -2238,13 +2238,20 @@ function anotar(id, x) {
 // ---------- frases prontas: tocar envia; as que terminam em … pedem uma sala ou uma pessoa
 const NO = { ref: 'no', lab: 'no', oxi: 'no', rea: 'no', dep: 'no', lim: 'no', obs: 'no', dor: 'no', han: 'no', tan: 'nos', bat: 'nas' };
 const naSala = (id) => (N.porId[id]?.nome ? `${NO[id] ?? 'na'} ${N.porId[id].nome.toLowerCase()}` : 'no corredor');
-const FRASES = [['Quem achou?'], ['Onde foi?'], ['Onde vocês estavam?'], ['Eu estava…', 'sala', (x) => `Eu estava ${x}`], ['Acho que foi…', 'gente', (x) => `Acho que foi ${x}`], ['Alguém viu algo?'], ['Eu estava com…', 'gente', (x) => `Eu estava com ${x}`], ['Vi no duto…', 'gente', (x) => `Vi ${x} no duto!`], ['Quem mandou o robô?'], ['Não fui eu'], ['Votem em…', 'gente', (x) => `Votem em ${x}`], ['Vamos pular'], ['Sim'], ['Não'], ['Não sei']];
+let conversa_ = { texto: true, voz: true, avisa: false }; // no servidor, quem não foi liberado só usa frases prontas e não ouve voz
 let fraseEm = 0;
-function desenharFrases(k = -1) {
-  const c = $('prontas'), bt = (t, faz, cl = '') => { const b = el('button', cl, t); b.type = 'button'; b.addEventListener('click', faz); return b; }, manda = (t) => { const h = performance.now(); if (h - fraseEm < 700) return; fraseEm = h; dizer(limpo(t, 80)); desenharFrases(); };
-  if (k < 0) c.replaceChildren(...FRASES.map(([t, tipo], i) => bt(t, () => (tipo ? desenharFrases(i) : manda(t)))));
-  else { const [, tipo, monta] = FRASES[k]; c.replaceChildren(bt('Voltar', () => desenharFrases(), 'volta'), ...(tipo === 'sala' ? [...N.ORDEM.filter((a) => N.abertos.has(a)).flatMap((a) => N.ESPACOS.filter((e) => e.sala && !e.fechada && e.andar === a)).map((e) => bt(e.nome, () => manda(monta(naSala(e.id))))), bt('Corredor', () => manda(monta('no corredor')))] : J.j.filter((id) => id !== eu() && (!J.d.includes(id) || tipo !== 'gente')).map((id) => bt(quem(id).nome, () => manda(monta(quem(id).nome)))))); }
-  c.scrollLeft = 0;
+function desenharFrases(k = -1, onde = 'prontas') {
+  const perto_ = onde !== 'prontas', FR = perto_ ? R.FRASES_PERTO : R.FRASES, c = $(onde), bt = (t, faz, cl = '') => { const b = el('button', cl, t); b.type = 'button'; b.addEventListener('click', faz); return b; };
+  const manda = (t) => { const h = performance.now(); if (h - fraseEm < 700) return; fraseEm = h; dizer(limpo(t, 80)); if (perto_) abrirFala(false); else desenharFrases(); };
+  if (k < 0) c.replaceChildren(...FR.map(([t, tipo], i) => bt(t, () => (tipo ? desenharFrases(i, onde) : manda(t)))));
+  else {
+    const [, tipo, molde] = FR[k], monta = (x) => molde.replace('{}', () => x);
+    c.replaceChildren(bt('Voltar', () => desenharFrases(-1, onde), 'volta'), ...(tipo === 'pista' ? R.FATOS.map((f) => bt(f, () => manda(monta(f)))) : tipo === 'sala' ? [...N.ORDEM.filter((a) => N.abertos.has(a)).flatMap((a) => N.ESPACOS.filter((e) => e.sala && !e.fechada && e.andar === a)).map((e) => bt(e.nome, () => manda(monta(naSala(e.id))))), bt('Corredor', () => manda(monta('no corredor')))] : (J.j.length ? J.j : [...outros.keys()]).filter((id) => id !== eu() && (!J.d.includes(id) || perto_)).map((id) => bt(quem(id).nome, () => manda(monta(quem(id).nome))))));
+  }
+  c.scrollLeft = c.scrollTop = 0;
+}
+function pintarConversa() { // o que esta conta pode usar
+  const so = !conversa_.texto; $('mesa').classList.toggle('sofrases', so); $('falar').classList.toggle('sofrases', so); $('falaMesa').hidden = so; $('prontasPerto').hidden = !so; $('textoMesa').placeholder = conversa_.avisa ? 'Nem todos vão ler' : 'Escreva para a mesa'; $('texto').placeholder = conversa_.avisa ? 'Nem todos vão ler' : 'Quem está perto vai ler';
 }
 // os bonecos respondem às perguntas prontas (ou parecidas). O impostor inventa onde estava
 let ondeCorpo = '';
@@ -2309,7 +2316,7 @@ function desenharResumo() {
 $('btProxima').addEventListener('click', () => { if (online) return sairDaPartida(true); if (!souDono || J.f !== 'fim') return; mudarPartida(R.avancar(J, votos)); comecarPartida(); });
 function sairDaPartida(outra = false) { // volta para a tela inicial; os outros seguem jogando
   $('confirmaSair').hidden = true; fecharTarefa(); if (carro.q === eu()) soltarCarro();
-  const o = online; if (o) { if (outra !== true) o.sair(); rede.sair(); online = null; rede = redeLocal; for (const q of [...outros.values()]) tirarOutro(q); N.PORTAS.forEach((p) => { p.n = 0; delete p.dif; }); }
+  const o = online; conversa_ = { texto: true, voz: true, avisa: false }; pintarConversa(); if (o) { if (outra !== true) o.sair(); rede.sair(); online = null; rede = redeLocal; for (const q of [...outros.values()]) tirarOutro(q); N.PORTAS.forEach((p) => { p.n = 0; delete p.dif; }); }
   salaAtual = ''; if (!o) rede.sair(); esquecerPartida(); sentar(); abrirMenu(true); if (o && outra === true) o.proxima(); else if (o) o.voltou?.();
 }
 $('btSairFim').addEventListener('click', () => sairDaPartida());
@@ -2320,6 +2327,7 @@ $('btSairMesmo').addEventListener('click', () => sairDaPartida());
 export function entrarOnline(ligacao) {
   Som.iniciar(); redeLocal.sair(); for (const o of [...outros.values()]) tirarOutro(o);
   online = ligacao; rede = ligacao.rede; rede.aoEstado = mostrarSala; rede.aoPacote = receberPacote; rede.aoVoz = ouvirVoz; rede.aoFim = (motivo) => { if (online === ligacao) { const f = J.f === 'fim'; if (f && motivo === 'acabou') return; sairDaPartida(); if (!f) ligacao.caiu?.(motivo); } };
+  conversa_ = { texto: ligacao.eu.tx === true, voz: ligacao.eu.vz === true, avisa: ligacao.eu.tx === true && ligacao.eu.so === true }; pintarConversa();
   moedasDaPartida(''); meuNome = ligacao.eu.nome; escolhido = ligacao.eu.animal; pintar(ligacao.eu.cor); vestir(); salaAtual = ligacao.nome; chegada = Date.now(); esquecerPartida(); navePor = 0;
   N.PORTAS.forEach((p) => { p.n = 0; delete p.dif; }); Object.assign(carro, { v: 0, x: -5.2, z: 4.7, rumo: .6, q: '', y: 0, vai: null }); N.viajar(0, 0, 0, true); sentar(); jaEntrou = true; primeiroPacote = true;
   if (TOQUE) (async () => { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* segue girando a página */ } })();

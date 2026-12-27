@@ -195,6 +195,14 @@ const voltaRadio = (J, quem) => J.rs.map((r) => (r[3] === quem ? [r[0], r[1], r[
 const LONGA = ['Guaxinim', 'Lemure', 'Furao', 'Quati', 'Texugo', 'Raposa', 'Tatu', 'Jacare', 'Macaco', 'Gremlin'], BICO = ['Pinguim', 'Ornitorrinco', 'Coruja'];
 const ESCURO = ['vermelho', 'azul', 'verde', 'roxo', 'marrom', 'preto', 'vinho', 'turquesa'], QUENTE = ['vermelho', 'amarelo', 'laranja', 'rosa', 'marrom', 'vinho', 'bege'], FRIO = ['azul', 'verde', 'ciano', 'roxo', 'limao', 'turquesa'];
 export const FATOS = ['tem cauda longa', 'tem cauda curta, chata ou nem tem', 'tem bico', 'não tem bico', 'usa traje de cor escura', 'usa traje de cor clara', 'usa traje de cor quente', 'usa traje de cor fria'];
+// frases prontas: a única conversa de quem não tem texto livre. {} vira uma sala, uma pessoa ou uma pista da lista, nunca algo digitado
+export const FRASES = [['Quem achou?'], ['Onde foi?'], ['Onde vocês estavam?'], ['Eu estava…', 'sala', 'Eu estava {}'], ['Acho que foi…', 'gente', 'Acho que foi {}'], ['Alguém viu algo?'], ['Eu estava com…', 'gente', 'Eu estava com {}'], ['Vi no duto…', 'gente', 'Vi {} no duto!'], ['Vi atacando…', 'gente', 'Vi {} atacando!'],
+  ['A pista diz…', 'pista', 'Pista: o impostor {}'], ['Quem estava perto?'], ['Quem mandou o robô?'], ['Não fui eu'], ['Eu estava fazendo tarefa'], ['Confio em…', 'gente', 'Confio em {}'], ['Votem em…', 'gente', 'Votem em {}'], ['Vamos pular'], ['Tem certeza?'], ['Por quê?'], ['Concordo'], ['Discordo'], ['Esperem para votar'], ['Sim'], ['Não'], ['Não sei'], ['Boa!']];
+export const FRASES_PERTO = [['Oi!'], ['Vem comigo'], ['Me ajuda aqui'], ['Cuidado!'], ['Achei uma pista'], ['Estou fazendo tarefa'], ['Te espero…', 'sala', 'Te espero {}'], ['Desconfio de…', 'gente', 'Desconfio de {}'], ['Fica longe de…', 'gente', 'Fica longe de {}'], ['Vamos ficar juntos'], ['Obrigado!'], ['Desculpa'], ['Sim'], ['Não']];
+export function frasePronta(t, salas, gente) {
+  const serve = { sala: salas, gente, pista: FATOS };
+  return [...FRASES, ...FRASES_PERTO].some(([x, tipo, molde]) => { if (!tipo) return t === x; const [a, b] = molde.split('{}'); return t.startsWith(a) && t.endsWith(b) && serve[tipo].includes(t.slice(a.length, t.length - b.length)); });
+}
 export function fatosDe({ animal, cor }) {
   const l = [LONGA.includes(animal) ? 0 : 1, BICO.includes(animal) ? 2 : 3, ESCURO.includes(cor) ? 4 : 5];
   if (QUENTE.includes(cor)) l.push(6); else if (FRIO.includes(cor)) l.push(7);

@@ -11,7 +11,7 @@ export class Sala {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.m = null; this.g = null; this.fios = new Map();
     ctx.blockConcurrencyWhile(async () => { // o servidor reiniciou no meio da partida: continua de onde parou
-      const g = await ctx.storage.get('partida'); if (!g) return; this.g = g; this.m = criarMotor({ ausente: CAIU }); if (g.motor) this.m.voltar(g.motor); else this.povoar(); this.rodar();
+      const g = await ctx.storage.get('partida'); if (!g) return; this.g = g; this.m = criarMotor({ ausente: CAIU }); if (g.motor) this.m.voltar(g.motor); else this.povoar(); this.liberar(); this.rodar();
     });
   }
   async fetch(req) {
@@ -23,11 +23,12 @@ export class Sala {
   async preparar({ id, modo, gente, bots }) {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
     this.g = { id, modo, criada: agora(), inicio: 0, gravada: false,
-      gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', afk: false, saiu: false, caiu: agora() })) };
+      gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', tx: p.tx === true, vz: p.vz === true, afk: false, saiu: false, caiu: agora() })) };
     this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') }));
-    this.m = criarMotor({ ausente: CAIU }); this.povoar(); await this.guardar(); this.rodar();
+    this.m = criarMotor({ ausente: CAIU }); this.povoar(); this.liberar(); await this.guardar(); this.rodar();
   }
   povoar() { for (const p of this.g.gente) this.m.pessoa(p.id, p); this.g.bots.forEach((b, i) => this.m.boneco(i, b)); this.m.regras({ imp: impostores(this.g.gente.length + this.g.bots.length), cla: this.g.modo === 'classico' ? 1 : 0 }); }
+  liberar() { for (const p of this.g.gente) this.m.livre(p.id, p.tx === true); } // quem pode escrever e ler texto livre
   async guardar() { if (!this.g) return; this.g.motor = this.m.J.f === 'espera' ? null : this.m.guardar(); await this.ctx.storage.put('partida', this.g); await this.ctx.storage.setAlarm(agora() + 10000); }
   async alarm() { if (this.g && this.m) await this.guardar(); } // mantém a sala acordada e a cópia de segurança em dia
   rodar() { clearInterval(this.relogio); this.antes = agora(); this.vez = 0; this.relogio = setInterval(() => { try { this.passo(); } catch (e) { console.error('passo', e?.stack ?? e); } }, PASSO); }
@@ -42,7 +43,7 @@ export class Sala {
       if (!eu) {
         const p = d.t === 'oi' && this.g.gente.find((q) => q.b === d.b && !q.saiu); if (!p) return fio.close(4004, 'bilhete vencido');
         clearTimeout(espera); eu = p; const velho = this.fios.get(p.id); this.fios.set(p.id, fio); if (velho) velho.close(4001, 'entrou em outro aparelho');
-        this.m.ligar(p.id, true); this.mandar(fio, { t: 'eu', id: p.id, cor: p.cor, nome: p.nome, animal: p.animal, rk: p.rk, modo: this.g.modo }); if (this.m.J.f === 'espera') this.contar(); return;
+        this.m.ligar(p.id, true); this.mandar(fio, { t: 'eu', id: p.id, cor: p.cor, nome: p.nome, animal: p.animal, rk: p.rk, modo: this.g.modo, tx: p.tx === true, vz: p.vz === true, so: this.g.gente.some((q) => q !== p && !q.tx) }); if (this.m.J.f === 'espera') this.contar(); return;
       }
       if (this.fios.get(eu.id) !== fio) return;
       if (d.t === 'p') return this.mandar(fio, { t: 'p' });
@@ -52,10 +53,10 @@ export class Sala {
     fio.addEventListener('close', fim); fio.addEventListener('error', fim);
   }
   voz(p, fio, som) { // apertar para falar: só vivo, só na reunião e na votação, no máximo quatro ao mesmo tempo
-    if (!(som instanceof ArrayBuffer) || som.byteLength !== VOZ || !this.m) return; const J = this.m.J, h = agora(); if ((J.f !== 'reuniao' && J.f !== 'votos') || !J.j.includes(p.id) || J.d.includes(p.id)) return;
+    if (!(som instanceof ArrayBuffer) || som.byteLength !== VOZ || !this.m || p.vz !== true) return; const J = this.m.J, h = agora(); if ((J.f !== 'reuniao' && J.f !== 'votos') || !J.j.includes(p.id) || J.d.includes(p.id)) return;
     fio.vozes = Math.min(30, (fio.vozes ?? 30) + (h - (fio.vozEm ?? h)) * .019); fio.vozEm = h; if (fio.vozes < 1) return; fio.vozes--; // 60 ms por pacote, com folga
     this.falam ??= new Map(); for (const [id, t] of this.falam) if (h - t > 500) this.falam.delete(id); if (!this.falam.has(p.id) && this.falam.size >= VOZES) return; this.falam.set(p.id, h);
-    const b = new Uint8Array(VOZ + 1); b[0] = Number(p.id.slice(1)); b.set(new Uint8Array(som), 1); for (const [id, f] of this.fios) if (id !== p.id && !J.y.includes(id)) { try { f.send(b); } catch { /* caiu */ } }
+    const b = new Uint8Array(VOZ + 1); b[0] = Number(p.id.slice(1)); b.set(new Uint8Array(som), 1); for (const [id, f] of this.fios) if (id !== p.id && !J.y.includes(id) && this.g.gente.some((q) => q.id === id && q.vz === true)) { try { f.send(b); } catch { /* caiu */ } }
   }
   contar() { for (const f of this.fios.values()) this.mandar(f, { t: 'espera', n: this.fios.size, de: this.g.gente.length }); }
   sair(p) { // quem sai vivo abandona; quem já morreu pode ir embora sem perder nada
