@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227163612';
-import { trocarCor, CORES } from './trocaCor.js?v=261227163612';
-import { montarNave } from './nave.js?v=261227163612';
-import * as N from './mapa.js?v=261227163612';
-import { clone } from './lib/SkeletonUtils.js?v=261227163612';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227163612';
-import { Rede, LIMITE } from './rede.js?v=261227163612';
-import * as R from './partida.js?v=261227163612';
-import { MUSICAS } from './radio.js?v=261227163612';
-import * as Som from './audio.js?v=261227163612';
-import { Voz } from './voz.js?v=261227163612';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227163612';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227164858';
+import { trocarCor, CORES } from './trocaCor.js?v=261227164858';
+import { montarNave } from './nave.js?v=261227164858';
+import * as N from './mapa.js?v=261227164858';
+import { clone } from './lib/SkeletonUtils.js?v=261227164858';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227164858';
+import { Rede, LIMITE } from './rede.js?v=261227164858';
+import * as R from './partida.js?v=261227164858';
+import { MUSICAS } from './radio.js?v=261227164858';
+import * as Som from './audio.js?v=261227164858';
+import { Voz } from './voz.js?v=261227164858';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227164858';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];

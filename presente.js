@@ -22,7 +22,7 @@ export async function mandarCartao(c, codigo, texto) { // compartilha no celular
 // Pix Copia e Cola com valor e número do pedido (padrão BR Code do Banco Central). Não fala com banco nenhum: só monta o texto
 export function pixCopiaECola({ chave, nome, cidade, centavos, numero }) {
   const c = (id, v) => id + String(v.length).padStart(2, '0') + v, puro = (t, n) => t.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').replace(/ +/g, ' ').trim().slice(0, n).trim().toUpperCase();
-  const t = `${c('00', '01') + c('26', c('00', 'br.gov.bcb.pix') + c('01', chave)) + c('52', '0000') + c('53', '986') + c('54', (centavos / 100).toFixed(2)) + c('58', 'BR') + c('59', puro(nome, 25)) + c('60', puro(cidade, 15)) + c('62', c('05', numero.replace(/[^A-Za-z0-9]/g, '')))}6304`;
+  const t = `${c('00', '01') + c('26', c('00', 'br.gov.bcb.pix') + c('01', chave)) + c('52', '0000') + c('53', '986') + (centavos ? c('54', (centavos / 100).toFixed(2)) : '') + c('58', 'BR') + c('59', puro(nome, 25)) + c('60', puro(cidade, 15)) + c('62', c('05', numero.replace(/[^A-Za-z0-9]/g, '')))}6304`;
   let r = 0xffff; for (const x of t) { r ^= x.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) r = (r & 0x8000 ? (r << 1) ^ 0x1021 : r << 1) & 0xffff; }
   return t + r.toString(16).toUpperCase().padStart(4, '0');
 }
