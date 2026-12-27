@@ -48,9 +48,12 @@ export class Sala {
       if (this.fios.get(eu.id) !== fio) return;
       if (d.t === 'p') return this.mandar(fio, { t: 'p' });
       if (d.t === 'sair') { this.sair(eu); return fio.close(4000, 'saiu'); }
-      if (d.t === 'e' && d.d && typeof d.d === 'object') { try { this.m.receber(eu.id, d.d); } catch (e) { console.error('receber', e?.stack ?? e); } }
+      if (d.t === 'e' && d.d && typeof d.d === 'object') { try { this.m.receber(eu.id, d.d); this.anotarFala(eu); } catch (e) { console.error('receber', e?.stack ?? e); } }
     });
     fio.addEventListener('close', fim); fio.addEventListener('error', fim);
+  }
+  anotarFala(p) { // texto livre fica 7 dias no banco, só para conferir denúncia. Frase pronta não precisa
+    const f = this.m.outros.get(p.id)?.fala; this.vistas ??= new Map(); if (!f || this.vistas.get(p.id) === f) return; this.vistas.set(p.id, f); const l = this.g.falas ??= []; if (!f.pr && l.length < 400) l.push({ u: p.uid, x: f.x, s: Math.round((agora() - (this.g.inicio || agora())) / 1000) });
   }
   voz(p, fio, som) { // apertar para falar: só vivo, só na reunião e na votação, no máximo quatro ao mesmo tempo
     if (!(som instanceof ArrayBuffer) || som.byteLength !== VOZ || !this.m || p.vz !== true) return; const J = this.m.J, h = agora(); if ((J.f !== 'reuniao' && J.f !== 'votos') || !J.j.includes(p.id) || J.d.includes(p.id)) return;
@@ -80,14 +83,15 @@ export class Sala {
     const { g, m } = this; if (g.gravada) return; g.gravada = true; const J = m.J, r = new Map(m.R.resumo(J).map((q) => [q.id, q]));
     const jogadores = g.gente.map((p) => { const q = r.get(p.id), imp = J.i.includes(p.id); return { uid: p.uid, imp, resultado: p.afk ? 'afk' : anulada ? 'anulada' : imp === (J.w === 'impostor') ? 'ganhou' : 'perdeu', elim: q?.elim ?? 0, ...(g.modo === 'rank' ? { elim_paga: m.eliminou(p.id) } : {}), certos: q?.certos ?? 0, tarefas: q?.fez ?? 0, ...m.feitos(p.id), todas: !!q && !imp && q.de > 0 && q.fez >= q.de, fim: { Vivo: 'vivo', Morto: 'morto', Preso: 'preso' }[q?.fim] ?? 'vivo', animal: p.animal, cor: p.cor, negados: m.outros.get(p.id)?.negados ?? 0 }; });
     const dados = { id: g.id, modo: g.modo, venceu: anulada ? 'ninguem' : J.w, motivo: J.q || '', segundos: Math.round((agora() - g.inicio) / 1000), bonecos: g.bots.length, jogadores };
-    this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) }); const tarefa = this.enviarResultado(dados); this.ctx.waitUntil?.(tarefa);
+    this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) }); const tarefa = this.enviarResultado(dados, g.falas ?? []); this.ctx.waitUntil?.(tarefa);
   }
-  async enviarResultado(p) {
+  async enviarResultado(p, falas = []) {
     if (!this.env.CHAVE_PARTIDAS) return console.warn('Falta a CHAVE_PARTIDAS: o resultado não foi gravado'); let ok = false, pago = {};
     for (let k = 0; k < 4 && !ok; k++) {
       try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/gravar_partida`, { method: 'POST', headers: { apikey: CHAVE.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chave: this.env.CHAVE_PARTIDAS.trim(), p }) }); ok = r.ok; if (ok) pago = (await r.json().catch(() => null)) ?? {}; else console.error('gravar', r.status, await r.text()); if (r.status >= 400 && r.status < 500) break; } catch (e) { console.error('gravar', e); }
       if (!ok) await new Promise((f) => setTimeout(f, 1500 * (k + 1)));
     }
+    if (ok && falas.length) { try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/guardar_falas`, { method: 'POST', headers: { apikey: CHAVE.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chave: this.env.CHAVE_PARTIDAS.trim(), p_id: p.id, p_falas: falas }) }); if (!r.ok) console.error('falas', r.status, await r.text()); } catch (e) { console.error('falas', e); } }
     const sobe = Object.fromEntries(Object.entries(pago).filter(([, q]) => Number.isInteger(q?.rank?.t)).map(([id, q]) => [id, q.rank.t])); if (Object.keys(sobe).length) this.portaria('/rank', sobe);
     for (const [id, f] of this.fios) { const uid = this.g?.gente.find((q) => q.id === id)?.uid; this.mandar(f, { t: 'gravada', ok, ...pago[uid] }); }
   }

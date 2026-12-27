@@ -112,3 +112,7 @@
 
 .folha .data{display:grid;grid-template-columns:1fr 1.7fr 1.2fr;gap:.6em}.folha .data select{font:inherit;width:100%;min-height:2.8em;padding:0 .5em;border:2px solid #10232c55;border-radius:.7em;background:#fff;color:#10232c}
 .liberados{display:grid;gap:.45em}.liberados .situacao{flex-wrap:wrap}.liberados .situacao p{min-width:11em;font-weight:600}#lobby .liberados button{flex:none;min-height:2.6em}#lobby .procura input{flex:2;min-height:2.6em}#lobby .procura button{flex:1}
+
+.documentos a{color:#0b5f63;font-weight:700}.documentos{text-align:center}#lobby .lateral.largo>h2{margin-top:.5em}.liberados .linha{width:100%}#lobby .liberados .linha button{flex:1}.liberados .procurar{width:100%}.liberados .conversa{width:100%}#cartao .fichas{justify-content:center}#cartao .fichas button{min-height:2.5em;background:#dfe6e5;border-radius:.9em;padding:0 .9em}#cartao .fichas button[aria-pressed=true]{background:#0b7d82;color:#fff}#cartao textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5em .8em;border:2px solid #10232c55;border-radius:.7em;background:#fff;color:#10232c;resize:none}
+.folha textarea{font:inherit;width:100%;box-sizing:border-box;padding:.55em .8em;border:2px solid #10232c55;border-radius:.7em;background:#fff;color:#10232c;resize:none}
+#cartao form{display:grid;gap:.5em}#cartao .forte{min-height:2.7em;border-radius:.9em;background:#ff8a1f;color:#10232c;font-size:1.1em;font-weight:800}#cartao .forte:disabled{opacity:.55}

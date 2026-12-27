@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261227170218';
+import { ENDERECO, CHAVE } from './config.js?v=261227174340';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -64,6 +64,9 @@ export const adminChamados = () => rpc('admin_chamados'), responderChamado = (id
 export const dizerIdade = (d) => rpc('dizer_idade', { p_nascimento: d }), adminIdades = (nick) => rpc('admin_idades', { p_nick: nick }), liberarConversa = (nick, texto, voz) => rpc('liberar_conversa', { p_nick: nick, p_texto: texto, p_voz: voz }), refazerIdade = (nick) => rpc('refazer_idade', { p_nick: nick });
 export const dadosDoacao = () => rpc('dados_doacao'), adminDoacao = () => rpc('admin_doacao'), guardarDoacao = (v) => rpc('guardar_doacao', { p_ligada: v.ligada, p_chave: v.chave, p_nome: v.nome, p_cidade: v.cidade });
 export const marcarUso = () => rpc('marcar_uso'), convidarResponsavel = (email) => rpc('convidar_responsavel', { p_email: email }), desligarResponsavel = (nick) => rpc('desligar_responsavel', { p_nick: nick });
+export const denunciar = (nick, motivo, detalhe) => rpc('denunciar', { p_nick: nick, p_motivo: motivo, p_detalhe: detalhe }), genteRecente = () => rpc('gente_recente'), minhasPunicoes = () => rpc('minhas_punicoes'), recorrer = (id, t) => rpc('recorrer', { p_id: id, p_texto: t }), lerRecado = (id) => rpc('ler_recado', { p_id: id }), apagarConta = (nick) => rpc('apagar_conta', { p_nick: nick }), esquecerSessao = () => guardar(null);
+export const equipeDenuncias = () => rpc('equipe_denuncias'), decidirDenuncia = (id, acao, dias, motivo) => rpc('decidir_denuncia', { p_id: id, p_acao: acao, p_dias: dias, p_motivo: motivo }), receberSalario = () => rpc('receber_salario');
+export const adminEquipe = () => rpc('admin_equipe'), decidirRecurso = (id, sim, t) => rpc('decidir_recurso', { p_id: id, p_aceita: sim, p_resposta: t }), punirJogador = (nick, acao, dias, motivo) => rpc('punir_jogador', { p_nick: nick, p_acao: acao, p_dias: dias, p_motivo: motivo }), tirarPunicao = (id) => rpc('tirar_punicao', { p_id: id }), mudarCargo = (nick, sim) => rpc('mudar_cargo', { p_nick: nick, p_moderador: sim }), exigirResponsavel = (sim) => rpc('exigir_responsavel', { p_sim: sim });
 export const entregueiPresente = (id) => rpc('entreguei_presente', { p_id: id });
 // pedido de cartão presente
 export const cartoesAPedir = () => rpc('cartoes_a_pedir'), pedirCartao = (q) => rpc('pedir_cartao', { p_moedas: q.moedas, p_para: q.para, p_pagador: q.pagador, p_centavos: q.centavos }), cancelarPedido = (id) => rpc('cancelar_pedido', { p_id: id });
