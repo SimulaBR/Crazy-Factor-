@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261227154629';
+import { ENDERECO, CHAVE } from './config.js?v=261227161343';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -61,6 +61,12 @@ const rpc = (n, d = {}) => pedir(`/rest/v1/rpc/${n}`, d, { dono: true });
 export const mandarEmail = (tipo, id, cartao) => pedir('/functions/v1/enviar-email', { tipo, id, cartao }, { dono: true });
 export const meusChamados = () => rpc('meus_chamados'), abrirChamado = (tipo, texto, codigo, dados) => rpc('abrir_chamado', { p_tipo: tipo, p_texto: texto, p_codigo: codigo, p_dados: dados }), falarChamado = (id, texto) => rpc('falar_chamado', { p_id: id, p_texto: texto }), lerChamado = (id) => rpc('ler_chamado', { p_id: id });
 export const adminChamados = () => rpc('admin_chamados'), responderChamado = (id, texto, fechar) => rpc('responder_chamado', { p_id: id, p_texto: texto, p_fechar: fechar });
+export const entregueiPresente = (id) => rpc('entreguei_presente', { p_id: id });
+// pedido de cartão presente
+export const cartoesAPedir = () => rpc('cartoes_a_pedir'), pedirCartao = (q) => rpc('pedir_cartao', { p_moedas: q.moedas, p_para: q.para, p_pagador: q.pagador, p_centavos: q.centavos }), cancelarPedido = (id) => rpc('cancelar_pedido', { p_id: id });
+export const aprovarPedido = (id, x) => rpc('aprovar_pedido', { p_id: id, p_pagador: x?.nome ?? '', p_pix: x?.pix ?? '', p_pago: x?.pago ?? null }), recusarPedido = (id) => rpc('recusar_pedido', { p_id: id }), pedidoDevolvido = (id) => rpc('pedido_devolvido', { p_id: id });
+export const devolverPedido = (id, usado, x) => rpc('devolver_pedido', { p_id: id, p_mesmo_usado: usado, p_pagador: x?.nome ?? '', p_pix: x?.pix ?? '', p_pago: x?.pago ?? null });
+export const adminVenda = () => rpc('admin_venda'), guardarVenda = (v) => rpc('guardar_venda', { p_ligada: v.ligada, p_chave: v.chave, p_nome: v.nome, p_cidade: v.cidade, p_precos: v.precos });
 export const comprar = (id) => pedir('/rest/v1/rpc/comprar_personagem', { p_id: id }, { dono: true });
 export const meuRank = () => pedir('/rest/v1/rpc/meu_rank', {}, { dono: true });
 export const melhores = () => pedir('/rest/v1/rpc/melhores', {}, { dono: true });

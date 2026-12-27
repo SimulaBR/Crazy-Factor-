@@ -105,3 +105,7 @@
 #lobby .grade button[aria-pressed=true]:has(.capa-toda){box-shadow:0 0 0 .25em #17b3b0}
 #lobby .grade .mitico.aberta:has(.capa-toda) b{color:#fff}#lobby .largo .grade button:has(.capa-toda){aspect-ratio:auto;min-height:9.5em}#lobby .largo .grade .capa-toda>img:first-child{object-position:50% 22%}
 #lobby .grade .mitico:has(.capa-toda) :is(b,small){color:#fff}#lobby .grade .mitico:has(.capa-toda):not(.aberta) small{color:#d9cfe6}
+
+.meupedido{display:grid;gap:.5em}.meupedido dd{overflow-wrap:anywhere}#lobby .meupedido>button{width:100%}.pix{display:grid;grid-template-columns:1fr auto;gap:.3em .9em;align-items:center;padding:.6em .9em;border-radius:.9em;background:#d5f0d9;color:#14532a}.pix b{font-size:1.9em;line-height:1.1}.pix p{grid-column:1/-1;line-height:1.35}.pix button{grid-column:2;grid-row:1}.codigopix{overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.situacao.aviso_{background:#fff0cf;color:#5c3d00}.meupedido .ajustes input{width:min(20em,62%)}#lobby input.procurar{font:inherit;width:100%;box-sizing:border-box;min-height:2.5em;flex:none;padding:0 .9em;border:2px solid #10232c40;border-radius:.8em;background:#fff;color:#10232c}#lobby .historico button[hidden]{display:none}
+#lobby .largo .meupedido dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:.35em 1.4em}.meupedido dl div{gap:.6em}

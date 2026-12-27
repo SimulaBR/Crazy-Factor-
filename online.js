@@ -1,5 +1,5 @@
 // Ligação com o servidor das partidas: a portaria (grupos e fila) e a sala (a partida em si).
-import { SALAS } from './salas.js?v=261227154629';
+import { SALAS } from './salas.js?v=261227161343';
 const base = SALAS.trim().replace(/\/+$/, '').replace(/^http/, 'ws');
 export const temSalas = /^wss?:\/\//.test(base);
 const GUARDA = 'nave-volta';
