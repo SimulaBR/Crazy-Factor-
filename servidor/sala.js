@@ -1,6 +1,7 @@
 // Uma sala = uma partida. Aqui se decide tudo: papéis, facadas, votos e quem ganhou. O celular só pede.
 import { criarMotor, CORES } from './regras.js';
 import { criarTesouro } from './tesouro.js';
+import { criarRuinas } from './ruinas.js';
 import { ENDERECO, CHAVE } from '../config.js';
 const NOMES_BOT = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete', 'Bigode', 'Pudim', 'Turbina', 'Mochi', 'Pitanga'];
 const ANIMAIS = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao', 'Tartaruga', 'Quati', 'Lula', 'Texugo', 'Raposa', 'Tatu', 'Jacare', 'Macaco', 'Gremlin', 'Goblin', 'Gosma', 'Coruja', 'Ciclope', 'Ferrugem', 'Anubis', 'Soldado', 'Ninja', 'Gnomo'], DOS_BONECOS = 6; // os bonecos ficam nos seis primeiros, para o celular não baixar todos
@@ -8,7 +9,7 @@ const PASSO = 50, VOZ = 484, VOZES = 4, JUNTAR = 15000, CAIU = 120000, VAZIA = 9
 export const impostores = (n) => (n >= 13 ? 3 : n >= 9 ? 2 : 1);
 const agora = () => Date.now(), json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
 
-const motorDe = (g) => (g.modo === 'ilha' ? criarTesouro() : criarMotor({ ausente: CAIU, mapa: g.mapa ?? 0 }));
+const motorDe = (g) => (g.modo === 'ilha' ? criarTesouro() : g.modo === 'ruinas' ? criarRuinas() : criarMotor({ ausente: CAIU, mapa: g.mapa ?? 0 }));
 export class Sala {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.m = null; this.g = null; this.fios = new Map();
@@ -26,7 +27,7 @@ export class Sala {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
     this.g = { id, modo, mapa, criada: agora(), inicio: 0, gravada: false,
       gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', eq: Number.isInteger(p.eq) ? p.eq : 0, tx: p.tx === true, vz: p.vz === true, afk: false, saiu: false, caiu: agora() })) };
-    this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') })); if (modo === 'ilha') { const n = Math.max(0, ...this.g.gente.map((p) => p.eq)) + 1; this.g.bots.forEach((b, i) => { b.eq = n + (i >> 1); }); }
+    this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') })); if (modo === 'ilha' || modo === 'ruinas') { const n = Math.max(0, ...this.g.gente.map((p) => p.eq)) + 1; this.g.bots.forEach((b, i) => { b.eq = n + (i >> 1); }); }
     this.m = motorDe(this.g); this.povoar(); this.liberar(); await this.guardar(); this.rodar();
   }
   povoar() { for (const p of this.g.gente) this.m.pessoa(p.id, p); this.g.bots.forEach((b, i) => this.m.boneco(i, b)); this.m.regras({ imp: impostores(this.g.gente.length + this.g.bots.length), cla: this.g.modo === 'classico' ? 1 : 0 }); }
@@ -82,19 +83,19 @@ export class Sala {
     if (m.encerrado || sozinha) { if (!g.gravada && g.inicio) { for (const p of g.gente) if (!m.J.d.includes(p.id)) p.afk = true; this.gravar(true); } this.fechar(); }
   }
   gravar(anulada = false) {
-    const { g, m } = this; if (g.gravada) return; g.gravada = true; if (g.modo === 'ilha') return this.gravarIlha(); const J = m.J, r = new Map(m.R.resumo(J).map((q) => [q.id, q]));
+    const { g, m } = this; if (g.gravada) return; g.gravada = true; if (g.modo === 'ilha' || g.modo === 'ruinas') return this.gravarIlha(); const J = m.J, r = new Map(m.R.resumo(J).map((q) => [q.id, q]));
     const jogadores = g.gente.map((p) => { const q = r.get(p.id), imp = J.i.includes(p.id); return { uid: p.uid, imp, resultado: p.afk ? 'afk' : anulada ? 'anulada' : imp === (J.w === 'impostor') ? 'ganhou' : 'perdeu', elim: q?.elim ?? 0, ...(g.modo === 'rank' ? { elim_paga: m.eliminou(p.id) } : {}), certos: q?.certos ?? 0, tarefas: q?.fez ?? 0, ...m.feitos(p.id), todas: !!q && !imp && q.de > 0 && q.fez >= q.de, fim: { Vivo: 'vivo', Morto: 'morto', Preso: 'preso' }[q?.fim] ?? 'vivo', animal: p.animal, cor: p.cor, negados: m.outros.get(p.id)?.negados ?? 0 }; });
     const dados = { id: g.id, modo: g.modo, venceu: anulada ? 'ninguem' : J.w, motivo: J.q || '', segundos: Math.round((agora() - g.inicio) / 1000), bonecos: g.bots.length, jogadores };
     this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) }); const tarefa = this.enviarResultado(dados, g.falas ?? []); this.ctx.waitUntil?.(tarefa);
   }
   gravarIlha() { // a ilha só paga: não conta vitória, abandono nem Rank
     const { g, m } = this, r = new Map(m.resumo().map((q) => [q.id, q])); this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) });
-    const tarefa = this.pagarIlha({ id: g.id, segundos: Math.round((agora() - g.inicio) / 1000), bonecos: g.bots.length, jogadores: g.gente.map((p) => { const q = r.get(p.id); return { uid: p.uid, eq: p.eq, saiu: q.saiu, moedas: q.moedas, frag: q.frag }; }) }); this.ctx.waitUntil?.(tarefa);
+    const tarefa = this.pagarIlha({ id: g.id, segundos: Math.round((agora() - g.inicio) / 1000), bonecos: g.bots.length, jogadores: g.gente.map((p) => { const q = r.get(p.id); return { uid: p.uid, eq: p.eq, saiu: q.saiu, moedas: q.moedas, ...(g.modo === 'ruinas' ? { rel: q.rel } : { frag: q.frag }) }; }) }); this.ctx.waitUntil?.(tarefa);
   }
   async pagarIlha(p) {
     if (!this.env.CHAVE_PARTIDAS) return console.warn('Falta a CHAVE_PARTIDAS: a caça não foi gravada'); let ok = false, pago = {};
     for (let k = 0; k < 4 && !ok; k++) {
-      try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/gravar_ilha`, { method: 'POST', headers: { apikey: CHAVE.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chave: this.env.CHAVE_PARTIDAS.trim(), p }) }); ok = r.ok; if (ok) pago = (await r.json().catch(() => null)) ?? {}; else console.error('ilha', r.status, await r.text()); if (r.status >= 400 && r.status < 500) break; } catch (e) { console.error('ilha', e); }
+      try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/gravar_${this.g?.modo === 'ruinas' ? 'ruinas' : 'ilha'}`, { method: 'POST', headers: { apikey: CHAVE.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chave: this.env.CHAVE_PARTIDAS.trim(), p }) }); ok = r.ok; if (ok) pago = (await r.json().catch(() => null)) ?? {}; else console.error('ilha', r.status, await r.text()); if (r.status >= 400 && r.status < 500) break; } catch (e) { console.error('ilha', e); }
       if (!ok) await new Promise((f) => setTimeout(f, 1500 * (k + 1)));
     }
     for (const [id, f] of this.fios) { const uid = this.g?.gente.find((q) => q.id === id)?.uid; this.mandar(f, { t: 'gravada', ok, ilha: pago[uid] ?? null }); }

@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261227192122';
+import { ENDERECO, CHAVE } from './config.js?v=261227194930';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -68,6 +68,7 @@ export const denunciar = (nick, motivo, detalhe) => rpc('denunciar', { p_nick: n
 export const equipeDenuncias = () => rpc('equipe_denuncias'), decidirDenuncia = (id, acao, dias, motivo) => rpc('decidir_denuncia', { p_id: id, p_acao: acao, p_dias: dias, p_motivo: motivo }), receberSalario = () => rpc('receber_salario');
 export const adminEquipe = () => rpc('admin_equipe'), decidirRecurso = (id, sim, t) => rpc('decidir_recurso', { p_id: id, p_aceita: sim, p_resposta: t }), punirJogador = (nick, acao, dias, motivo) => rpc('punir_jogador', { p_nick: nick, p_acao: acao, p_dias: dias, p_motivo: motivo }), tirarPunicao = (id) => rpc('tirar_punicao', { p_id: id }), mudarCargo = (nick, sim) => rpc('mudar_cargo', { p_nick: nick, p_moderador: sim }), exigirResponsavel = (sim) => rpc('exigir_responsavel', { p_sim: sim });
 export const adminIlha = () => rpc('admin_ilha'), abrirIlha = (dias, gente) => rpc('abrir_ilha', { p_dias: dias, p_gente: gente });
+export const adminRuinas = () => rpc('admin_ruinas'), abrirRuinas = (dias, gente) => rpc('abrir_ruinas', { p_dias: dias, p_gente: gente });
 export const adminDesafios = () => rpc('admin_desafios'), encerrarDesafio = (id) => rpc('encerrar_desafio', { p_id: id }), criarDesafio = (v) => rpc('criar_desafio', { p_nome: v.nome, p_missao: v.missao, p_meta: v.meta, p_gente: v.gente, p_moedas: v.moedas, p_personagem: v.personagem, p_espera: v.espera, p_dias: v.dias });
 export const entregueiPresente = (id) => rpc('entreguei_presente', { p_id: id });
 // pedido de cartão presente

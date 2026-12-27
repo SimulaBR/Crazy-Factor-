@@ -1,17 +1,18 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227192122';
-import { trocarCor, CORES } from './trocaCor.js?v=261227192122';
-import { montarNave } from './nave.js?v=261227192122';
-import * as N from './mapa.js?v=261227192122';
-import { clone } from './lib/SkeletonUtils.js?v=261227192122';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227192122';
-import { Rede, LIMITE } from './rede.js?v=261227192122';
-import * as R from './partida.js?v=261227192122';
-import { MUSICAS } from './radio.js?v=261227192122';
-import * as Som from './audio.js?v=261227192122';
-import { Voz } from './voz.js?v=261227192122';
-import { criarIlha } from './ilha.js?v=261227192122';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227192122';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227194930';
+import { trocarCor, CORES } from './trocaCor.js?v=261227194930';
+import { montarNave } from './nave.js?v=261227194930';
+import * as N from './mapa.js?v=261227194930';
+import { clone } from './lib/SkeletonUtils.js?v=261227194930';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227194930';
+import { Rede, LIMITE } from './rede.js?v=261227194930';
+import * as R from './partida.js?v=261227194930';
+import { MUSICAS } from './radio.js?v=261227194930';
+import * as Som from './audio.js?v=261227194930';
+import { Voz } from './voz.js?v=261227194930';
+import { criarIlha } from './ilha.js?v=261227194930';
+import { criarPlaneta } from './planeta.js?v=261227194930';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227194930';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -2402,11 +2403,12 @@ export function entrarIlha(ligacao) {
   Som.iniciar(); redeLocal.sair(); for (const o of [...outros.values()]) tirarOutro(o); salaAtual = ''; esquecerPartida();
   if (TOQUE) (async () => { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* segue girando a página */ } })();
   fecharVitrine(); abrirMenu(false); $('hud').classList.add('naIlha'); $('rotulos').hidden = true; cam.modo = 'atras'; cam.dist = 5.4; cam.alt = .3;
-  ilha = criarIlha(ligacao, { boneco, trocarCor, CORES, tocarEm, Som, camera, cam, vontade, avisar, largar, PC, tamanho: () => [LARG, ALT], acabou(l, outra, calado, fase) { ilha = null; $('hud').classList.remove('naIlha'); $('rotulos').hidden = false; abrirMenu(true); if (calado) return; if (outra) l.proxima?.(); else l.sair?.(fase); } });
+  ilha = (ligacao.evento === 'ruinas' ? criarPlaneta : criarIlha)(ligacao, { boneco, trocarCor, CORES, tocarEm, Som, camera, cam, vontade, avisar, largar, PC, tamanho: () => [LARG, ALT], acabou(l, outra, calado, fase) { ilha = null; $('hud').classList.remove('naIlha'); $('rotulos').hidden = false; abrirMenu(true); if (calado) return; if (outra) l.proxima?.(); else l.sair?.(fase); } });
 }
 export const moedasDaIlha = (t) => ilha?.moedas(t);
 const BONECOS_ILHA = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete'];
-export function treinarNaIlha(nome, faz) { // sozinho contra equipes de bonecos, sem servidor
+export function treinarNaIlha(nome, faz) { // faz.evento: 'ilha' ou 'ruinas'
+  // sozinho contra equipes de bonecos, sem servidor
   const cs = Object.keys(CORES).filter((c) => c !== cor), as = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao']; entrarIlha({ local: true, eu: { id: 'p0', nome, animal: escolhido, cor }, bonecos: BONECOS_ILHA.slice(0, 7).map((n, i) => ({ nome: n, animal: as[i % 6], cor: cs[i % cs.length], eq: 1 + (i >> 1) })), ...faz });
 }
 // ---------- laço
