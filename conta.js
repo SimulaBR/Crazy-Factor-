@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227154346';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227154346';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227154346';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227154346';
-import { CORES } from './trocaCor.js?v=261227154346';
-import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227154346';
-import * as S from './servidor.js?v=261227154346';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227154346';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227154629';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227154629';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227154629';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227154629';
+import { CORES } from './trocaCor.js?v=261227154629';
+import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227154629';
+import * as S from './servidor.js?v=261227154629';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227154629';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -232,7 +232,7 @@ let comprando = false;
 const PARADO = matchMedia('(prefers-reduced-motion:reduce)');
 const GEMA = '<svg viewBox="0 0 24 20" aria-hidden="true"><path d="M6 1h12l5 6-11 12L1 7z" fill="#e0123f" stroke="#ffd56a" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 1l2 6 4-6 4 6 2-6 5 6h-7l-4 12L8 7H1z" fill="#ff6b88" opacity=".75"/><path d="M8 7h8l-4 12z" fill="#a80730"/></svg>';
 const ESTRELA = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.700 5.900 6.300.700-4.700 4.300 1.300 6.300L10 15l-5.600 3.200 1.300-6.300L1 7.600l6.300-.7z" fill="#e9d8ff"/></svg>';
-// foto do personagem com o selo dele; liberado na loja, a foto vira animação
+// foto do personagem com o selo dele; liberado na loja, ou de quem já comprou, a foto vira animação
 function retrato(id, aberta) {
   const q = el('span', 'carinha'), i = el('img'), vivo = aberta && LIMITADO[id] && !PARADO.matches, fixa = `modelos/a_${id}.webp`, k = deRank(id);
   Object.assign(i, { alt: '', width: 96, height: 96, loading: 'lazy', decoding: 'async' }); q.classList.add('capa-toda');
@@ -253,7 +253,7 @@ function personagens() {
     if (v) return `À venda ${prazo(v.fim)}.${v.missao ? ` Ou de graça: ${v.missao.toLowerCase()}, ${v.feito} de ${v.meta}.` : ''}`; return SOBRE_LIMITADO[id] ?? SOBRE_LIMITADO[LIMITADO[id]] ?? '';
   };
   for (const p of [...(novo ? [] : aVenda().filter((x) => !eu.meus.includes(x.id))), ...eu.loja, ...eu.meus.filter((m) => !eu.loja.some((x) => x.id === m)).map((id) => ({ id, nome: nomeDe(id) })), ...(novo ? [] : Object.keys(NOVOS).filter((k) => !eu.loja.some((x) => x.id === k) && !eu.meus.includes(k) && !vendaDe(k)).map((id) => ({ id, nome: nomeDe(id) })))]) {
-    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; diz(sobre(p.id), true); escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(retrato(p.id, !!vendaDe(p.id)), el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : LIMITADO[p.id] ? 'Fora da loja' : 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; if (LIMITADO[p.id]) b.classList.add(LIMITADO[p.id]); if (!tem && vendaDe(p.id)) b.classList.add('aberta'); g.append(b);
+    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; diz(sobre(p.id), true); escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(retrato(p.id, tem || !!vendaDe(p.id)), el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : LIMITADO[p.id] ? 'Fora da loja' : 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; if (LIMITADO[p.id]) b.classList.add(LIMITADO[p.id]); if (!tem && vendaDe(p.id)) b.classList.add('aberta'); g.append(b);
   }
   async function agir() {
     if (comprando || ultimaCarga) return; const id = atual(), p = daLoja();
