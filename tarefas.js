@@ -121,3 +121,14 @@ export const CONSERTOS = {
   oxi: [{ nome: 'Código do oxigênio', sala: 'oxi', x: 9.95, z: 3.9, rumo: -Math.PI / 2, anim: 'Digitar_Painel', jogo: codigo }, { nome: 'Código do oxigênio', sala: 'pon', x: 3.4, z: -22.6, rumo: Math.PI, anim: 'Digitar_Painel', jogo: codigo }],
   grav: { nome: 'Religar a gravidade', anim: 'Digitar_Painel', jogo: gerador },
 };
+
+// lugar de cada coisa em cada mapa: [sala, x, z, rumo], na ordem das tarefas acima. O minijogo é o mesmo
+const D = Math.PI / 2, casa = (t) => [t.sala, t.x, t.z, t.rumo], LUGARES = [
+  { t: TAREFAS.map(casa), lab: casa(LABORATORIO), luz: CONSERTOS.luz.map(casa), oxi: CONSERTOS.oxi.map(casa) },
+  { t: [['pon', -7.4, -19.8, Math.PI], ['ele', -20.1, -16.2, -D], ['oxi', -4.3, 9.8, 0], ['maq', 13.4, -5.55, Math.PI], ['est', 17.9, 8, D], ['obs', -7, 9.15, Math.PI], ['rec', -10.5, 9.35, 0], ['bat', 23.4, 6.5, D]],
+    lab: ['lab', 19.3, -7, Math.PI], luz: [['ele', -20.1, -16.2, -D]], oxi: [['oxi', -6.05, 8, -D], ['pon', 7.4, -19.8, Math.PI]] },
+];
+export function usarTarefas(k) {
+  const m = LUGARES[k], vai = (l, q) => l.forEach((t, i) => { const [sala, x, z, rumo] = q[i]; Object.assign(t, { sala, x, z, rumo }); });
+  vai(TAREFAS, m.t); vai([LABORATORIO], [m.lab]); vai(CONSERTOS.luz, m.luz); vai(CONSERTOS.oxi, m.oxi);
+}

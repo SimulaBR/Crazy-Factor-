@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227182918';
-import { trocarCor, CORES } from './trocaCor.js?v=261227182918';
-import { montarNave } from './nave.js?v=261227182918';
-import * as N from './mapa.js?v=261227182918';
-import { clone } from './lib/SkeletonUtils.js?v=261227182918';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227182918';
-import { Rede, LIMITE } from './rede.js?v=261227182918';
-import * as R from './partida.js?v=261227182918';
-import { MUSICAS } from './radio.js?v=261227182918';
-import * as Som from './audio.js?v=261227182918';
-import { Voz } from './voz.js?v=261227182918';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227182918';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227184822';
+import { trocarCor, CORES } from './trocaCor.js?v=261227184822';
+import { montarNave } from './nave.js?v=261227184822';
+import * as N from './mapa.js?v=261227184822';
+import { clone } from './lib/SkeletonUtils.js?v=261227184822';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227184822';
+import { Rede, LIMITE } from './rede.js?v=261227184822';
+import * as R from './partida.js?v=261227184822';
+import { MUSICAS } from './radio.js?v=261227184822';
+import * as Som from './audio.js?v=261227184822';
+import { Voz } from './voz.js?v=261227184822';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227184822';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -54,7 +54,7 @@ sol.shadow.camera.near = 1; sol.shadow.camera.far = 24;
 sol.shadow.normalBias = .04;
 cena.add(sol, sol.target);
 
-const nave = montarNave(cena);
+let nave = montarNave(cena); const naves = [nave]; // uma por mapa; a segunda só é montada quando aparece uma partida nela
 
 // ---------- modelos
 const carregador = new GLTFLoader();
@@ -78,7 +78,7 @@ async function baixar(nome, aviso) {
 }
 const comSombra = (o) => o.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (m.isSkinnedMesh) m.frustumCulled = false; } });
 
-const MOVEIS = [
+const MOVEIS = [[
   // modelo, espaço, x, y, z, giro, tamanho sólido (raio, ou [x, z])
   ['Mesa', 'ref', 0, 0, 0, 0, 1.78], ['Extintor', 'ref', 6.5, 0, -6.6, 0, 0], ['Caixa', 'ref', 6.4, 0, 6.4, 0, [1.1, 1.1]], ['Caixa', 'ref', 6.4, 0, 5.3, 1.57, [1.1, 1.1]],
   ['Maca', 'med', -16.3, 0, -5, Math.PI / 2, [2.9, 1.6]], ['Maca', 'med', -16.3, 0, -7.6, Math.PI / 2, [2.9, 1.6]], ['Maca', 'med', -16.3, 0, -10.2, Math.PI / 2, [2.9, 1.6]],
@@ -86,33 +86,37 @@ const MOVEIS = [
   ['Extintor', 'lab', 8.5, 0, -3, 0, 0], ['Extintor', 'seg', -17.5, 0, 3, 0, 0],
   ['Gerador', 'maq', -3.2, 0, -3.2, 0, [2.1, 1.6]], ['Gerador', 'maq', 3.2, 0, -3.2, 0, [2.1, 1.6]], ['Extintor', 'maq', 7.5, 0, -6.5, 0, 0],
   ['Reator', 'rea', -13, 0, -7.8, 0, 1], ['Extintor', 'rea', -17.5, 0, -2.8, 0, 0],
-  ['Caixa', 'dep', 17.3, 0, -12.6, 0, [1.1, 1.1]], ['Caixa', 'dep', 16.2, 0, -12.6, 1.57, [1.1, 1.1]], ['Caixa', 'dep', 17.3, 0, -11.5, 3.1, [1.1, 1.1]], ['Caixa', 'dep', 17.2, .9, -12.5, .3], ['Caixa', 'dep', 17.3, 0, -4, 0, [1.1, 1.1]],
+  ['Caixa', 'dep', 17.3, 0, -12.6, 0, [1.1, 1.1], 'fixa'], ['Caixa', 'dep', 16.2, 0, -12.6, 1.57, [1.1, 1.1]], ['Caixa', 'dep', 17.3, 0, -11.5, 3.1, [1.1, 1.1]], ['Caixa', 'dep', 17.2, .9, -12.5, .3], ['Caixa', 'dep', 17.3, 0, -4, 0, [1.1, 1.1]],
   ['Extintor', 'ele', -17.5, 0, 3, 0, 0],
   ['Estacao', 'lim', 16.4, 0, 3.9, -Math.PI / 2, [2.5, 2.5]], ['Estacao', 'lim', 16.4, 0, 6.8, -Math.PI / 2, [2.5, 2.5]], ['Estacao', 'lim', 16.4, 0, 9.7, -Math.PI / 2, [2.5, 2.5]],
-];
-const FIXA = MOVEIS.find((m) => m[0] === 'Caixa' && m[2] === 17.3 && m[4] === -12.6); // tem outra em cima
-const CAIXAS = MOVEIS.filter((m) => m[0] === 'Caixa' && !m[3] && m !== FIXA).map(([, id, x, , z, r], i) => ({ i, x, z, r, andar: N.porId[id].andar, m: null }));
-for (const c of CAIXAS) { MOVEIS.splice(MOVEIS.findIndex((m) => m[0] === 'Caixa' && m[2] === c.x && m[4] === c.z), 1); N.porSolta(c.i, c.andar, c.x, c.z); }
-for (const [, id, x, , z, , t] of MOVEIS) if (t) typeof t === 'number' ? N.redondo(N.porId[id].andar, x, z, t) : N.caixa(N.porId[id].andar, x, z, ...t);
+  ['Extintor', 'est', 17.4, 0, -2.9, 0, 0], ['Extintor', 'han', 7.4, 0, -3, 0, 0], ['Extintor', 'rec', -14.4, 0, 2.9, 0, 0],
+], [ // nave grande: sempre 5 caixas soltas e 9 extintores, como na outra
+  ['Mesa', 'ref', 0, 0, 0, 0, 1.78], ['Extintor', 'ref', 8.5, 0, -6, 0, 0], ['Caixa', 'ref', 8.35, 0, 5.8, 0, [1.1, 1.1]], ['Caixa', 'ref', 8.35, 0, 3.2, 1.57, [1.1, 1.1]],
+  ['Maca', 'med', -23.2, 0, -4.6, Math.PI / 2, [2.9, 1.6]], ['Maca', 'med', -23.2, 0, -7.4, Math.PI / 2, [2.9, 1.6]], ['Maca', 'med', -23.2, 0, -10.2, Math.PI / 2, [2.9, 1.6]],
+  ['Oxigenio', 'oxi', -6.2, 0, 10.8, Math.PI, [1.8, .7]], ['Oxigenio', 'oxi', -4.2, 0, 10.8, Math.PI, [1.8, .7]], ['Oxigenio', 'oxi', 1.2, 0, 10.8, Math.PI, [1.8, .7]],
+  ['Gerador', 'maq', 13.4, 0, -7, 0, [2.1, 1.6]], ['Gerador', 'maq', 21.4, 0, -7, 0, [2.1, 1.6]], ['Reator', 'rea', 16.4, 0, -17.8, 0, 1],
+  ['Caixa', 'dep', -24.3, 0, -11.6, 0, [1.1, 1.1], 'fixa'], ['Caixa', 'dep', -24.2, .9, -11.5, .3], ['Caixa', 'dep', -24.3, 0, -3.1, 0, [1.1, 1.1]], ['Caixa', 'dep', -14.8, 0, -11.6, 1.57, [1.1, 1.1]], ['Caixa', 'dep', -22.9, 0, -3.1, .1, [1.1, 1.1]],
+  ['Estacao', 'lim', 16.4, 0, 3.9, -Math.PI / 2, [2.5, 2.5]], ['Estacao', 'lim', 16.4, 0, 6.8, -Math.PI / 2, [2.5, 2.5]], ['Estacao', 'lim', 16.4, 0, 9.7, -Math.PI / 2, [2.5, 2.5]],
+  ['Extintor', 'lab', 14.2, 0, -2.9, 0, 0], ['Extintor', 'seg', -14.2, 0, 2.9, 0, 0], ['Extintor', 'maq', 10.9, 0, -2.9, 0, 0], ['Extintor', 'rea', 21.4, 0, -13.2, 0, 0], ['Extintor', 'ele', -21.4, 0, -13.2, 0, 0], ['Extintor', 'tre', 24.4, 0, -2.9, 0, 0], ['Extintor', 'han', 9.4, 0, -2.9, 0, 0], ['Extintor', 'pon', 12.4, 0, -2.9, 0, 0],
+]];
+const ehSolta = (m) => m[0] === 'Caixa' && !m[3] && m[7] !== 'fixa', soltasDe = (k) => MOVEIS[k].filter(ehSolta).map(([, id, x, , z, r], i) => ({ i, x, z, r, andar: N.porId[id].andar })), extintoresDe = (k) => MOVEIS[k].filter((m) => m[0] === 'Extintor').map(([, id, x, , z], i) => ({ i, x, z, andar: N.porId[id].andar }));
+const CAIXAS = soltasDe(0).map((c) => ({ ...c, m: null })), EXTINTORES = extintoresDe(0).map((c) => ({ ...c, m: null })); // o lugar de casa muda com o mapa
 const VAGAS = [3.9, 6.8, 9.7]; // base de cada robô no quarto de limpeza
-const EXTINTORES = MOVEIS.filter((m) => m[0] === 'Extintor').map(([, id, x, , z], i) => ({ i, x, z, andar: N.porId[id].andar, m: null }));
-for (const [id, x, z] of [['est', 17.4, -2.9], ['han', 7.4, -3], ['rec', -14.4, 2.9]]) EXTINTORES.push({ i: EXTINTORES.length, x, z, andar: N.porId[id].andar, m: null });
+function solidosDosMoveis(k) { for (const c of soltasDe(k)) N.porSolta(c.i, c.andar, c.x, c.z); for (const m of MOVEIS[k]) { const [, id, x, , z, , t] = m; if (t && !ehSolta(m)) typeof t === 'number' ? N.redondo(N.porId[id].andar, x, z, t) : N.caixa(N.porId[id].andar, x, z, ...t); } }
+solidosDosMoveis(0);
 const robos = VAGAS.map((z, i) => ({ i, id: `r${i}`, grupo: new THREE.Group(), pos: { x: 16.45, y: N.yDo(1), z }, rumo: -Math.PI / 2, andar: 1, anim: 'Desativado', vezes: 0, ritmo: 1, tipo: 0, alvo: '', etapa: 0, t: 0, rota: null, k: 0, espera: 0, corpo: null, mix: null, clipes: [], acoes: {}, atual: '', visto: -1 }));
 for (const r of robos) cena.add(r.grupo);
+const pecas = new Map(); // modelo -> cena carregada, para montar o outro mapa sem baixar de novo
+function colocar(t, n) { // põe um modelo em todos os lugares dele em uma das naves
+  const c = pecas.get(t); if (t === 'Painel') for (const p of n.paineis) { const q = c.clone(); q.position.set(p.px, 1.05, p.pz); q.rotation.y = p.ry; n.prender(p.espaco.id, q); }
+  else if (t === 'Grade') n.dutos(c); else if (t === 'Escada') n.escada(c);
+  else for (const m of MOVEIS[n.mapa]) if (m[0] === t && !ehSolta(m)) { const [, id, x, y, z, r] = m, q = clone(c); q.position.set(x, y, z); q.rotation.y = r; n.prender(id, q); }
+}
 async function mobiliar() {
   const falha = (e) => console.warn('objeto não carregou', e);
-  const tipos = [...new Set(MOVEIS.map((m) => m[0]))].filter((t) => t !== 'Extintor');
+  const chegou = (t, sombra = true) => baixar(t).then(({ scene }) => { if (sombra) comSombra(scene); pecas.set(t, scene); for (const n of naves) if (n) colocar(t, n); return scene; });
   baixar('Extintor').then(({ scene }) => { comSombra(scene); for (const x of EXTINTORES) { x.m = clone(scene); cena.add(x.m); } }).catch(falha);
-  baixar('Caixa').then(({ scene }) => { for (const c of CAIXAS) { c.m = clone(scene); c.m.rotation.y = c.r; cena.add(c.m); } }).catch(falha);
-  await Promise.all([
-    ...tipos.map((t) => baixar(t).then(({ scene }) => {
-      comSombra(scene);
-      for (const [n, id, x, y, z, r] of MOVEIS) if (n === t) { const q = clone(scene); q.position.set(x, y, z); q.rotation.y = r; nave.prender(id, q); }
-    }).catch(falha)),
-    baixar('Painel').then(({ scene }) => { for (const p of nave.paineis) { const q = scene.clone(); q.position.set(p.px, 1.05, p.pz); q.rotation.y = p.ry; nave.prender(p.espaco.id, q); } }).catch(falha),
-    baixar('Grade').then(({ scene }) => { comSombra(scene); nave.dutos(scene); }).catch(falha),
-    baixar('Escada').then(({ scene }) => { comSombra(scene); nave.escada(scene); }).catch(falha),
-  ]);
+  await Promise.all([...new Set(MOVEIS[0].map((m) => m[0]))].filter((t) => t !== 'Extintor').map((t) => chegou(t).then((scene) => { if (t === 'Caixa') for (const c of CAIXAS) { c.m = clone(scene); c.m.rotation.y = c.r; cena.add(c.m); } }).catch(falha)).concat(chegou('Painel', false).catch(falha), chegou('Grade').catch(falha), chegou('Escada').catch(falha)));
   try {
     const g = await baixar('Carrinho'); comSombra(g.scene); carroCorpo.corpo = clone(g.scene); carroCorpo.clipes = g.animations; carroCorpo.mix = new THREE.AnimationMixer(carroCorpo.corpo);
     carroCorpo.grupo.add(carroCorpo.corpo);
@@ -646,7 +650,7 @@ function mandarRobo(r, dt) {
   if (r.etapa === 6) { const k = 1 - Math.exp(-dt * 3); vira(-Math.PI / 2); r.pos.x += (16.45 - r.pos.x) * k; r.pos.z += (VAGAS[r.i] - r.pos.z) * k; animarRobo(r, 'Andar', 1.2); if (r.t > 1.6) fazRobo(r, 5); return; }
   animarRobo(r, 'Desligar'); if (r.t > 1.7) { r.tipo = r.etapa = 0; r.alvo = ''; r.feito = false; r.dest = null; animarRobo(r, 'Desativado'); }
 }
-function lerRobos(l) { if (!Array.isArray(l)) return; robos.forEach((r, i) => { const d = l[i]; if (!Array.isArray(d)) return; r.quer = { x: num(d[0], -20, 20), z: num(d[1], -27, 17), rumo: num(d[2], -4, 4), y: num(d[3], N.FUNDO, N.PASSO) }; if (r.corpo ? r.clipes.some((c) => c.name === d[4]) : typeof d[4] === 'string') r.anim = d[4]; r.vezes = num(d[5], 0, 1e9); r.ritmo = num(d[6], .2, 4, 1); r.tipo = num(d[7], 0, 6) | 0; r.alvo = Object.hasOwn(N.porId, d[8]) ? d[8] : ''; r.etapa = num(d[9], 0, 6) | 0; }); }
+function lerRobos(l) { if (!Array.isArray(l)) return; robos.forEach((r, i) => { const d = l[i]; if (!Array.isArray(d)) return; r.quer = { x: num(d[0], -26, 26), z: num(d[1], -27, 17), rumo: num(d[2], -4, 4), y: num(d[3], N.FUNDO, N.PASSO) }; if (r.corpo ? r.clipes.some((c) => c.name === d[4]) : typeof d[4] === 'string') r.anim = d[4]; r.vezes = num(d[5], 0, 1e9); r.ritmo = num(d[6], .2, 4, 1); r.tipo = num(d[7], 0, 6) | 0; r.alvo = Object.hasOwn(N.porId, d[8]) ? d[8] : ''; r.etapa = num(d[9], 0, 6) | 0; }); }
 const UMA_ROBO = new Set(['Ligar', 'Desligar', 'Ensacar', 'Largar_Saco', 'Recolher_Item', 'Apagar_Luz', 'Fechar_Porta', 'Botar_Fogo']);
 function moverRobos(dt) {
   for (const r of robos) {
@@ -1021,8 +1025,8 @@ function pedirElevador(para) {
   if (para === e.para || !N.abertos.has(para)) return;
   N.viajar(e.n + 1, e.para, para); enviado = '';
 }
-const NOMES_CURTOS = ['De cima', 'De baixo', 'Topo', 'Porão'];
-function abrirAndares() { const v = $('andares').hidden; $('andares').hidden = !v; if (v) $('andares').replaceChildren(...N.ORDEM.filter((a) => N.abertos.has(a)).map((a) => { const b = el('button', '', NOMES_CURTOS[a]); b.disabled = a === N.elevador.para; b.addEventListener('click', () => pedirElevador(a)); return b; })); }
+const nomeCurto = (a) => (N.MAPA.id ? ['Do meio', 'De baixo', 'De cima'] : ['De cima', 'De baixo', 'Topo', 'Porão'])[a];
+function abrirAndares() { const v = $('andares').hidden; $('andares').hidden = !v; if (v) $('andares').replaceChildren(...N.ORDEM.filter((a) => N.abertos.has(a)).map((a) => { const b = el('button', '', nomeCurto(a)); b.disabled = a === N.elevador.para; b.addEventListener('click', () => pedirElevador(a)); return b; })); }
 function moverElevador(dt) {
   const e = N.elevador, y0 = e.y, andava = !e.parado; N.passoElevador(dt);
   if (andava) { // leva quem está dentro
@@ -1171,7 +1175,7 @@ function atualizarOutro(id, d) {
   if (Object.hasOwn(CORES, d.c) && d.c !== o.cor) { o.cor = d.c; if (o.corpo) trocarCor(o.corpo, CORES[o.cor]); }
   // posição: guarda com a hora de chegada e desenha um pouco atrasado, para andar liso
   const p = Array.isArray(d.p) ? d.p : [], agora = performance.now();
-  const s = { h: agora, x: num(p[0], -20, 20), z: num(p[1], -27, 24), r: num(p[2], -4, 4), y: num(p[3], N.FUNDO, 30) }, u = o.fila.at(-1);
+  const s = { h: agora, x: num(p[0], -26, 26), z: num(p[1], -27, 24), r: num(p[2], -4, 4), y: num(p[3], N.FUNDO, 30) }, u = o.fila.at(-1);
   if (!u || u.x !== s.x || u.z !== s.z || u.r !== s.r || u.y !== s.y) {
     if (u && agora - u.h > 220) o.fila.push({ ...u, h: agora - 90 });
     o.fila.push(s); if (o.fila.length > 30) o.fila.shift();
@@ -1190,7 +1194,7 @@ function atualizarOutro(id, d) {
   if (!novo && i > o.recado && ouve(o)) { balao(o.rotulo, limpo(m.x, 80)); anotar(id, limpo(m.x, 80)); }
   o.recado = i;
   const k = Array.isArray(d.k) ? d.k : [];
-  if (Number.isSafeInteger(k[0]) && k[0] < 1e9 && typeof k[4] === 'string' && (k[0] > carro.v || (k[0] === carro.v && k[4] !== carro.q && k[4] < carro.q))) Object.assign(carro, { v: k[0], x: num(k[1], -19, 19), z: num(k[2], -26, 17), rumo: num(k[3], -99, 99), q: k[4], y: num(k[5], N.FUNDO, N.PASSO) });
+  if (Number.isSafeInteger(k[0]) && k[0] < 1e9 && typeof k[4] === 'string' && (k[0] > carro.v || (k[0] === carro.v && k[4] !== carro.q && k[4] < carro.q))) Object.assign(carro, { v: k[0], x: num(k[1], -26, 26), z: num(k[2], -26, 17), rumo: num(k[3], -99, 99), q: k[4], y: num(k[5], N.FUNDO, N.PASSO) });
   const v = Array.isArray(d.e) ? d.e : [], el_ = N.elevador;
   if (Number.isSafeInteger(v[0]) && v[0] < 1e9 && [0, 1, 2, 3].includes(v[1]) && [0, 1, 2, 3].includes(v[2]) && (v[0] > el_.n || (v[0] === el_.n && !el_.parado && el_.t < .6 && v[2] < el_.para))) N.viajar(v[0], v[1], v[2], novo);
   const z = Array.isArray(d.z) ? d.z : [], nz = num(z[0], 0, 1e9); if (!novo && nz > (o.pisca ?? 0) && Object.hasOwn(N.porId, z[1]) && ehAlma(id)) piscar(z[1]); o.pisca = nz;
@@ -1450,7 +1454,8 @@ const piscar = (id) => piscas.set(id, performance.now() + 1700);
 function pedirSabotagem(tipo, sala = '') { $('sabotar').hidden = true; $('salasGrav').hidden = true; if (souImpostor() && !J.x) pedir('sabotar', `${tipo}:${sala}`); }
 $('btPoder').addEventListener('click', usarPoder);
 for (const b of document.querySelectorAll('#sabotar [data-s]')) b.addEventListener('click', () => { if (b.dataset.s === 'grav') $('salasGrav').hidden = !$('salasGrav').hidden; else pedirSabotagem(b.dataset.s); });
-for (const e of N.ESPACOS) if (e.sala && !e.fechada) { const b = document.createElement('button'); b.dataset.id = e.id; b.textContent = e.nome; b.addEventListener('click', () => pedirSabotagem('grav', e.id)); $('salasGrav').append(b); }
+function botoesGrav() { $('salasGrav').replaceChildren(...N.ESPACOS.filter((e) => e.sala && !e.fechada).map((e) => { const b = document.createElement('button'); b.dataset.id = e.id; b.textContent = e.nome; b.addEventListener('click', () => pedirSabotagem('grav', e.id)); return b; })); }
+botoesGrav();
 function desenharPoder() {
   const alma = fantasma() && J.f === 'jogo', imp = souImpostor() && J.f === 'jogo', v = !menu && (alma || imp), b = $('btPoder'); if (b.hidden === v) b.hidden = !v;
   if (!imp || J.x) { if (!$('sabotar').hidden) $('sabotar').hidden = true; }
@@ -1551,7 +1556,7 @@ export async function fotoDePreso(animal, c, lado, nick) { // devolve a imagem p
 }
 const quadro = { tela: document.createElement('canvas'), tex: null, chave: '', mortos: [] };
 quadro.tela.width = 1280; quadro.tela.height = 640; quadro.tex = new THREE.CanvasTexture(quadro.tela); quadro.tex.colorSpace = THREE.SRGBColorSpace; quadro.tex.anisotropy = 4;
-{ const m = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.3, .08), new THREE.MeshStandardMaterial({ color: 0x27323a, roughness: .6 })), f = new THREE.Mesh(new THREE.PlaneGeometry(4.36, 2.18), new THREE.MeshBasicMaterial({ map: quadro.tex })); f.position.z = .045; m.add(f); m.position.set(6.95, 1.95, -4.2); m.rotation.y = -Math.PI / 2; nave.prender('ref', m); }
+const quadroNaParede = new THREE.Group(); { const m = quadroNaParede, m0 = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.3, .08), new THREE.MeshStandardMaterial({ color: 0x27323a, roughness: .6 })), f = new THREE.Mesh(new THREE.PlaneGeometry(4.36, 2.18), new THREE.MeshBasicMaterial({ map: quadro.tex })); f.position.z = .045; m.add(m0, f); m.position.set(6.95, 1.95, -4.2); m.rotation.y = -Math.PI / 2; nave.prender('ref', m); }
 function atualizarQuadro() {
   if (J.f === 'espera') quadro.mortos = []; else if (J.f !== 'jogo') quadro.mortos = [...J.d]; // quem morreu só ganha o X quando a reunião descobre
   const ids = R.emPartida(J) ? J.j : [eu(), ...outros.keys()], l = ids.slice(0, 14).map((id) => { const q = deVerdade(id); return { id, nome: q.nome, animal: q.animal || 'Guaxinim', cor: q.cor || 'branco', x: J.y.includes(id) ? 2 : quadro.mortos.includes(id) ? 1 : 0 }; });
@@ -1587,7 +1592,7 @@ const deVerdade = (id) => (J.f === 'jogo' ? nomes.get(id) : null) ?? quem(id); /
 const hexCor = (c) => `#${(CORES[c] ?? 0xffffff).toString(16).padStart(6, '0')}`;
 
 function esquecerPartida() {
-  J = R.novo(J.o); souDono = false; pedidos = []; votos.clear(); bonecos = []; desde = performance.now();
+  J = R.novo(J.o); porNave(4); souDono = false; pedidos = []; votos.clear(); bonecos = []; desde = performance.now();
   for (const o of [...outros.values()]) if (o.bot) tirarOutro(o);
   aoMudarFase();
 }
@@ -1613,10 +1618,19 @@ function receberPartida(lista) {
   return vivosBots;
 }
 let navePor = 4;
+// troca o mapa inteiro. Mesa, elevador, prisão e base dos robôs ficam no mesmo ponto em todos
+function trocarNave(k) {
+  if (nave.mapa === k) return; nave.ligar(false); vista.ligada = false; nave.janela(-1, null); N.usarMapa(k); usarTarefas(k); const nova = !naves[k];
+  if (nova) { naves[k] = montarNave(cena); solidosDosMoveis(k); for (const r of naves[k].radios) cena.add(r.g); for (const t of pecas.keys()) colocar(t, naves[k]); }
+  nave = naves[k]; nave.ligar(true); soltasDe(k).forEach((c, i) => Object.assign(CAIXAS[i], c)); extintoresDe(k).forEach((c, i) => Object.assign(EXTINTORES[i], c));
+  marcos.forEach((m, n) => { const t = TAREFAS[n]; m.position.set(t.x, .02, t.z); nave.prender(t.sala, m); }); quadroNaParede.position.set(k ? 8.95 : 6.95, 1.95, k ? -2.6 : -4.2); nave.prender('ref', quadroNaParede);
+  luzAtual.clear(); piscas.clear(); botoesGrav(); local = N.porId.ref;
+}
+function porNave(quer) { if (quer === navePor && nave.mapa === N.mapaDe(quer)) return; navePor = quer; trocarNave(N.mapaDe(quer)); N.abrirAndares(quer); nave.andares(); for (const b of $('salasGrav').children) b.hidden = !N.abertos.has(N.porId[b.dataset.id].andar); }
 function mudarPartida(N_) {
   const antes = J; J = N_;
   for (const id of J.j) { const q = quem(id); if ((outros.has(id) || id === eu()) && (N_.f !== 'jogo' || !nomes.has(id))) nomes.set(id, { nome: q.nome, cor: q.cor, animal: q.animal, rk: q.rk }); }
-  { const quer = N_.f === 'espera' ? 4 : N_.a; if (quer !== navePor) { navePor = quer; N.abrirAndares(quer); nave.andares(); for (const b of $('salasGrav').children) b.hidden = !N.abertos.has(N.porId[b.dataset.id].andar); } }
+  porNave(N_.f === 'espera' ? 4 : N_.a);
   const tinha = R.levando(antes, eu()), tenho = R.levando(N_, eu());
   if (N_.k !== antes.k) feitas = 0;
   const morri = N_.k === antes.k && !antes.d.includes(eu()) && N_.d.includes(eu());
@@ -1949,7 +1963,7 @@ function arrumarCorpos() {
   for (const [id, c] of corpos) if (!tem.has(id)) { cena.remove(c.grupo); largar(c.corpo); corpos.delete(id); }
   for (const [id, x, z, r, a, k, w] of J.c) {
     if (corpos.has(id)) continue;
-    const c = { grupo: new THREE.Group(), x: num(x, -20, 20), z: num(z, -27, 17), y: N.yDo(w), andar: [0, 1, 2, 3].includes(w) ? w : 0, corpo: null, mix: null }; corpos.set(id, c);
+    const c = { grupo: new THREE.Group(), x: num(x, -26, 26), z: num(z, -27, 17), y: N.yDo(w), andar: [0, 1, 2, 3].includes(w) ? w : 0, corpo: null, mix: null }; corpos.set(id, c);
     c.grupo.position.set(c.x, c.y, c.z); c.grupo.rotation.y = num(r, -7, 7); cena.add(c.grupo);
     boneco((ANIMAIS[a] ?? ANIMAIS[0])[0]).then((b) => {
       if (corpos.get(id) !== c) return largar(b.corpo);
@@ -2077,16 +2091,16 @@ $('alarme').addEventListener('click', () => { if (!J.x) { // fogo: primeiro o ex
 
 // ---------- mapa: dois andares por vez, com você, as tarefas e a rota. Tocar marca o destino
 let mapaPag = 0, mapaT = [];
-const paresMapa = () => (N.abertos.has(2) ? [[2, 0], [1, 3]] : [[0, 1]]), NORTE = [-25.3, -13.3, -14.3, -17.3], SUL = Math.max(...N.ESPACOS.filter((e) => e.andar === 0).map((e) => e.z1)) + .5;
+const paresMapa = () => (N.MAPA.id ? [[2, 0], [1]] : N.abertos.has(2) ? [[2, 0], [1, 3]] : [[0, 1]]);
 function desenharMapa() {
-  const pares = paresMapa(); mapaPag = Math.min(mapaPag, pares.length - 1); const par = pares[mapaPag];
-  $('mapaPag').hidden = pares.length < 2; if (pares.length > 1) { const t = mapaPag ? 'Ver andares de cima' : 'Ver andares de baixo'; if ($('mapaPag').textContent !== t) $('mapaPag').textContent = t; $('mapaPag').classList.toggle('rota', !!gps?.pontos?.some((p) => pares[1 - mapaPag].includes(p.andar))); }
-  const c = $('mapaTela'), g = c.getContext('2d'), r = Math.min(3, devicePixelRatio), W = c.clientWidth, norte = -Math.min(...par.map((a) => NORTE[a])), alto = norte + (par.includes(0) ? SUL : 15), lado2 = W > 560, k = Math.min(lado2 ? (ALT * .96 - 100) / alto : (ALT * .92 - 150) / (alto * 2), (lado2 ? W / 2 : W) / 40), H = lado2 ? alto * k + 22 : alto * 2 * k + 52;
+  const pares = paresMapa(); mapaPag = Math.min(mapaPag, pares.length - 1); const par = pares[mapaPag], NORTE = [0, 1, 2, 3].map((a) => N.limites(a)[0]), SUL = N.limites(0)[1] + .5, meio = par.length < 2;
+  $('mapaPag').hidden = pares.length < 2; if (pares.length > 1) { const t = mapaPag ? 'Ver andares de cima' : N.MAPA.id ? 'Ver andar de baixo' : 'Ver andares de baixo'; if ($('mapaPag').textContent !== t) $('mapaPag').textContent = t; $('mapaPag').classList.toggle('rota', !!gps?.pontos?.some((p) => pares[1 - mapaPag].includes(p.andar))); }
+  const c = $('mapaTela'), g = c.getContext('2d'), r = Math.min(3, devicePixelRatio), W = c.clientWidth, norte = -Math.min(...par.map((a) => NORTE[a])), alto = norte + (par.includes(0) ? SUL : 15), lado2 = W > 560, k = Math.min(lado2 ? (ALT * .96 - 100) / alto : (ALT * .92 - 150) / (alto * 2), (lado2 ? W / 2 : W) / (N.MAPA.x * 2 + 2)), H = lado2 ? alto * k + 22 : alto * 2 * k + 52;
   if (c.width !== Math.round(W * r) || c.height !== Math.round(H * r)) { c.width = W * r; c.height = H * r; c.style.height = `${H}px`; }
   g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); g.textAlign = 'center'; mapaT = [];
   const pulsa = .5 + .5 * Math.sin(performance.now() / 260);
   par.forEach((andar, lugar_) => {
-    const ox = lado2 ? W / 4 + lugar_ * W / 2 : W / 2, oy = 22 + norte * k + (lado2 ? 0 : lugar_ * (alto * k + 26)), X = (x) => ox + x * k, Z = (z) => oy + z * k; mapaT.push({ andar, ox, oy, k });
+    const ox = lado2 && !meio ? W / 4 + lugar_ * W / 2 : W / 2, oy = 22 + norte * k + (lado2 ? 0 : lugar_ * (alto * k + 26)), X = (x) => ox + x * k, Z = (z) => oy + z * k; mapaT.push({ andar, ox, oy, k });
     g.fillStyle = '#10232c'; g.font = "800 15px 'Baloo 2', system-ui, sans-serif"; g.fillText(N.NOME_ANDAR[andar], ox, Z(NORTE[andar]) - 7);
     for (const e of N.ESPACOS) {
       if (e.andar !== andar) continue;
@@ -2125,7 +2139,7 @@ $('mapaFechar').addEventListener('click', () => abrirMapa(false));
 $('mapaPag').addEventListener('click', () => { mapaPag = 1 - mapaPag; desenharMapa(); });
 $('mapaTela').addEventListener('click', (e) => {
   if (preso()) return;
-  let m = null; for (const t of mapaT) { const x = (e.offsetX - t.ox) / t.k, z = (e.offsetY - t.oy) / t.k, s = N.espacoEm(x, z, t.andar, 1.2); if (s && !s.fechada && Math.abs(x) < 20) { m = { x, z, andar: t.andar, nome: s.nome || (s.elev ? 'Elevador' : 'Corredor') }; break; } }
+  let m = null; for (const t of mapaT) { const x = (e.offsetX - t.ox) / t.k, z = (e.offsetY - t.oy) / t.k, s = N.espacoEm(x, z, t.andar, 1.2); if (s && !s.fechada && Math.abs(x) < N.MAPA.x + 1) { m = { x, z, andar: t.andar, nome: s.nome || (s.elev ? 'Elevador' : 'Corredor') }; break; } }
   if (!m) return;
   if (gps && gps.andar === m.andar && Math.hypot(gps.x - m.x, gps.z - m.z) < 2.2) { desmarcar(); return desenharMapa(); }
   const c = consertos().find((q) => q.andar === m.andar && Math.hypot(q.x - m.x, q.z - m.z) < 2.2); if (c) return marcarRota({ x: c.x, z: c.z, andar: c.andar, nome: c.nome, conserto: J.x[0] });
@@ -2162,7 +2176,7 @@ const seg = (v) => `${v} s`, simNao = (v) => (v ? 'Sim' : 'Não'), metros = (v) 
 // [chave, nome, título do grupo, [mínimo, máximo, passo], como mostrar]
 const AJUSTES = [
   ['imp', 'Impostores', 'Partida', [1, 3, 1], (v, n) => Math.min(v, R.maxImpostores(Math.max(3, n)))], ['bot', 'Bonecos de treino', '', [0, 13, 1], (v) => v],
-  ['and', 'Andares da nave', '', [0, 4, 2], (v, n) => `${R.andares(J.o, n)}${v ? '' : ' auto'}`], ['tar', 'Tarefas por pessoa', '', [1, 8, 1], (v, n) => R.tarefasPor(J.o, R.andares(J.o, n))],
+  ['and', 'Mapa', '', [0, 6, 2], (v) => ['Sorteado', 'Nave, 2 andares', 'Nave, 4 andares', 'Nave grande'][v / 2]], ['tar', 'Tarefas por pessoa', '', [1, 8, 1], (v, n) => R.tarefasPor(J.o, R.andares(J.o, n))],
   ['vel', 'Velocidade', 'Jogadores', [75, 150, 25], (v) => `${v}%`], ['ver', 'Visão da tripulação', '', [0, 4, 1], metros], ['vei', 'Visão do impostor', '', [0, 4, 1], metros],
   ['faca', 'Espera da faca', '', [10, 60, 5], seg], ['dis', 'Alcance da faca', '', [0, 2, 1], (v) => ['Curto', 'Médio', 'Longo'][v]],
   ['reu', 'Reuniões por pessoa', 'Reunião', [0, 5, 1], (v) => v], ['conv', 'Tempo de conversa', '', [15, 120, 15], seg], ['vot', 'Tempo de votação', '', [15, 180, 15], seg],
@@ -2390,7 +2404,7 @@ function passo(dt) {
     if (!puxa || Math.abs(difAng(j.rumo, q.a)) <= 2.1) j.rumo += difAng(j.rumo, q.a) * (1 - Math.exp(-dt * (puxa ? 2.6 : 11)));
     const re = puxa && Math.abs(difAng(j.rumo, q.a)) > 2.1, ir = puxa ? j.rumo : q.a, v = re ? -m.vel * .6 : m.vel * (puxa ? Math.max(0, Math.cos(difAng(j.rumo, q.a))) : 1); // com o carrinho, vai para onde ele aponta, ou de ré
     j.pos.x += Math.sin(ir) * v * RAPIDEZ() * dt; j.pos.z += Math.cos(ir) * v * RAPIDEZ() * dt;
-    if (alma) { j.pos.x = Math.max(-18.4, Math.min(18.4, j.pos.x)); { const [a0, a1] = [[-24.8, 16.2], [-12.8, 14.2], [-13.8, 14.2], [-16.8, 14.2], [-14, 20]][j.andar]; j.pos.z = Math.max(a0, Math.min(a1, j.pos.z)); } } else N.colidir(j.pos, RAIO, j.andar, puxa ? N.carro : null);
+    if (alma) { { const [a0, a1] = N.limites(j.andar), l = N.MAPA.x - .6; j.pos.x = Math.max(-l, Math.min(l, j.pos.x)); j.pos.z = Math.max(a0 + .5, Math.min(a1 - .4, j.pos.z)); } } else N.colidir(j.pos, RAIO, j.andar, puxa ? N.carro : null);
     if (minhaCx && !puxa) { const c = { x: j.pos.x + Math.sin(j.rumo) * 1.05, z: j.pos.z + Math.cos(j.rumo) * 1.05 }, x = c.x, z = c.z; N.colidir(c, .47, j.andar); j.pos.x += c.x - x; j.pos.z += c.z - z; N.colidir(j.pos, RAIO, j.andar); }
     if (!alma) for (const f of J.fo) if (N.porId[f[0]].andar === j.andar) { const x = j.pos.x - f[1], z = j.pos.z - f[2], d = Math.hypot(x, z) || .01; if (d < 1.15) { j.pos.x = f[1] + x / d * 1.15; j.pos.z = f[2] + z / d * 1.15; } } // quente demais para atravessar
     j.gesto = '';
@@ -2444,7 +2458,7 @@ render.setAnimationLoop((t) => {
 sentar(); cam.giro = jogador.rumo + Math.PI; mostrarSala(); atualizarQuadro();
 vestir().then(mobiliar);
 // para testes
-window.__nave = { pularClasse() { classeEm = 0; esperasClasse.clear(); }, acabarFase() { faseFim = 0; }, get voz() { return voz; }, pedir, N, subirCaixa, descerCaixa, tombar, trocarLanterna, refletores, CAIXAS, lugarCaixa, abrirCarga, get mus() { return MUSICAS; }, fogueiras, EXTINTORES, pontoFogo, entrarArmario, sairArmario, abrirAdmin, get fogoDesde() { return fogoDesde; }, robos, robosNaBase, get L() { return J.l; }, marcarRota, marcarTarefa, desmarcar, get gps() { return gps; }, seta, pedirElevador, get mapaT() { return mapaT; }, quadro, fotos, piscas, consertos, abrirConserto, usarPoder, get giro() { return giro.intensity; }, get nevoa() { return cena.fog.far; }, preso, fantasma, get sabFim() { return sabFim; }, set sabFim(v) { sabFim = v; }, liberar() { poderEm = sabotarEm = 0; }, Som, carro, pistas, TAREFAS, acoesPerto, abrirTarefa, get tarefaAberta() { return tarefaAberta; }, get feitas() { return feitas; }, R, camera, tocarEm, segurarFaca, entrarDuto, sairDuto, facaOk: () => !!facaModelo, get J() { return J; }, get dono() { return souDono; }, get bonecos() { return bonecos; }, FACA, corpos, pedir, eu, prontoJa() { facaEm = botaoEm = 0; esperasFaca.clear(); }, acabarFase() { faseFim = 0; }, por(N) { mudarPartida(N); }, outros, rede, nave, N, jogador, usarEscada, get local() { return local; }, get cor() { return cor; }, cam, render, passo, desenhar: () => { desenharVista(); render.render(cena, camera); }, parar: () => render.setAnimationLoop(null), agir, trocarCamera, cena };
+window.__nave = { porNave, get nave() { return nave; }, get camera() { return camera; }, pularClasse() { classeEm = 0; esperasClasse.clear(); }, acabarFase() { faseFim = 0; }, get voz() { return voz; }, pedir, N, subirCaixa, descerCaixa, tombar, trocarLanterna, refletores, CAIXAS, lugarCaixa, abrirCarga, get mus() { return MUSICAS; }, fogueiras, EXTINTORES, pontoFogo, entrarArmario, sairArmario, abrirAdmin, get fogoDesde() { return fogoDesde; }, robos, robosNaBase, get L() { return J.l; }, marcarRota, marcarTarefa, desmarcar, get gps() { return gps; }, seta, pedirElevador, get mapaT() { return mapaT; }, quadro, fotos, piscas, consertos, abrirConserto, usarPoder, get giro() { return giro.intensity; }, get nevoa() { return cena.fog.far; }, preso, fantasma, get sabFim() { return sabFim; }, set sabFim(v) { sabFim = v; }, liberar() { poderEm = sabotarEm = 0; }, Som, carro, pistas, TAREFAS, acoesPerto, abrirTarefa, get tarefaAberta() { return tarefaAberta; }, get feitas() { return feitas; }, R, camera, tocarEm, segurarFaca, entrarDuto, sairDuto, facaOk: () => !!facaModelo, get J() { return J; }, get dono() { return souDono; }, get bonecos() { return bonecos; }, FACA, corpos, pedir, eu, prontoJa() { facaEm = botaoEm = 0; esperasFaca.clear(); }, acabarFase() { faseFim = 0; }, por(N) { mudarPartida(N); }, outros, rede, nave, N, jogador, usarEscada, get local() { return local; }, get cor() { return cor; }, cam, render, passo, desenhar: () => { desenharVista(); render.render(cena, camera); }, parar: () => render.setAnimationLoop(null), agir, trocarCamera, cena };
 // tocar fora de um campo de texto fecha o teclado e devolve o painel ao lugar
 document.addEventListener('pointerdown', (e) => {
   const c = document.activeElement;

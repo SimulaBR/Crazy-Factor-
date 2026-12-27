@@ -11,7 +11,7 @@ export class Sala {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.m = null; this.g = null; this.fios = new Map();
     ctx.blockConcurrencyWhile(async () => { // o servidor reiniciou no meio da partida: continua de onde parou
-      const g = await ctx.storage.get('partida'); if (!g) return; this.g = g; this.m = criarMotor({ ausente: CAIU }); if (g.motor) this.m.voltar(g.motor); else this.povoar(); this.liberar(); this.rodar();
+      const g = await ctx.storage.get('partida'); if (!g) return; this.g = g; this.m = criarMotor({ ausente: CAIU, mapa: g.mapa ?? 0 }); if (g.motor) this.m.voltar(g.motor); else this.povoar(); this.liberar(); this.rodar();
     });
   }
   async fetch(req) {
@@ -20,12 +20,12 @@ export class Sala {
     if (!this.m) return new Response('Essa partida já acabou', { status: 410 });
     const par = new WebSocketPair(), [cliente, fio] = Object.values(par); fio.binaryType = 'arraybuffer'; fio.accept(); this.ouvir(fio); return new Response(null, { status: 101, webSocket: cliente });
   }
-  async preparar({ id, modo, gente, bots }) {
+  async preparar({ id, modo, mapa = 0, gente, bots }) {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
-    this.g = { id, modo, criada: agora(), inicio: 0, gravada: false,
+    this.g = { id, modo, mapa, criada: agora(), inicio: 0, gravada: false,
       gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', tx: p.tx === true, vz: p.vz === true, afk: false, saiu: false, caiu: agora() })) };
     this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') }));
-    this.m = criarMotor({ ausente: CAIU }); this.povoar(); this.liberar(); await this.guardar(); this.rodar();
+    this.m = criarMotor({ ausente: CAIU, mapa }); this.povoar(); this.liberar(); await this.guardar(); this.rodar();
   }
   povoar() { for (const p of this.g.gente) this.m.pessoa(p.id, p); this.g.bots.forEach((b, i) => this.m.boneco(i, b)); this.m.regras({ imp: impostores(this.g.gente.length + this.g.bots.length), cla: this.g.modo === 'classico' ? 1 : 0 }); }
   liberar() { for (const p of this.g.gente) this.m.livre(p.id, p.tx === true); } // quem pode escrever e ler texto livre

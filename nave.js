@@ -1,8 +1,10 @@
 // Cenário construído a partir do mapa.js: paredes, portas, placas, escadas e móveis simples.
 // Paredes e teto só aparecem pelo lado de dentro: assim a câmera de cima enxerga a sala.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227182918';
-import { ESPACOS, DUTO, GRADES, PASSAGENS, PORTAS, ESCADAS, ALTURA, VAO, ALTO_PORTA, FUNDO, PASSO, ORDEM, CABINE, elevador, abertos, porId, yDo, aberta, redondo, caixa, alcance, espacoEm } from './mapa.js?v=261227182918';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227184822';
+import * as N from './mapa.js?v=261227184822';
+import { mobiliaGrande } from './naveGrande.js?v=261227184822';
+const { DUTO, ALTURA, VAO, ALTO_PORTA, FUNDO, PASSO, ORDEM, CABINE, elevador, abertos, yDo, aberta, redondo, caixa, alcance, espacoEm } = N;
 
 function pintar(w, h, fn) {
   const c = document.createElement('canvas');
@@ -63,7 +65,7 @@ const texEspaco = pintar(1024, 512, (g, w, h) => {
 });
 
 const pad = (cor, mais = {}) => new THREE.MeshStandardMaterial({ color: cor, roughness: .6, ...mais });
-const M = {
+const M1 = {
   piso: new THREE.MeshStandardMaterial({ map: texPiso, roughness: .55 }),
   metal: new THREE.MeshStandardMaterial({ map: texMetal, roughness: .5, metalness: .1 }),
   teto: new THREE.MeshStandardMaterial({ map: texTeto, roughness: .9 }),
@@ -71,6 +73,22 @@ const M = {
   luz: new THREE.MeshBasicMaterial({ color: 0xf6fffb }), brilho: new THREE.MeshBasicMaterial({ color: 0x3fe0dc }), fogo: new THREE.MeshBasicMaterial({ color: 0xffb04a }),
   espaco: new THREE.MeshBasicMaterial({ map: texEspaco }),
 };
+// nave grande: paredes claras com azul-escuro e dourado
+const texParede2 = (cor) => pintar(256, 512, (g) => {
+  g.fillStyle = '#e9ebf0'; g.fillRect(0, 0, 256, 512);
+  g.fillStyle = '#f8f9fb'; g.beginPath(); g.roundRect(12, 26, 232, 236, 46); g.fill();
+  g.strokeStyle = '#cfd5de'; g.lineWidth = 4; g.beginPath(); g.roundRect(26, 40, 204, 208, 36); g.stroke();
+  const l = g.createLinearGradient(0, 270, 0, 292); l.addColorStop(0, '#ffe2a0'); l.addColorStop(1, '#e8a93a'); g.fillStyle = l; g.fillRect(0, 270, 256, 20);
+  g.fillStyle = '#1d2c4c'; g.fillRect(0, 290, 256, 222); g.fillStyle = '#26385e'; g.beginPath(); g.roundRect(12, 306, 232, 128, 18); g.fill();
+  g.fillStyle = cor; g.beginPath(); g.roundRect(30, 326, 196, 12, 6); g.fill(); g.fillStyle = '#141f37'; g.fillRect(0, 452, 256, 60); g.fillStyle = '#c99a45'; g.fillRect(0, 448, 256, 5); g.fillStyle = '#d5dae2'; g.fillRect(0, 0, 3, 268);
+});
+const texPiso2 = pintar(256, 256, (g) => {
+  g.fillStyle = '#5d6b86'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#6a7894'; g.beginPath(); g.moveTo(40, 5); g.lineTo(216, 5); g.lineTo(251, 40); g.lineTo(251, 216); g.lineTo(216, 251); g.lineTo(40, 251); g.lineTo(5, 216); g.lineTo(5, 40); g.fill();
+  g.strokeStyle = '#7e8ba5'; g.lineWidth = 3; g.beginPath(); g.moveTo(56, 26); g.lineTo(200, 26); g.lineTo(230, 56); g.lineTo(230, 200); g.lineTo(200, 230); g.lineTo(56, 230); g.lineTo(26, 200); g.lineTo(26, 56); g.closePath(); g.stroke();
+  g.fillStyle = '#d2a552'; for (const [x, y] of [[4, 4], [252, 4], [4, 252], [252, 252]]) { g.beginPath(); g.moveTo(x - 15, y); g.lineTo(x, y - 15); g.lineTo(x + 15, y); g.lineTo(x, y + 15); g.fill(); }
+});
+const M2 = { ...M1, piso: new THREE.MeshStandardMaterial({ map: texPiso2, roughness: .6 }), metal: new THREE.MeshStandardMaterial({ map: texMetal, color: 0xaebbd6, roughness: .5, metalness: .1 }), teto: new THREE.MeshStandardMaterial({ map: texTeto, color: 0xdfe6f5, roughness: .9 }),
+  cinza: pad(0x2a3a5c), escuro: pad(0x141f37), azul: pad(0x2f5fb8), aviso: pad(0xd9a441, { roughness: .4 }), cano: pad(0xc08a3e, { roughness: .35 }), brilho: new THREE.MeshBasicMaterial({ color: 0xffd27a }), fogo: new THREE.MeshBasicMaterial({ color: 0xffb04a }), ciano: new THREE.MeshBasicMaterial({ color: 0x5fd9ff }) };
 const tela = (tipo) => new THREE.MeshBasicMaterial({ map: pintar(256, 160, (g) => {
   g.fillStyle = '#08222c'; g.fillRect(0, 0, 256, 160); g.lineWidth = 4;
   if (tipo === 'mapa') { g.strokeStyle = '#3fe0dc'; for (const [x, y, w, h] of [[98, 50, 60, 50], [18, 30, 50, 36], [188, 30, 50, 36], [18, 90, 50, 36], [188, 90, 50, 36], [92, 8, 72, 26]]) g.strokeRect(x, y, w, h); }
@@ -106,7 +124,8 @@ function pintura(nome) {
   return new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 });
 }
 
-export function montarNave(cena) {
+export function montarNave(cena) { // monta o mapa que estiver ligado; as listas são copiadas, porque ele pode ser trocado depois
+  const mapa = N.MAPA.id, grande = mapa === 1, fimAndar = N.MAPA.fim, M = grande ? M2 : M1, [ESPACOS, PASSAGENS, PORTAS, ESCADAS, GRADES] = [N.ESPACOS, N.PASSAGENS, N.PORTAS, N.ESCADAS, N.GRADES].map((l) => [...l]), porId = { ...N.porId };
   const tudo = new THREE.Group(); cena.add(tudo);
   const grupos = ESPACOS.map((e) => { const g = new THREE.Group(); g.position.y = yDo(e.andar); tudo.add(g); return g; });
   const baldes = ESPACOS.map(() => new Map());
@@ -130,13 +149,13 @@ export function montarNave(cena) {
   const recorta = (r, furos) => furos.reduce((l, f) => l.flatMap((q) => (f.x1 <= q.x0 || f.x0 >= q.x1 || f.z1 <= q.z0 || f.z0 >= q.z1 ? [q] : [{ x0: q.x0, x1: Math.max(q.x0, f.x0), z0: q.z0, z1: q.z1 }, { x0: Math.min(q.x1, f.x1), x1: q.x1, z0: q.z0, z1: q.z1 }, { x0: Math.max(q.x0, f.x0), x1: Math.min(q.x1, f.x1), z0: q.z0, z1: f.z0 }, { x0: Math.max(q.x0, f.x0), x1: Math.min(q.x1, f.x1), z0: f.z1, z1: q.z1 }])), [r]);
   for (const e of ESPACOS) {
     if (e.elev) continue; // a cabine e o poço são feitos à parte
-    if (!paredes.has(e.cor)) paredes.set(e.cor, new THREE.MeshStandardMaterial({ map: texParede(e.cor), roughness: .8 }));
+    if (!paredes.has(e.cor)) paredes.set(e.cor, new THREE.MeshStandardMaterial({ map: (grande ? texParede2 : texParede)(e.cor), roughness: .8 }));
     const mp = paredes.get(e.cor), mPiso = e.piso === 'metal' ? M.metal : M.piso, furos = ESCADAS.filter((s) => s.pisos.includes(e.id)).map((s) => s.furo), partes = recorta(e, furos);
     const chao = (l, mat, y, rx, rep) => { for (const r of l) if (r.x1 - r.x0 > .01 && r.z1 - r.z0 > .01) plano(e, mat, r.x1 - r.x0, r.z1 - r.z0, (r.x0 + r.x1) / 2, y, (r.z0 + r.z1) / 2, rx, 0, rep); };
-    chao(e.andar !== 3 ? partes : [e], mPiso, 0, -Math.PI / 2, 1.75);
+    chao(e.andar !== fimAndar ? partes : [e], mPiso, 0, -Math.PI / 2, 1.75);
     if (e.id === 'obs') { // teto de vidro para o espaço
       plano(e, M.espaco, e.x1 - e.x0, e.z1 - e.z0, (e.x0 + e.x1) / 2, ALTURA, (e.z0 + e.z1) / 2, Math.PI / 2, 0, [1, .9]);
-      for (const x of [-8, -4, 0, 4, 8]) bloco(e, M.cinza, .14, .12, e.z1 - e.z0, x, ALTURA - .07, (e.z0 + e.z1) / 2); for (const z of [-11.3, -8.3, -5.3]) bloco(e, M.cinza, e.x1 - e.x0, .1, .12, 0, ALTURA - .06, z);
+      for (let x = e.x0; x < e.x1 + .1; x += (e.x1 - e.x0) / Math.round((e.x1 - e.x0) / 4)) bloco(e, M.cinza, .14, .12, e.z1 - e.z0, x, ALTURA - .07, (e.z0 + e.z1) / 2); for (let z = e.z0 + 3; z < e.z1 - 1; z += 3) bloco(e, M.cinza, e.x1 - e.x0, .1, .12, (e.x0 + e.x1) / 2, ALTURA - .06, z);
     } else chao(e.andar !== 2 ? partes : [e], M.teto, ALTURA, Math.PI / 2, 2.8);
     for (const [eixo, w, ry] of [['z', e.z0, 0], ['z', e.z1, Math.PI], ['x', e.x0, Math.PI / 2], ['x', e.x1, -Math.PI / 2]]) {
       const [a, b] = eixo === 'z' ? [e.x0, e.x1] : [e.z0, e.z1];
@@ -205,7 +224,7 @@ export function montarNave(cena) {
   });
 
   // ---------- poços das escadas: um trecho entre cada par de andares
-  const pocos = ESCADAS.flatMap((s, i) => [0, 1, 2].map((n) => {
+  const pocos = ESCADAS.flatMap((s, i) => (grande ? [0, 1] : [0, 1, 2]).map((n) => {
     const g = new THREE.Group(), f = s.furo, h = PASSO - ALTURA, cx = (f.x0 + f.x1) / 2, w = f.x1 - f.x0, l = f.z1 - f.z0, em = ORDEM[n], emb = ORDEM[n + 1], topo = yDo(em), y = topo - h / 2; tudo.add(g);
     for (const [W, x, z, ry] of [[w, cx, f.z0, 0], [w, cx, f.z1, Math.PI], [l, f.x0, 0, Math.PI / 2], [l, f.x1, 0, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, h), M.cinza); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); }
     // tampa para a nave de 2 andares
@@ -214,12 +233,12 @@ export function montarNave(cena) {
   }));
   for (const s of ESCADAS) {
     const f = s.furo, cx = (f.x0 + f.x1) / 2, w = f.x1 - f.x0, l = f.z1 - f.z0, dentro = s.x < 0 ? f.x1 : f.x0;
-    for (const a of [2, 0, 1]) {
+    for (const a of grande ? [2, 0] : [2, 0, 1]) {
       const c = porId[s.pisos[a]]; bloco(c, M.aviso, .1, .05, l, dentro, .025, 0); for (const z of [f.z0, f.z1]) bloco(c, M.aviso, w, .05, .1, cx, .025, z);
       for (const z of [f.z0, f.z1]) { rolo(c, M.aviso, .045, w, cx, 1, z, 0, Math.PI / 2); for (const x of [f.x0 + .06, cx, f.x1 - .06]) rolo(c, M.cinza, .04, 1, x, .5, z); } // corrimão
       caixa(a, cx + (s.x < 0 ? -.2 : .2), 0, w, l);
     }
-    caixa(3, s.x, 0, .3, 1); plano(porId[s.pisos[3]], M.aviso, 1.9, .12, s.x < 0 ? -17 : 17, .013, 0, -Math.PI / 2, Math.PI / 2);
+    caixa(fimAndar, s.x, 0, .3, 1); plano(porId[s.pisos[fimAndar]], M.aviso, 1.9, .12, s.x < 0 ? f.x1 + .05 : f.x0 - .05, .013, 0, -Math.PI / 2, Math.PI / 2);
   }
 
   // ---------- elevador: poço fixo e cabine que anda
@@ -243,11 +262,6 @@ export function montarNave(cena) {
     bloco(e, M.cinza, z ? l + .4 : .1, h + .4, z ? .1 : l + .4, ax, 1.95, az); plano(e, M.espaco, l, h, bx, 1.95, bz, 0, ry);
     for (let i = 1; i < Math.round(l / 2.2); i++) { const q = c - l / 2 + i * l / Math.round(l / 2.2); bloco(e, M.cinza, z ? .1 : .14, h, z ? .14 : .1, z ? q : w + s * .1, 1.95, z ? w + s * .1 : q); }
   };
-  janela('pon', 'z', -25.3, 0, 13, 2.1); janela('pon', 'x', -8, -20.3, 5); janela('pon', 'x', 8, -20.3, 5);
-  janela('med', 'x', -18, -7.3, 4.6); janela('lab', 'x', 18, -7.3, 4.6); janela('oxi', 'x', 18, 6.8, 4.6); janela('pri', 'z', 16.6, 0, 8); for (const x of [-3.6, 0, 3.6]) rolo(porId.pri, M.aviso, .07, 5.6, x, 3.3, 13.6, Math.PI / 2);
-  janela('rea', 'x', -18, -7.8, 4); janela('dep', 'x', 18, -7.8, 4);
-  janela('obs', 'z', -14.3, 0, 13.5, 2.3); janela('dor', 'x', -18, -7.3, 4.6); janela('est', 'x', 18, -7.3, 6); janela('tre', 'z', 11.3, -3.8, 4); janela('han', 'z', -17.3, 0, 7, 1.9);
-
   // ---------- móveis simples; mesa(id, x, z, giro, comprimento, telas)
   const console_ = (id, x, z, ry, l, telas, cor = M.azul) => {
     const e = porId[id], c = Math.cos(ry), s = Math.sin(ry), em = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
@@ -273,6 +287,12 @@ export function montarNave(cena) {
     const g = Math.abs(s) > .7; caixa(e.andar, x, z, g ? d : w, g ? w : d);
   };
   const banco = (id, x, z) => { const e = porId[id]; rolo(e, M.cinza, .07, .5, x, .25, z); rolo(e, M.azul, .32, .1, x, .52, z); redondo(e.andar, x, z, .3); };
+  if (grande) mobiliaGrande({ N, M, T, pad, porId, por, bloco, rolo, plano, janela, console_, armario, banco });
+  else {
+  janela('pon', 'z', -25.3, 0, 13, 2.1); janela('pon', 'x', -8, -20.3, 5); janela('pon', 'x', 8, -20.3, 5);
+  janela('med', 'x', -18, -7.3, 4.6); janela('lab', 'x', 18, -7.3, 4.6); janela('oxi', 'x', 18, 6.8, 4.6); janela('pri', 'z', 16.6, 0, 8); for (const x of [-3.6, 0, 3.6]) rolo(porId.pri, M.aviso, .07, 5.6, x, 3.3, 13.6, Math.PI / 2);
+  janela('rea', 'x', -18, -7.8, 4); janela('dep', 'x', 18, -7.8, 4);
+  janela('obs', 'z', -14.3, 0, 13.5, 2.3); janela('dor', 'x', -18, -7.3, 4.6); janela('est', 'x', 18, -7.3, 6); janela('tre', 'z', 11.3, -3.8, 4); janela('han', 'z', -17.3, 0, 7, 1.9);
   // ponte
   console_('pon', -3.4, -23.6, 0, 3.6, ['barras', 'mapa', 'pulso']); console_('pon', 3.4, -23.6, 0, 3.6, ['mapa', 'camera', 'barras']);
   console_('pon', -5.6, -19.2, Math.PI / 2, 2.4, ['mapa', 'barras']); console_('pon', 5.6, -19.2, -Math.PI / 2, 2.4, ['barras', 'camera']);
@@ -325,6 +345,7 @@ export function montarNave(cena) {
   { const e = porId.bat, cel = new THREE.MeshBasicMaterial({ color: 0x9cff5a }); for (const z of [-11, -8.7, -6.4, -4.1]) { bloco(e, M.escuro, .8, 2.3, 1.9, 17.5, 1.15, z); for (let y = 0; y < 4; y++) for (let k = 0; k < 4; k++) bloco(e, (y * 3 + k + z * 10) % 5 ? cel : M.fogo, .05, .3, .28, 17.08, .42 + y * .5, z - .63 + k * .42); caixa(3, 17.5, z, .85, 1.95); } for (const y of [2.9, 3.2]) rolo(e, M.cano, .07, 9.6, 17.6, y, -7.3, Math.PI / 2); console_('bat', 9.1, -4.4, Math.PI / 2, 2, ['pulso', 'barras'], M.verde); }
   { const e = porId.rec; for (const [i, c] of [0x2f6fd0, 0xe0b020, 0x2f9e63, 0xc23b30].entries()) { const m = pad(c), z = 3.6 + i * 1.5; bloco(e, m, 1, 1.15, 1.05, -14.2, .58, z); bloco(e, M.escuro, 1.06, .1, 1.1, -14.2, 1.18, z); caixa(3, -14.2, z, 1.05, 1.1); }
     bloco(e, M.escuro, 4.6, .16, 1, -4.1, .92, 10.5); bloco(e, M.cinza, 4.7, .5, .8, -4.1, .55, 10.5); for (let i = 0; i < 9; i++) rolo(e, M.cinza, .09, .98, -6.2 + i * .52, .96, 10.5, Math.PI / 2); for (const [x, m] of [[-5.6, M.azul], [-4.4, M.branco], [-3.1, M.aviso]]) bloco(e, m, .34, .3, .34, x, 1.18, 10.5, x); caixa(3, -4.1, 10.5, 4.7, 1); }
+  }
   // giroflex de emergência de cada sala: apagado, até a sala ter problema
   const vidroG = new THREE.MeshBasicMaterial({ color: 0x5a3a1c }), vidroA = new THREE.MeshBasicMaterial({ color: 0xffa02a }), feixe = new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: .09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const giroflex = ESPACOS.map((e, i) => {
@@ -388,7 +409,7 @@ export function montarNave(cena) {
   }));
 
   // ---------- mini rádios
-  const radios = [['ref', 4.6, .85, -6.42, 0], ['dor', -14.3, .72, -11.7, .3], ['tre', -9, .72, 10.5, Math.PI], ['han', -7.25, .85, -14.6, Math.PI / 2]].map(([id, x, y, z, ry]) => {
+  const radios = (grande ? [['ref', 5.6, .85, -5.92, 0], ['dor', 20.6, .72, 3.4, -.5], ['tre', 14.4, .72, -13.3, .6], ['han', -9.25, .85, -13, Math.PI / 2]] : [['ref', 4.6, .85, -6.42, 0], ['dor', -14.3, .72, -11.7, .3], ['tre', -9, .72, 10.5, Math.PI], ['han', -7.25, .85, -14.6, Math.PI / 2]]).map(([id, x, y, z, ry]) => {
     const visorRadio = new THREE.MeshBasicMaterial({ color: 0x26333a }), e = porId[id], g = new THREE.Group(), b = (w, h, d, mat, X, Y, Z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(X, Y, Z); m.castShadow = true; g.add(m); }, c = (r, l, mat, X, Y, Z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 20), mat); m.rotation.x = Math.PI / 2; m.position.set(X, Y, Z); g.add(m); };
     b(.74, .4, .2, M.aviso, 0, .2, 0); for (const k of [-.23, .23]) { c(.135, .03, M.escuro, k, .18, .105); c(.055, .04, M.cinza, k, .18, .112); } b(.2, .1, .02, visorRadio, 0, .29, .105); b(.05, .12, .05, M.cinza, -.31, .45, 0); b(.05, .12, .05, M.cinza, .31, .45, 0); b(.67, .045, .05, M.cinza, 0, .52, 0);
     const a = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .55, 6), M.cinza); a.position.set(.36, .64, -.05); a.rotation.z = -.35; g.add(a);
@@ -398,7 +419,8 @@ export function montarNave(cena) {
 
   let vistos = new Set();
   return {
-    grupos, paineis, armarios, radios,
+    mapa, tudo, grupos, paineis, armarios, radios, moveis: porId,
+    ligar(v) { tudo.visible = v; if (!v) for (const r of radios) r.g.visible = false; },
     prender(id, objeto) { grupos[porId[id].i].add(objeto); },
     janela(i, mat) { janelas.forEach((v, k) => { v.material = mat && k === i ? mat : claro; }); },
     dutos(modelo) { for (const b of bocas) b.grade.add(modelo.clone()); },
@@ -448,7 +470,7 @@ export function montarNave(cena) {
         }
         g.visible = v;
       }
-      for (const { g, i, em, emb } of pocos) { const s = ESCADAS[i]; g.visible = (vistos.has(porId[s.pisos[em]]) || vistos.has(porId[s.pisos[emb]])) && !(camera && !subindo && Math.abs(camera.x) > 18.3 && Math.sign(camera.x) === Math.sign(s.x)); }
+      for (const { g, i, em, emb } of pocos) { const s = ESCADAS[i]; g.visible = (vistos.has(porId[s.pisos[em]]) || vistos.has(porId[s.pisos[emb]])) && !(camera && !subindo && Math.abs(camera.x) > Math.abs(s.x) - .45 && Math.sign(camera.x) === Math.sign(s.x)); }
       elev.visible = [0, 1, 2, 3].some((a) => vistos.has(porId[`el${a}`]));
       return aqui;
     },
