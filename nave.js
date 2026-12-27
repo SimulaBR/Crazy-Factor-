@@ -1,8 +1,8 @@
 // Cenário construído a partir do mapa.js: paredes, portas, placas, escadas e móveis simples.
 // Paredes e teto só aparecem pelo lado de dentro: assim a câmera de cima enxerga a sala.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227112752';
-import { ESPACOS, DUTO, GRADES, PASSAGENS, PORTAS, ESCADAS, ALTURA, VAO, ALTO_PORTA, FUNDO, PASSO, ORDEM, CABINE, elevador, abertos, porId, yDo, aberta, redondo, caixa, alcance, espacoEm } from './mapa.js?v=261227112752';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227120853';
+import { ESPACOS, DUTO, GRADES, PASSAGENS, PORTAS, ESCADAS, ALTURA, VAO, ALTO_PORTA, FUNDO, PASSO, ORDEM, CABINE, elevador, abertos, porId, yDo, aberta, redondo, caixa, alcance, espacoEm } from './mapa.js?v=261227120853';
 
 function pintar(w, h, fn) {
   const c = document.createElement('canvas');

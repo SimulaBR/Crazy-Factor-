@@ -1,0 +1,41 @@
+{
+ "id": "/Crazy-Factor-/",
+ "name": "Crazy Factor",
+ "short_name": "Crazy Factor",
+ "description": "Animais astronautas numa nave cheia de segredos. Descubra quem é o impostor, com voz e até 14 jogadores.",
+ "lang": "pt-BR",
+ "dir": "ltr",
+ "start_url": "/Crazy-Factor-/",
+ "scope": "/Crazy-Factor-/",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#10232c",
+ "theme_color": "#10232c",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "/Crazy-Factor-/modelos/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/Crazy-Factor-/modelos/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/Crazy-Factor-/modelos/icone-corte.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

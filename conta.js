@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227112752';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227112752';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227112752';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227112752';
-import { CORES } from './trocaCor.js?v=261227112752';
-import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227112752';
-import * as S from './servidor.js?v=261227112752';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227112752';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227120853';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227120853';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227120853';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227120853';
+import { CORES } from './trocaCor.js?v=261227120853';
+import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227120853';
+import * as S from './servidor.js?v=261227120853';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227120853';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -87,7 +87,7 @@ async function abrir(nick) {
     if (d.erro === 'nick') return telaNick(d.valido); if (d.erro) { await S.sair(); return telaEntrar(RECADO[d.erro] ?? RECADO.outro); }
     eu = d; perfil = null; if (d.cor in CORES) pintarTraje(d.cor);
     S.meuPerfil().then((p) => { perfil = p; pintarAvatar(); }).catch(() => {}); lerRank();
-    if (!d.meus.length) return personagens(); escolher(meu()); if (temSalas && (convite || pendente())) return classico(); inicio();
+    const cartao = pegarCodigo(); if (d.meus.length) escolher(meu()); if (cartao) return resgate(cartao); if (!d.meus.length) return personagens(); if (temSalas && (convite || pendente())) return classico(); inicio();
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); telaAviso('Não deu para entrar', texto(e), 'Tentar de novo', () => abrir(nick)); }
 }
 const meu = () => (eu.meus.includes(eu.personagem) ? eu.personagem : eu.meus[0]);
@@ -102,6 +102,7 @@ const deRank = (id) => eu.de_rank?.find((x) => x.id === id);
 const nomeDe = (id) => (eu.loja.find((x) => x.id === id) ?? deRank(id))?.nome ?? NOVOS[id] ?? id;
 const lerFoto = () => { const [a, c, l] = (perfil?.foto || `${meu()}:${eu.cor}:0`).split(':'); return { animal: a, cor: c, lado: Number(l) || 0 }; };
 const RISCO = { // desenhos de linha dos botões
+  presente: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10.500 3 6 3 6.500 5.500 6.800 7 9.500 7 12 7zM12 7c1.500-4 6-4 5.500-1.500C17.200 7 14.500 7 12 7z',
   animais: 'M5 9.5a2 2.4 0 1 0 .01 0M9.5 5.5a2 2.4 0 1 0 .01 0M14.5 5.5a2 2.4 0 1 0 .01 0M19 9.5a2 2.4 0 1 0 .01 0M12 12c-3 0-5.5 3-5.5 5.2 0 3 3.300 2.300 5.500 2.300s5.500.7 5.500-2.300C17.500 15 15 12 12 12z',
   suporte: 'M4 14v-2a8 8 0 0 1 16 0v2M4 13.500h3v5H5.500A1.500 1.500 0 0 1 4 17zM20 13.500h-3v5h1.500A1.500 1.500 0 0 0 20 17zM18.500 18.500c0 2-2 2.500-5 2.500',
   loja: 'M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2',
@@ -124,26 +125,30 @@ function pintarAvatar() { const b = lobby.querySelector('.avatar i'); if (!b || 
 // número no botão do Suporte (resposta nova) e no das Opções (pedidos esperando o administrador)
 function pintarAvisos(onde = lobby) { for (const [q, n] of [['.suporte', eu?.avisos?.suporte], ['.opc:not(.suporte)', eu?.avisos?.fila]]) { const b = onde.querySelector(`header>${q}`) ?? onde.querySelector(q); if (!b) continue; b.querySelector('.bola')?.remove(); if (n) { const x = el('i', 'bola', n > 9 ? '9+' : String(n)); x.setAttribute('aria-label', `${n} ${n === 1 ? 'novo' : 'novos'}`); b.append(x); } } }
 let avisosEm = Date.now();
-async function lerAvisos() { if (Date.now() - avisosEm < 45000) return; avisosEm = Date.now(); try { const c = await S.minhaConta(); if (c.erro || !eu) return; eu = { ...eu, avisos: c.avisos, moedas: c.moedas, limitados: c.limitados }; if (vista === 'inicio') pintarAvisos(); } catch { /* tenta na próxima */ } }
+function pintarFaixa() {
+  if (vista !== 'inicio' || virada) return; lobby.querySelector('.virada')?.remove();
+  const aberta = aVenda().filter((x) => !eu.meus.includes(x.id)), poe = (titulo, resto, faz, c = '') => { const f = botao('', `virada ${c}`.trim(), () => faz(f)); f.append(el('b', '', titulo), el('span', '', resto)); lobby.append(f); };
+  if (eu.ganhou?.length) poe('Missão completa!', `Você ganhou ${eu.ganhou.join(' e ')}. Toque para ver.`, () => { eu.ganhou = []; personagens(); });
+  else if (eu.avisos?.presente) poe('Chegou um presente para você!', 'Toque para abrir.', () => resgate(eu.avisos.presente));
+  else if (aberta.length) poe(aberta.length > 1 ? `${aberta.length} personagens limitados na loja` : `${aberta[0].nome} na loja`, aberta.length > 1 ? aberta.slice(0, 3).map((x) => x.nome).join(', ') + (aberta.length > 3 ? '…' : '') : `${moeda(aberta[0].preco)} moedas, ${prazo(aberta[0].fim)}`, personagens, 'evento');
+}
+async function lerAvisos() { if (Date.now() - avisosEm < 45000) return; avisosEm = Date.now(); try { const c = await S.minhaConta(); if (c.erro || !eu) return; eu = { ...eu, avisos: c.avisos, moedas: c.moedas, limitados: c.limitados, ganhou: eu.ganhou?.length ? eu.ganhou : c.ganhou }; if (vista === 'inicio') { pintarAvisos(); pintarFaixa(); lobby.querySelector('.moedas')?.replaceWith(dinheiro()); } } catch { /* tenta na próxima */ } }
 let vistoEm = Date.now();
 async function versaoNova() { // o site mudou enquanto o jogo estava aberto? recarrega, só quando a pessoa está parada na tela inicial
   if (!window.VERSAO || Date.now() - vistoEm < 60000) return; vistoEm = Date.now();
   try { const r = await fetch('versao.js', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^\d+$/.test(v) && v > window.VERSAO && !location.search.includes(v) && vista === 'inicio') location.replace(`${location.pathname}?${v}`); } catch { /* sem internet: fica como está */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'inicio') versaoNova(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'inicio') { versaoNova(); lerAvisos(); } });
+setInterval(() => { if (!document.hidden && vista === 'inicio' && !lobby.hidden) lerAvisos(); }, 60000);
 function inicio() {
   versaoNova();
   if (traje().animal !== meu()) escolher(meu()); if (traje().cor !== eu.cor && eu.cor in CORES) pintarTraje(eu.cor);
   const a = botao('', 'avatar', verPerfil), n = el('span'); n.append(el('b', '', eu.nick), el('small', '', 'Ver perfil')); a.append(el('i'), n);
   const t = el('header'); t.append(a, dinheiro(), comIcone('suporte', 'Suporte', 'opc suporte', suporte), comIcone('opcoes', 'Opções', 'opc', opcoes)); pintarAvisos(t); lerAvisos();
   if (virada) { const f = el('button', 'virada'), k = rankDe(virada.t); f.type = 'button'; f.append(el('b', '', 'A temporada acabou!'), el('span', '', `Você terminou em ${k.nome} e ganhou ${moeda(virada.premio)} moedas${virada.personagem ? ` e o personagem ${virada.personagem}` : ''}.`)); f.addEventListener('click', () => { virada = null; f.remove(); }); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
-  const aberta = aVenda().filter((x) => !eu.meus.includes(x.id));
-  if (eu.ganhou?.length) { const f = botao('', 'virada', () => { eu.ganhou = []; f.remove(); personagens(); }); f.append(el('b', '', 'Missão completa!'), el('span', '', `Você ganhou ${eu.ganhou.join(' e ')}. Toque para ver.`)); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
-  else if (eu.avisos?.presente) { const f = botao('', 'virada', () => resgate(eu.avisos.presente)); f.append(el('b', '', 'Chegou um presente para você!'), el('span', '', 'Toque para abrir.')); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
-  else if (!virada && aberta.length) { const f = botao('', 'virada evento', personagens); f.append(el('b', '', aberta.length > 1 ? `${aberta.length} personagens limitados na loja` : `${aberta[0].nome} na loja`), el('span', '', aberta.length > 1 ? aberta.slice(0, 3).map((x) => x.nome).join(', ') + (aberta.length > 3 ? '…' : '') : `${moeda(aberta[0].preco)} moedas, ${prazo(aberta[0].fim)}`)); setTimeout(() => { if (vista === 'inicio') lobby.append(f); }); }
-  const barra = el('nav'); barra.append(comIcone('animais', 'Personagens', '', personagens), comIcone('trajes', 'Trajes', '', trajes), comIcone('loja', 'Loja', '', loja));
+  const barra = el('nav'); barra.append(comIcone('animais', 'Personagens', '', personagens), comIcone('trajes', 'Trajes', '', trajes), comIcone('loja', 'Loja', '', loja), comIcone('presente', 'Resgatar', '', () => resgate()));
   const jogar = botao('Jogar', 'jogar', partidas);
-  mostrar('inicio', .46, [t, barra, jogar]); pintarAvatar();
+  mostrar('inicio', .46, [t, barra, jogar]); pintarAvatar(); pintarFaixa();
 }
 const modos = () => [...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', () => classico({ modo: 'classico' })]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', () => classico({ modo: 'rank' })]] : []), ['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
 function partidas() {
@@ -152,6 +157,11 @@ function partidas() {
 }
 // ---------- Clássico: grupo de amigos, fila e entrada na partida
 let convite = (/^#convite=([A-Za-z0-9]{6})$/.exec(location.hash) ?? [])[1] ?? ''; if (convite) history.replaceState(null, '', location.pathname);
+const GUARDA_CODIGO = 'nave-presente';
+function codigoDoLink() { const c = (/^#presente=([A-Za-z0-9-]{5,24})$/.exec(location.hash) ?? [])[1]; if (!c) return false; history.replaceState(null, '', location.pathname); try { localStorage.setItem(GUARDA_CODIGO, c); } catch { codigoSolto = c; } return true; }
+let codigoSolto = ''; codigoDoLink();
+function pegarCodigo() { let c = codigoSolto; codigoSolto = ''; try { c ||= localStorage.getItem(GUARDA_CODIGO) ?? ''; localStorage.removeItem(GUARDA_CODIGO); } catch { /* sem armazenamento */ } return c; }
+addEventListener('hashchange', () => { if (codigoDoLink() && eu && !lobby.hidden && ['inicio', 'loja', 'personagens', 'trajes', 'ranking', 'perfil'].includes(vista)) resgate(pegarCodigo()); });
 let portaria = null, sala = null, fila = null, modo = 'classico', rank = null;
 const TITULO = { classico: 'Clássico', rank: 'Rank' }, diaDe = (d) => new Date(d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
 let virada = null; // recado da temporada que acabou
@@ -242,7 +252,7 @@ function personagens() {
     catch (e) { if (e.tipo === 'sessao') { comprando = false; return telaEntrar(RECADO.sessao); } diz(texto(e)); }
     comprando = false; confirmar = ''; pinta();
   }
-  lado.append(g, r, ok); mostrar('personagens', .24, [topo(novo ? 'Escolha seu primeiro personagem' : 'Personagens', novo ? null : inicio), lado]); aoCarregar = pinta; diz(novo ? 'Suas moedas dão para um. Toque em cada animal para ver de perto.' : '', true); pinta();
+  lado.append(g, r, ok); if (novo) lado.append(linha(ok, botao('Tenho um código', 'claro', () => resgate()))); mostrar('personagens', .24, [topo(novo ? 'Escolha seu primeiro personagem' : 'Personagens', novo ? null : inicio), lado]); aoCarregar = pinta; diz(novo ? 'Suas moedas dão para um. Toque em cada animal para ver de perto.' : '', true); pinta();
 }
 function trajes() {
   const g = el('div', 'cores'), lado = el('section', 'lateral'), ok = botao('Usar esta cor', 'forte', () => { eu.cor = traje().cor; S.usar(meu(), eu.cor).catch(() => {}); inicio(); }), pinta = () => { for (const b of g.children) b.setAttribute('aria-pressed', String(b.dataset.id === traje().cor)); };
@@ -332,17 +342,18 @@ const TERMOS = [
   ['Menores de idade', 'A compra deve ser feita pelo responsável.'],
   ['Precisa de ajuda?', 'Fale com a nossa tripulação no botão Suporte, na tela inicial. Para pedir reembolso, escolha o assunto Reembolso e digite o código.'],
 ];
-function termos() {
-  const d = el('section', 'lateral termos'); for (const [a, b] of TERMOS) d.append(el('h2', '', a), el('p', '', b)); mostrar('ranking', .24, [topo('Termos do cartão', resgate), d]);
+function termos(codigo) {
+  const d = el('section', 'lateral termos'); for (const [a, b] of TERMOS) d.append(el('h2', '', a), el('p', '', b)); mostrar('ranking', .24, [topo('Termos do cartão', () => resgate(codigo)), d]);
 }
+const casa = () => (eu.meus.length ? inicio() : personagens()), sairDoResgate = () => (eu.meus.length ? loja() : personagens());
 function resgate(pronto) {
   const d = el('section', 'lateral'), f = el('form', 'codigo'), i = el('input'), r = el('p', 'recado'), b = el('button', 'forte', 'Resgatar'); const diz = (t, bom) => { r.textContent = t; r.hidden = !t; r.classList.toggle('bom', !!bom); }; diz(''); r.setAttribute('role', 'alert');
   Object.assign(i, { maxLength: 24, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código', value: typeof pronto === 'string' ? bonito(pronto) : '' }); i.setAttribute('aria-label', 'Código do presente'); f.append(i, r, b);
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); if (b.disabled) return; i.blur(); if (i.value.replace(/[^a-z0-9]/gi, '').length < 5) return diz('Digite o código do cartão.'); b.disabled = true; b.textContent = 'Conferindo…'; diz('');
-    try { const g = await S.resgatar(i.value); if (g.erro) diz(RECADO[g.erro] ?? RECADO.outro); else { eu = g.conta; const ver = g.personagem ? botao(`Usar ${g.nome}`, 'forte', () => { eu.personagem = g.personagem; S.usar(g.personagem, eu.cor).catch(() => {}); inicio(); }) : botao('Oba!', 'forte', inicio); const q = el('section', 'lateral'); q.append(el('p', 'grande', 'Presente recebido!'), el('p', 'premio', premioDe(g)), ver); mostrar('loja', .24, [topo('Resgatar código', loja), q]); if (g.personagem) escolher(g.personagem); return; } }
+    try { const g = await S.resgatar(i.value); if (g.erro) diz(RECADO[g.erro] ?? RECADO.outro); else { eu = g.conta; const ver = g.personagem ? botao(`Usar ${g.nome}`, 'forte', () => { eu.personagem = g.personagem; S.usar(g.personagem, eu.cor).catch(() => {}); casa(); }) : botao(eu.meus.length ? 'Oba!' : 'Escolher personagem', 'forte', casa); const q = el('section', 'lateral'); q.append(el('p', 'grande', 'Presente recebido!'), el('p', 'premio', premioDe(g)), ver); mostrar('loja', .24, [topo('Resgatar código', sairDoResgate), q]); if (g.personagem) escolher(g.personagem); return; } }
     catch (x) { if (x.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(x.tipo === 'falta' ? 'Os códigos chegam em breve.' : texto(x)); } b.disabled = false; b.textContent = 'Resgatar';
-  }); d.append(el('h2', '', 'Digite o código do cartão'), f, el('p', 'miudo', 'Tanto faz maiúscula, minúscula ou traço.'), botao('Termos do cartão', 'claro', termos)); mostrar('loja', .24, [topo('Resgatar código', loja), d]);
+  }); d.append(el('h2', '', 'Digite o código do cartão'), f, el('p', 'miudo', 'Tanto faz maiúscula, minúscula ou traço.'), botao('Termos do cartão', 'claro', () => termos(i.value))); mostrar('loja', .24, [topo('Resgatar código', sairDoResgate), d]);
 }
 function novoNick() {
   const preco = eu.valores.trocar_nick, d = el('section', 'lateral'), f = el('form', 'codigo nick'), i = el('input'), r = el('p', 'recado'), b = el('button', 'forte', `Trocar por ${moeda(preco)}`); let certo = '';
@@ -459,7 +470,7 @@ function criarCodigo(a) {
 }
 function umCodigo(g, a, mandaJa = false) {
   const d = el('section', 'lateral largo umcodigo'), foto = el('div', 'cartaz'), lado = el('div'), r = el('p', 'recado bom'), dl = el('dl'), item = (x, y) => { const z = el('div'); z.append(el('dt', '', x), el('dd', '', y)); dl.append(z); }, diz = (t) => { r.textContent = t; r.hidden = !t; }; diz(''); r.setAttribute('role', 'status');
-  const estado = estadoDe(g), vale = /^(Livre|\d)/.test(estado), site = `${location.host}${location.pathname}`.replace(/(index\.html|\/)$/, '').replace(/\/$/, ''), dia = new Date(g.fim).toLocaleDateString('pt-BR'), texto_ = `Presente do Crazy Factor: ${premioDe(g)}! Código: ${bonito(g.codigo)}. Jogue em ${location.origin}${location.pathname} e digite na Loja, em Resgatar código. Vale até ${dia}. Os termos estão no jogo, na mesma tela.`; let pronto = null, certo = false;
+  const estado = estadoDe(g), vale = /^(Livre|\d)/.test(estado), site = `${location.host}${location.pathname}`.replace(/(index\.html|\/)$/, '').replace(/\/$/, ''), dia = new Date(g.fim).toLocaleDateString('pt-BR'), texto_ = `Presente do Crazy Factor: ${premioDe(g)}! Código: ${bonito(g.codigo)}. Jogue em ${location.origin}${location.pathname} e toque em Resgatar. Vale até ${dia}. Os termos estão no jogo, na mesma tela.`; let pronto = null, certo = false;
   item('Prêmio', premioDe(g)); if (g.para) item('Só para', g.para); item('Situação', estado); item('Vale até', dia); if (g.nota) item('Anotação', g.nota); for (const q of g.quem.slice(0, 5)) item(q.nick, new Date(q.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })); if (g.usos > 5) item('E mais', moeda(g.usos - 5));
   const manda = botao('Mandar cartão', 'forte', async () => { if (pronto) diz(await mandarCartao(pronto, g.codigo, texto_)); }), copia = botao('Copiar código', 'claro', async () => { try { await navigator.clipboard.writeText(texto_); diz('Copiado. Cole na conversa.'); } catch { diz(bonito(g.codigo)); } });
   const tira = botao('Cancelar código', 'claro', async () => { if (!certo) { certo = true; tira.textContent = 'Confirmar: cancelar'; return; } tira.disabled = true; try { const n = await S.cancelarPresente(g.id); if (!n.erro) return painelPresentes(n); diz(RECADO[n.erro] ?? RECADO.outro); } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(texto(e)); } tira.disabled = false; });

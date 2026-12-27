@@ -1,13 +1,18 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="comconta">
 <head>
-<script>window.VERSAO="261227112752";fetch("versao.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(/^\d+$/.test(v)&&v>"261227112752"&&!location.search.includes(v))location.replace(location.pathname+"?"+v+location.hash)}).catch(()=>{})</script>
+<script>window.VERSAO="261227120853";fetch("versao.js",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{v=v.trim();if(/^\d+$/.test(v)&&v>"261227120853"&&!location.search.includes(v))location.replace(location.pathname+"?"+v+location.hash)}).catch(()=>{})</script>
 <meta charset="utf-8">
 <title>Crazy Factor</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=261227112752">
-<link rel="stylesheet" href="conta.css?v=261227112752">
+<link rel="manifest" href="modelos/app.json">
+<meta name="theme-color" content="#10232c">
+<link rel="icon" href="modelos/icone-192.png">
+<link rel="apple-touch-icon" href="modelos/icone-192.png">
+<meta name="description" content="Animais astronautas numa nave cheia de segredos. Descubra quem é o impostor.">
+<link rel="stylesheet" href="estilo.css?v=261227120853">
+<link rel="stylesheet" href="conta.css?v=261227120853">
 </head>
 <body>
 <div id="palco">
@@ -109,6 +114,7 @@
 </section>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="conta.js?v=261227112752"></script>
+<script type="module" src="conta.js?v=261227120853"></script>
+<script>if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>

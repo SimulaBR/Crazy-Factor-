@@ -1,0 +1,5 @@
+// Aplicativo do Crazy Factor: o jogo vem sempre do site, na versão mais nova. Sem internet, mostra um aviso em vez de tela quebrada.
+const AVISO = '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crazy Factor</title><body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;text-align:center;background:#10232c;color:#fff;font:600 20px system-ui,sans-serif"><p style="margin:0">Sem internet. O jogo precisa de conexão.</p><button onclick="location.reload()" style="justify-self:center;padding:14px 32px;border:0;border-radius:16px;background:#ff8a1f;color:#10232c;font:800 20px system-ui,sans-serif">Tentar de novo</button>';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (e) => { if (e.request.mode === 'navigate') e.respondWith(fetch(e.request).catch(() => new Response(AVISO, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }))); });

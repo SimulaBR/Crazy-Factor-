@@ -21,7 +21,7 @@
 #lobby .volta{padding:0;width:2.9em;background:#10232ce0;display:grid;place-items:center}.volta span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #lobby .avatar{display:flex;align-items:center;gap:.7em;padding:.3em 1.2em .3em .3em;background:#10232ce0;text-align:left}.avatar i{width:3em;height:3em;border-radius:.7em;background:#d7dfdc center 12%/185% no-repeat}.avatar b{display:block;font-size:1.2em;font-weight:800;line-height:1.1}.avatar small{font-size:.85em;color:#bfd9dc}
 #lobby .opc{display:flex;align-items:center;gap:.4em;background:#10232ce0}
-#lobby nav{position:absolute;left:0;right:0;bottom:0;height:3.7em;display:flex;align-items:stretch;gap:.3em;padding:0 1em env(safe-area-inset-bottom);background:#10232cf0}#lobby nav button{display:flex;align-items:center;gap:.5em;background:none;border-radius:0;font-size:1.1em}
+#lobby nav{position:absolute;left:0;right:0;bottom:0;height:3.7em;display:flex;align-items:stretch;gap:.3em;padding:0 1em env(safe-area-inset-bottom);background:#10232cf0}#lobby nav button{padding:0 .65em;display:flex;align-items:center;gap:.4em;background:none;border-radius:0;font-size:1.1em}
 #lobby .jogar{position:absolute;right:1em;bottom:.7em;min-height:0;height:4.4em;min-width:min(13em,40cqw);background:#ff8a1f;color:#10232c;border-radius:1.2em;font-size:1em;font-weight:800;box-shadow:0 0 0 .3em #10232c}.jogar{line-height:1}#lobby .jogar{font-size:1.25em;height:3.5em;min-width:min(10.5em,40cqw)}
 .lateral{position:absolute;right:1em;top:4.9em;bottom:1em;width:min(56cqw,27em);display:flex;flex-direction:column;justify-content:safe center;gap:.7em;padding:1em;border-radius:1.4em;background:#f4f6f4;color:#10232c;overflow:auto;touch-action:pan-y;cursor:auto}
 .lateral>:first-child{margin-top:auto}.lateral>:last-child{margin-bottom:auto}
@@ -89,3 +89,5 @@
 .conversa{display:grid;gap:.4em}.conversa>div{justify-self:start;max-width:86%;padding:.5em .8em;border-radius:.9em;background:#dfe6e5}.conversa .equipe{justify-self:end;background:#cdeeea}.conversa small{color:#39505a}.conversa p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
 .situacao{display:flex;align-items:center;gap:.7em;padding:.5em .8em;border-radius:.8em;background:#f9dcd9;color:#7c1410;font-weight:700}.situacao.bom{background:#d5f0d9;color:#14532a}.situacao p{flex:1;line-height:1.3}
 #lobby .lateral.largo .linha .forte{flex:1.4}
+
+@container (max-aspect-ratio:215/100){#lobby nav button{flex-direction:column;justify-content:center;gap:.1em;padding:0 .6em;font-size:.95em;line-height:1.1}#lobby nav svg{width:1.35em;height:1.35em}}
