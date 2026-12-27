@@ -37,10 +37,11 @@ export class Portaria {
       if (r.status === 401 || r.status === 403) return this.mandar(f, { t: 'erro', e: 'sessao' }); if (!r.ok) throw new Error(`banco ${r.status}`); c = await r.json();
     } catch (e) { console.error('oi', e); return this.mandar(f, { t: 'erro', e: 'servidor' }); }
     if (c.erro || !c.meus?.length) return this.mandar(f, { t: 'erro', e: 'conta' });
+    if (c.regra?.pode === false) return this.mandar(f, { t: 'erro', e: 'pausa' }); // regras do responsável
     let rk = null; try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/meu_rank`, { method: 'POST', headers: { apikey: CHAVE.trim(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }), q = r.ok ? await r.json() : null; if (Number.isInteger(q?.t)) rk = q.t; } catch { /* sem símbolo */ }
     let id = ''; try { id = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch { /* sem número */ } if (typeof id !== 'string' || !id) return this.mandar(f, { t: 'erro', e: 'sessao' });
     let g = ''; for (const [q, b] of this.todos()) if (b.id === id) { g = b.g || g; this.por(q, b, { velho: 1 }); this.mandar(q, { t: 'erro', e: 'outro' }); q.close(4001, 'outro aparelho'); }
-    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, tx: c.idade?.texto === true ? 1 : 0, vz: c.idade?.voz === true ? 1 : 0, rk, g: '', busca: 0 });
+    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, tx: c.idade?.texto === true ? 1 : 0, vz: c.idade?.voz === true ? 1 : 0, rk, lim: Number.isInteger(c.regra?.resta) ? agora() + c.regra.resta * 1000 : 0, g: '', busca: 0 });
     const v = await this.s.get(`j:${id}`); if (v && agora() - v.em < DURA_VOLTA) this.mandar(f, { t: 'volta', sala: v.sala, b: v.b });
     g = String(d.g || g || ''); if (g) await this.entrar(f, a, g, true); if (!a.g) this.mandar(f, { t: 'grupo', c: '', l: [] }); this.mandar(f, { t: 'pronto' });
   }
@@ -62,7 +63,8 @@ export class Portaria {
   }
   // ---------- fila
   async buscar(f, a, tam, modo) { // tam: 8, 10, 14 ou 0 = tanto faz
-    if (a.busca) return; let l = [[f, a]]; if (a.g) { const g = await this.s.get(`g:${a.g}`); if (g && g.l !== a.id) return this.mandar(f, { t: 'erro', e: 'lider' }); l = this.todos().filter(([, b]) => b.g === a.g && !b.fora); }
+    const passou = (b) => b.lim && agora() > b.lim; if (passou(a)) return this.mandar(f, { t: 'erro', e: 'pausa' });
+    if (a.busca) return; let l = [[f, a]]; if (a.g) { const g = await this.s.get(`g:${a.g}`); if (g && g.l !== a.id) return this.mandar(f, { t: 'erro', e: 'lider' }); l = this.todos().filter(([, b]) => b.g === a.g && !b.fora && !passou(b)); }
     this.por(f, a, { fora: 0 }); if (!l.some(([q]) => q === f)) l.push([f, a]); if (modo === 'rank' && l.length > DUPLA) return this.mandar(f, { t: 'erro', e: 'dupla' }); if (tam && l.length > tam) return this.mandar(f, { t: 'erro', e: 'grupao' }); const h = agora(); for (const [q, b] of l) this.por(q, b, { busca: h, tam, modo }); await this.formar();
   }
   async parar(a, so = null) { const l = this.todos().filter(([, b]) => b.busca && (b.id === a.id || (a.g && b.g === a.g))); for (const [q, b] of l) { this.por(q, b, { busca: 0 }); if (q !== so) this.mandar(q, { t: 'parou' }); } a.busca = 0; this.avisarFila(); }

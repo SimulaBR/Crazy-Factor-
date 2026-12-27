@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261227164858';
+import { ENDERECO, CHAVE } from './config.js?v=261227170218';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -63,6 +63,7 @@ export const meusChamados = () => rpc('meus_chamados'), abrirChamado = (tipo, te
 export const adminChamados = () => rpc('admin_chamados'), responderChamado = (id, texto, fechar) => rpc('responder_chamado', { p_id: id, p_texto: texto, p_fechar: fechar });
 export const dizerIdade = (d) => rpc('dizer_idade', { p_nascimento: d }), adminIdades = (nick) => rpc('admin_idades', { p_nick: nick }), liberarConversa = (nick, texto, voz) => rpc('liberar_conversa', { p_nick: nick, p_texto: texto, p_voz: voz }), refazerIdade = (nick) => rpc('refazer_idade', { p_nick: nick });
 export const dadosDoacao = () => rpc('dados_doacao'), adminDoacao = () => rpc('admin_doacao'), guardarDoacao = (v) => rpc('guardar_doacao', { p_ligada: v.ligada, p_chave: v.chave, p_nome: v.nome, p_cidade: v.cidade });
+export const marcarUso = () => rpc('marcar_uso'), convidarResponsavel = (email) => rpc('convidar_responsavel', { p_email: email }), desligarResponsavel = (nick) => rpc('desligar_responsavel', { p_nick: nick });
 export const entregueiPresente = (id) => rpc('entreguei_presente', { p_id: id });
 // pedido de cartão presente
 export const cartoesAPedir = () => rpc('cartoes_a_pedir'), pedirCartao = (q) => rpc('pedir_cartao', { p_moedas: q.moedas, p_para: q.para, p_pagador: q.pagador, p_centavos: q.centavos }), cancelarPedido = (id) => rpc('cancelar_pedido', { p_id: id });

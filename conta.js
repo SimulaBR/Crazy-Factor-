@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227164858';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227164858';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227164858';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227164858';
-import { CORES } from './trocaCor.js?v=261227164858';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227164858';
-import * as S from './servidor.js?v=261227164858';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227164858';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227170218';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227170218';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227170218';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261227170218';
+import { CORES } from './trocaCor.js?v=261227170218';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227170218';
+import * as S from './servidor.js?v=261227170218';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227170218';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -15,7 +15,7 @@ const RECADO = {
   errado: 'Gmail ou senha incorretos.', confirmar: 'Falta abrir o link que enviamos para o seu Gmail.', fraca: 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.', mesma: 'Essa já é a sua senha. Escolha outra.',
   gmail: 'Esse Gmail não parece certo.', existe: 'Este Gmail já tem conta. Entre ou use "Esqueci a senha".', correio: 'O envio de e-mails do jogo ainda não foi configurado.', sessao: 'Sua entrada venceu. Entre de novo.',
   falta: 'O servidor do jogo ainda não está completo. Avise o administrador.', servidor: 'O servidor não respondeu direito. Tente de novo em instantes.', outro: 'Não deu certo. Tente de novo.',
-  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', chamado_curto: 'Conte um pouco mais, com pelo menos 10 letras.', chamado_muitos: 'Você já tem 3 pedidos abertos. Espere a resposta ou continue em um deles.', chamado_dia: 'Você já mandou muitos pedidos hoje. Tente amanhã.', chamado_fechado: 'Este pedido foi encerrado. Abra outro se precisar.', codigo_outro: 'Este código foi reservado para outra conta.', para_ninguem: 'Não achei esse nick. Confira como está no perfil da pessoa.', para_um: 'Código para um nick vale para uma pessoa e um código só.', para_tem: 'Essa pessoa já tem este personagem.', email_ja: 'Este e-mail já foi enviado.', email_limite: 'O limite de e-mails de hoje acabou.', email_chave: 'Falta a chave do Brevo no Supabase (BREVO_CHAVE).', email_remetente: 'O Brevo não tem um remetente confirmado, ou a chave está errada.', email_falhou: 'O Brevo não aceitou o envio. Tente de novo mais tarde.', doacao_fechada: 'As doações estão fechadas agora.', doacao_falta: 'Para ligar, preencha a chave, o nome e a cidade.', pedido_idade: 'Só adulto confirmado pela equipe pode comprar.', data_ruim: 'Confira a data de nascimento.', idade_ja: 'Sua idade já está anotada. Se errou, fale com a equipe pelo Suporte.', idade_menor: 'Esta conta não disse que é de adulto. Texto e voz continuam fechados.', pedido_ja: 'Você já tem um pedido esperando. Veja em Suporte.', pedido_mudou: 'Os cartões mudaram agora. Volte e abra esta tela de novo.', pedido_nome: 'Escreva o nome e o sobrenome de quem vai pagar, igual aparece no banco.', pedido_cheio: 'Muitos pedidos deste valor agora. Tente outro valor ou volte mais tarde.', pedido_andou: 'Este pedido já mudou de situação. Volte e abra de novo.', pedido_aberto: 'Termine o pedido antes de encerrar a conversa.', pix_id: 'Esse ID não parece certo. Copie do comprovante do banco: começa com E.', pix_repetido: 'Esse Pix já foi usado em outro pedido. Confira o comprovante.', pix_chave: 'Use uma chave Pix aleatória, daquelas com letras, números e traços.', devolver_usado: 'O código acabou de ser usado. Volte e abra o pedido de novo para conferir.', preco_ruim: 'Confira os preços. O mínimo é R$ 2,00.', venda_falta: 'Para ligar, preencha a chave, o nome, a cidade e pelo menos um preço.', codigo_ruim: 'Esse código não existe ou foi cancelado. Confira as letras.', codigo_espere: 'Muitos códigos errados. Espere meia hora e tente de novo.', codigo_usei: 'Você já usou este código.', codigo_venceu: 'Este código venceu.', codigo_acabou: 'Este código já foi usado.', codigo_tem: 'Você já tem este personagem. O código continua valendo: dê para um amigo!', codigo_curto: 'O código próprio precisa de 5 a 16 letras ou números, e vale para um código só.', codigo_existe: 'Já existe um código igual. Escolha outro.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
+  so_gmail: 'A conta precisa de um endereço @gmail.com.', gmail_usado: 'Este Gmail já está em outra conta.', sem_moedas: 'Moedas insuficientes.', fora_da_loja: 'Este personagem saiu da loja.', ja_tem: 'Você já tem este personagem.', nick_usado: 'Esse nick já está em uso. Tente outro.', nick_ruim: 'Use de 3 a 12 letras sem acento, números ou _. Alguns nomes são reservados.', nick_igual: 'Esse já é o seu nick.', chamado_curto: 'Conte um pouco mais, com pelo menos 10 letras.', chamado_muitos: 'Você já tem 3 pedidos abertos. Espere a resposta ou continue em um deles.', chamado_dia: 'Você já mandou muitos pedidos hoje. Tente amanhã.', chamado_fechado: 'Este pedido foi encerrado. Abra outro se precisar.', codigo_outro: 'Este código foi reservado para outra conta.', para_ninguem: 'Não achei esse nick. Confira como está no perfil da pessoa.', para_um: 'Código para um nick vale para uma pessoa e um código só.', para_tem: 'Essa pessoa já tem este personagem.', email_ja: 'Este e-mail já foi enviado.', email_limite: 'O limite de e-mails de hoje acabou.', email_chave: 'Falta a chave do Brevo no Supabase (BREVO_CHAVE).', email_remetente: 'O Brevo não tem um remetente confirmado, ou a chave está errada.', email_falhou: 'O Brevo não aceitou o envio. Tente de novo mais tarde.', resp_adulto: 'Só conta de menor de 18 convida um responsável.', resp_ja: 'Seu responsável já está ligado à conta. Para trocar, fale com a equipe pelo Suporte.', resp_email: 'Confira o e-mail. Exemplo: nome@email.com', resp_seu: 'Esse é o seu próprio e-mail. Escreva o do seu responsável.', resp_nao: 'Essa pessoa pediu para não receber convites.', resp_limite: 'Muitos convites por hoje. Tente amanhã.', idade_estranha: 'Essa data não combina com a que você deu antes. Fale com a equipe: crazyfactor.jogo2@gmail.com', doacao_fechada: 'As doações estão fechadas agora.', doacao_falta: 'Para ligar, preencha a chave, o nome e a cidade.', pedido_idade: 'Só adulto confirmado pela equipe pode comprar.', data_ruim: 'Confira a data de nascimento.', idade_ja: 'Sua idade já está anotada. Se errou, fale com a equipe pelo Suporte.', idade_menor: 'Esta conta não disse que é de adulto. Texto e voz continuam fechados.', pedido_ja: 'Você já tem um pedido esperando. Veja em Suporte.', pedido_mudou: 'Os cartões mudaram agora. Volte e abra esta tela de novo.', pedido_nome: 'Escreva o nome e o sobrenome de quem vai pagar, igual aparece no banco.', pedido_cheio: 'Muitos pedidos deste valor agora. Tente outro valor ou volte mais tarde.', pedido_andou: 'Este pedido já mudou de situação. Volte e abra de novo.', pedido_aberto: 'Termine o pedido antes de encerrar a conversa.', pix_id: 'Esse ID não parece certo. Copie do comprovante do banco: começa com E.', pix_repetido: 'Esse Pix já foi usado em outro pedido. Confira o comprovante.', pix_chave: 'Use uma chave Pix aleatória, daquelas com letras, números e traços.', devolver_usado: 'O código acabou de ser usado. Volte e abra o pedido de novo para conferir.', preco_ruim: 'Confira os preços. O mínimo é R$ 2,00.', venda_falta: 'Para ligar, preencha a chave, o nome, a cidade e pelo menos um preço.', codigo_ruim: 'Esse código não existe ou foi cancelado. Confira as letras.', codigo_espere: 'Muitos códigos errados. Espere meia hora e tente de novo.', codigo_usei: 'Você já usou este código.', codigo_venceu: 'Este código venceu.', codigo_acabou: 'Este código já foi usado.', codigo_tem: 'Você já tem este personagem. O código continua valendo: dê para um amigo!', codigo_curto: 'O código próprio precisa de 5 a 16 letras ou números, e vale para um código só.', codigo_existe: 'Já existe um código igual. Escolha outro.', so_admin: 'Só o administrador pode fazer isso.', ja_aberta: 'Este personagem já está à venda.', valor: 'Confira os valores e tente de novo.',
 };
 const texto = (e) => { if (!e?.tipo) console.error(e); return RECADO[e?.tipo] ?? RECADO.outro; };
 let eu = null, vista = '', confirmar = '', perfil = null;
@@ -88,9 +88,31 @@ function telaIdade() {
   tela('entrada', 'Quando você nasceu?', [formulario([caixa], 'Continuar', async ({ dia, mes, ano: a }) => {
     if (!dia || !mes || !a) return 'Escolha o dia, o mês e o ano.'; const d = new Date(Date.UTC(a, mes - 1, dia)); if (d.getUTCDate() !== Number(dia) || d > new Date()) return RECADO.data_ruim;
     const r = await S.dizerIdade(d.toISOString().slice(0, 10)); if (r.erro && r.erro !== 'idade_ja') return RECADO[r.erro] ?? RECADO.outro;
-    telaAviso('Conversa protegida', r.faixa === 'adulto' ? 'Nas partidas, todos conversam por frases prontas. Texto livre e voz abrem só para adultos que a equipe confirmar.' : 'Nas partidas, você conversa por frases prontas. Assim ninguém manda recado estranho para você. Nunca conte seu nome completo, endereço, escola ou telefone.', 'Entendi', () => abrir());
+    telaAviso('Conversa protegida', r.faixa === 'adulto' ? 'Nas partidas, todos conversam por frases prontas. Texto livre e voz abrem só para adultos que a equipe confirmar.' : 'Nas partidas, você conversa por frases prontas. Assim ninguém manda recado estranho para você. Nunca conte seu nome completo, endereço, escola ou telefone.', 'Entendi', () => (r.faixa && r.faixa !== 'adulto' ? telaResponsavel(abrir) : abrir()));
   }), el('p', 'explica', 'Responda a data certa. O jogo guarda só a sua faixa de idade, não a data.'), linha(botao('Sair', 'claro', sairDaConta))]);
 }
+// ---------- responsável: o menor manda o convite; as regras vêm do painel dele
+function telaResponsavel(depois = () => { painel.hidden = true; opcoes(); }) {
+  const r = eu?.regra, ligado = r?.estado === 'ligado', cancela = botao('Agora não', 'claro', () => depois());
+  if (ligado) return tela('entrada', 'Meu responsável', [el('p', 'explica', `${r.email} cuida desta conta. ${[r.minutos && `Você pode jogar ${r.minutos} minutos por dia e já usou ${r.usados}`, (r.das > 0 || r.ate < 24) && `o horário é das ${r.das} às ${r.ate} h`].filter(Boolean).join('. ') || 'Não há limite de tempo agora'}.`), ...(r.id ? [linha(botao('Mandar o link de novo', 'claro', async (e) => { const b = e.currentTarget; b.disabled = true; try { const x = await S.mandarEmail('responsavel', r.id); b.textContent = x.erro ? 'Tente mais tarde' : 'Enviado'; } catch { b.textContent = 'Não foi'; } }))] : []), botao('Voltar', 'forte', () => depois())]);
+  tela('entrada', 'Seu responsável', [el('p', 'explica', r?.estado === 'convidado' ? `Convite enviado para ${r.email}. Ainda sem resposta. Escreveu errado? Mande outro.` : r?.estado === 'recusado' ? 'Quem cuidava da sua conta saiu, ou recusou o convite. Convide seu pai, sua mãe ou quem cuida de você.' : 'Escreva o e-mail do seu pai, da sua mãe ou de quem cuida de você. Ele recebe um link para cuidar do seu tempo de jogo.'),
+    formulario([campo('email', 'E-mail do responsável', { type: 'email', inputMode: 'email', autocomplete: 'off', maxLength: 120 })], 'Mandar convite', async ({ email }) => {
+      if (!/^\S+@\S+\.\S+$/.test(email.trim())) return RECADO.resp_email; const x = await S.convidarResponsavel(email.trim()); if (x.erro) return RECADO[x.erro] ?? RECADO.outro; if (eu) eu.regra = x.regra;
+      let m; try { m = await S.mandarEmail('responsavel', x.id); } catch (e) { if (e.tipo === 'sessao') throw e; m = { erro: 'email_falhou' }; }
+      if (m.erro) return m.erro === 'email_limite' ? RECADO.email_limite : 'O e-mail não saiu agora. Tente de novo mais tarde.'; telaAviso('Convite enviado', `Peça para o seu responsável abrir o e-mail em ${email.trim()}. Se não aparecer, ele deve olhar no spam.`, 'Continuar', () => depois());
+    }), linha(cancela)]);
+}
+const MOTIVO = { pausa: () => ['Conta pausada', 'Seu responsável pausou a sua conta. Fale com ele para voltar a jogar.'], hora: (r) => ['Fora do horário', `Seu responsável deixou jogar das ${r.das} às ${r.ate} h.`], tempo: (r) => ['O tempo de hoje acabou', `Você já jogou os ${r.minutos} minutos de hoje. Volte amanhã!`] };
+function parado() { // true = não pode jogar agora, e mostra o porquê
+  const r = eu?.regra; if (r?.pode !== false) return false; sairDaFila(); const [t, x] = (MOTIVO[r.motivo] ?? MOTIVO.pausa)(r); telaAviso(t, x, 'Conferir de novo', () => abrir()); painel.append(linha(botao('Sair da conta', 'claro', sairDaConta))); return true;
+}
+let avisouTempo = false;
+async function contarTempo() { // de minuto em minuto, só para conta com responsável ligado e com o jogo na tela
+  if (eu?.regra?.estado !== 'ligado' || document.hidden) return; let r; try { r = await S.marcarUso(); } catch { return; } if (!eu) return; const antes = eu.regra; eu.regra = r ? { ...antes, ...r, resta: r.resta } : null; if (!r) return;
+  if (r.pode && r.resta !== null && r.resta <= 300) { if (!avisouTempo) { avisouTempo = true; recadoNoJogo('Faltam 5 minutos do seu tempo de hoje'); } } else avisouTempo = false;
+  if (!r.pode && !sala) { if (painel.hidden && lobby.hidden) sairDoTreino(); if (painel.hidden) parado(); } // no meio de uma partida online, espera ela acabar
+}
+setInterval(contarTempo, 60000);
 
 // ---------- depois de entrar
 async function abrir(nick) {
@@ -98,8 +120,8 @@ async function abrir(nick) {
   try {
     const d = await S.minhaConta(nick);
     if (d.erro === 'nick') return telaNick(d.valido); if (d.erro) { await S.sair(); return telaEntrar(RECADO[d.erro] ?? RECADO.outro); }
-    eu = d; perfil = null; if (d.cor in CORES) pintarTraje(d.cor);
-    if (d.idade && !d.idade.faixa) return telaIdade(); // antes de tudo; banco antigo não tem essa pergunta
+    eu = d; perfil = null; contarTempo(); if (d.cor in CORES) pintarTraje(d.cor);
+    if (parado()) return; if (d.idade && !d.idade.faixa) return telaIdade(); // antes de tudo; banco antigo não tem essa pergunta
     S.meuPerfil().then((p) => { perfil = p; pintarAvatar(); }).catch(() => {}); lerRank();
     const cartao = pegarCodigo(); if (d.meus.length) escolher(meu()); if (cartao) return resgate(cartao); if (!d.meus.length) return personagens(); if (temSalas && (convite || pendente())) return classico(); inicio();
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); telaAviso('Não deu para entrar', texto(e), 'Tentar de novo', () => abrir(nick)); }
@@ -155,6 +177,7 @@ async function versaoNova() { // o site mudou enquanto o jogo estava aberto? rec
 document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'inicio') { versaoNova(); lerAvisos(); } });
 setInterval(() => { if (!document.hidden && vista === 'inicio' && !lobby.hidden) lerAvisos(); }, 60000);
 function inicio() {
+  if (parado()) return;
   versaoNova();
   if (traje().animal !== meu()) escolher(meu()); if (traje().cor !== eu.cor && eu.cor in CORES) pintarTraje(eu.cor);
   const a = botao('', 'avatar', verPerfil), n = el('span'); n.append(el('b', '', eu.nick), el('small', '', 'Ver perfil')); a.append(el('i'), n);
@@ -186,6 +209,7 @@ const AVISO_FILA = { dupla: 'No Rank, o grupo é de no máximo 2 pessoas.', grup
 const FIM_SALA = { outro: 'Você entrou na partida por outro aparelho.', vencida: 'Essa partida já acabou.', acabou: 'Essa partida já acabou.', internet: 'A conexão caiu e a partida seguiu sem você.' };
 function sairDaFila() { portaria?.fechar(); portaria = null; fila = null; }
 function classico({ recado: r = '', buscar = false, modo: m = modo } = {}) {
+  if (parado()) return;
   modo = m === 'rank' && !rank ? 'classico' : m;
   const antes = fila?.grupo ?? { c: '', l: [] }, codigo = convite; convite = '';
   fila = { passo: 'ligando', grupo: antes, n: 0, ate: 0, recado: r, volta: null, digita: false };
@@ -195,6 +219,7 @@ function classico({ recado: r = '', buscar = false, modo: m = modo } = {}) {
 }
 function ouvirPortaria(d) {
   if (!fila) return;
+  if (d.t === 'erro' && d.e === 'pausa') { sairDaFila(); return abrir(); }
   if (d.t === 'erro' && d.e === 'sessao') { sairDaFila(); return telaEntrar(RECADO.sessao); }
   if (d.t === 'pronto' && fila.passo === 'ligando') { fila.passo = 'livre'; if (fila.buscar && !fila.volta && (!fila.grupo.c || fila.grupo.lider)) procurarJa(); fila.buscar = false; }
   else if (d.t === 'grupo') fila.grupo = d; else if (d.t === 'fila') { fila.passo = 'fila'; fila.min = d.min; fila.menor = d.menor; if (d.m && d.m !== modo) { modo = d.m; const h = lobby.querySelector('h1'); if (h && vista === 'classico') h.textContent = TITULO[modo]; } fila.n = d.n; fila.tam = d.tam; fila.so = d.so; fila.desde = Date.now() - d.ha * 1000; fila.ate = Date.now() + d.falta * 1000; fila.recado = ''; }
@@ -429,6 +454,8 @@ async function painelIdades(nick = '') { // só o administrador: liberar texto e
       t.append(el('b', '', q.nick), el('br'), `${q.faixa ? FAIXAS[q.faixa] : 'Ainda não disse a idade'}. ${q.confirmado ? [q.texto && 'Texto', q.voz && 'Voz'].filter(Boolean).join(' e ') + (q.texto && q.voz ? ' liberados' : q.voz ? ' liberada' : ' liberado') : 'Só frases prontas'}`); c.append(t);
       if (q.faixa === 'adulto' && !q.confirmado) c.append(duasVezes(botao('Liberar', 'forte', () => {}), 'Conheço e é adulto', () => muda(true, true)));
       if (q.confirmado) c.append(botao(q.texto ? 'Tirar texto' : 'Liberar texto', 'claro', () => muda(!q.texto, q.voz)), botao(q.voz ? 'Tirar voz' : 'Liberar voz', 'claro', () => muda(q.texto, !q.voz)));
+      if (q.responsavel?.email) t.append(el('br'), `Responsável: ${q.responsavel.email} (${{ ligado: 'ligado', convidado: 'convite enviado', recusado: 'saiu' }[q.responsavel.estado]})`);
+      if (nick && q.responsavel) c.append(duasVezes(botao('Tirar responsável', 'claro', () => {}), 'Confirmar: tirar', async () => { const n = await tentar(diz, () => S.desligarResponsavel(q.nick)); if (n) pinta(n); }));
       if (nick && q.faixa) c.append(duasVezes(botao('Refazer idade', 'claro', () => {}), 'Trancar e perguntar de novo?', async () => { const n = await tentar(diz, () => S.refazerIdade(q.nick)); if (n) pinta(n); })); return c;
     }));
   };
@@ -635,7 +662,7 @@ function umaVenda(q, a) {
 function opcoes() {
   const d = el('section', 'lateral'), som = botao('', 'claro', () => { trocarSom(); p(); }), cheia = botao('', 'claro', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape').catch(() => {}); } } catch { /* aparelho sem tela cheia */ } p(); });
   const p = () => { som.textContent = somLigado() ? 'Som: ligado' : 'Som: desligado'; cheia.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; }; p();
-  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...(eu.idade?.voz ? testeDeMicrofone() : []), ...(eu.idade ? [el('p', 'miudo', situacaoConversa())] : []), ...(eu.apoio ? [botao('Apoie o jogo', 'claro', apoiar)] : []), ...(eu.cargo === 'administrador' ? [botao('Administração', 'forte', administracao)] : []), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean))); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
+  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...(eu.idade?.voz ? testeDeMicrofone() : []), ...(eu.idade ? [el('p', 'miudo', situacaoConversa())] : []), ...(eu.idade?.faixa && eu.idade.faixa !== 'adulto' ? [botao(eu.regra ? 'Meu responsável' : 'Convidar meu responsável', 'claro', () => telaResponsavel())] : []), ...(eu.apoio ? [botao('Apoie o jogo', 'claro', apoiar)] : []), ...(eu.cargo === 'administrador' ? [botao('Administração', 'forte', administracao)] : []), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean))); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
 }
 // arrastar o dedo no vazio gira o personagem
 let dedo = null;

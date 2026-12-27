@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227164858';
-import { trocarCor, CORES } from './trocaCor.js?v=261227164858';
-import { montarNave } from './nave.js?v=261227164858';
-import * as N from './mapa.js?v=261227164858';
-import { clone } from './lib/SkeletonUtils.js?v=261227164858';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227164858';
-import { Rede, LIMITE } from './rede.js?v=261227164858';
-import * as R from './partida.js?v=261227164858';
-import { MUSICAS } from './radio.js?v=261227164858';
-import * as Som from './audio.js?v=261227164858';
-import { Voz } from './voz.js?v=261227164858';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227164858';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227170218';
+import { trocarCor, CORES } from './trocaCor.js?v=261227170218';
+import { montarNave } from './nave.js?v=261227170218';
+import * as N from './mapa.js?v=261227170218';
+import { clone } from './lib/SkeletonUtils.js?v=261227170218';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227170218';
+import { Rede, LIMITE } from './rede.js?v=261227170218';
+import * as R from './partida.js?v=261227170218';
+import { MUSICAS } from './radio.js?v=261227170218';
+import * as Som from './audio.js?v=261227170218';
+import { Voz } from './voz.js?v=261227170218';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261227170218';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -1109,6 +1109,8 @@ export function entrarNaNave() {
   enviado = ''; rede.entrar(sala, meuEstado());
   avisar(!PC ? 'Lado esquerdo anda, lado direito gira a câmera' : 'WASD anda, Shift corre, arraste o mouse para girar a câmera', 4200);
 }
+export const sairDoTreino = () => { if (!online && !menu) sairDaPartida(); };
+export const recadoNoJogo = (t) => avisar(t, 6000);
 export function usarConta(c) { conta = c; }
 export function escolher(id) { if ((escolhido === id && !$('entrar').dataset.erro) || !ANIMAIS.some(([a]) => a === id)) return; escolhido = id; guardar('nave-animal', id); marcar('animais', id); vestir(); }
 export function pintarTraje(c) { if (c in CORES) { guardar('nave-cor', c); pintar(c); } }
