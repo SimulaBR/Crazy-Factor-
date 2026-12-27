@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227120853';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227120853';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227120853';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227120853';
-import { CORES } from './trocaCor.js?v=261227120853';
-import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227120853';
-import * as S from './servidor.js?v=261227120853';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227120853';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227132757';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227132757';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227132757';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261227132757';
+import { CORES } from './trocaCor.js?v=261227132757';
+import { bonito, cartaoPresente, mandarCartao } from './presente.js?v=261227132757';
+import * as S from './servidor.js?v=261227132757';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227132757';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -346,9 +346,12 @@ function termos(codigo) {
   const d = el('section', 'lateral termos'); for (const [a, b] of TERMOS) d.append(el('h2', '', a), el('p', '', b)); mostrar('ranking', .24, [topo('Termos do cartão', () => resgate(codigo)), d]);
 }
 const casa = () => (eu.meus.length ? inicio() : personagens()), sairDoResgate = () => (eu.meus.length ? loja() : personagens());
+// colaram o recado inteiro? fica só o código
+const acharCodigo = (t) => (t.length <= 24 && !/[:!\n]/.test(t) ? t : (/c[óo]digo:?\s*([a-z0-9]+(?:-[a-z0-9]+)*)/i.exec(t) ?? /\b([a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})\b/i.exec(t) ?? [])[1] ?? t.trim().slice(0, 24)).toUpperCase();
 function resgate(pronto) {
   const d = el('section', 'lateral'), f = el('form', 'codigo'), i = el('input'), r = el('p', 'recado'), b = el('button', 'forte', 'Resgatar'); const diz = (t, bom) => { r.textContent = t; r.hidden = !t; r.classList.toggle('bom', !!bom); }; diz(''); r.setAttribute('role', 'alert');
-  Object.assign(i, { maxLength: 24, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código', value: typeof pronto === 'string' ? bonito(pronto) : '' }); i.setAttribute('aria-label', 'Código do presente'); f.append(i, r, b);
+  Object.assign(i, { maxLength: 500, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: 'Código', value: typeof pronto === 'string' ? bonito(pronto) : '' }); i.setAttribute('aria-label', 'Código do presente'); f.append(i, r, b);
+  i.addEventListener('input', () => { const c = acharCodigo(i.value); if (c !== i.value) i.value = c; });
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); if (b.disabled) return; i.blur(); if (i.value.replace(/[^a-z0-9]/gi, '').length < 5) return diz('Digite o código do cartão.'); b.disabled = true; b.textContent = 'Conferindo…'; diz('');
     try { const g = await S.resgatar(i.value); if (g.erro) diz(RECADO[g.erro] ?? RECADO.outro); else { eu = g.conta; const ver = g.personagem ? botao(`Usar ${g.nome}`, 'forte', () => { eu.personagem = g.personagem; S.usar(g.personagem, eu.cor).catch(() => {}); casa(); }) : botao(eu.meus.length ? 'Oba!' : 'Escolher personagem', 'forte', casa); const q = el('section', 'lateral'); q.append(el('p', 'grande', 'Presente recebido!'), el('p', 'premio', premioDe(g)), ver); mostrar('loja', .24, [topo('Resgatar código', sairDoResgate), q]); if (g.personagem) escolher(g.personagem); return; } }
@@ -472,7 +475,7 @@ function umCodigo(g, a, mandaJa = false) {
   const d = el('section', 'lateral largo umcodigo'), foto = el('div', 'cartaz'), lado = el('div'), r = el('p', 'recado bom'), dl = el('dl'), item = (x, y) => { const z = el('div'); z.append(el('dt', '', x), el('dd', '', y)); dl.append(z); }, diz = (t) => { r.textContent = t; r.hidden = !t; }; diz(''); r.setAttribute('role', 'status');
   const estado = estadoDe(g), vale = /^(Livre|\d)/.test(estado), site = `${location.host}${location.pathname}`.replace(/(index\.html|\/)$/, '').replace(/\/$/, ''), dia = new Date(g.fim).toLocaleDateString('pt-BR'), texto_ = `Presente do Crazy Factor: ${premioDe(g)}! Código: ${bonito(g.codigo)}. Jogue em ${location.origin}${location.pathname} e toque em Resgatar. Vale até ${dia}. Os termos estão no jogo, na mesma tela.`; let pronto = null, certo = false;
   item('Prêmio', premioDe(g)); if (g.para) item('Só para', g.para); item('Situação', estado); item('Vale até', dia); if (g.nota) item('Anotação', g.nota); for (const q of g.quem.slice(0, 5)) item(q.nick, new Date(q.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })); if (g.usos > 5) item('E mais', moeda(g.usos - 5));
-  const manda = botao('Mandar cartão', 'forte', async () => { if (pronto) diz(await mandarCartao(pronto, g.codigo, texto_)); }), copia = botao('Copiar código', 'claro', async () => { try { await navigator.clipboard.writeText(texto_); diz('Copiado. Cole na conversa.'); } catch { diz(bonito(g.codigo)); } });
+  const manda = botao('Mandar cartão', 'forte', async () => { if (pronto) diz(await mandarCartao(pronto, g.codigo, texto_)); }), copia = botao('Copiar código', 'claro', async () => { try { await navigator.clipboard.writeText(bonito(g.codigo)); diz('Código copiado.'); } catch { diz(bonito(g.codigo)); } });
   const tira = botao('Cancelar código', 'claro', async () => { if (!certo) { certo = true; tira.textContent = 'Confirmar: cancelar'; return; } tira.disabled = true; try { const n = await S.cancelarPresente(g.id); if (!n.erro) return painelPresentes(n); diz(RECADO[n.erro] ?? RECADO.outro); } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(texto(e)); } tira.disabled = false; });
   const gmail = g.para && vale ? botao('Mandar por e-mail', 'forte', async () => { if (!pronto || gmail.disabled) return; gmail.disabled = true; diz('Enviando…'); try { const e = await S.mandarEmail('presente', g.id, pronto.toDataURL('image/jpeg', .85).split(',')[1]); diz(e.erro ? RECADO[e.erro] ?? RECADO.outro : `E-mail enviado para ${g.para}.`); if (!e.erro || e.erro === 'email_ja') return; } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(['falta', 'internet'].includes(e.tipo) ? 'O e-mail não saiu: sem internet, ou o envio ainda não foi ligado no Supabase. O presente já aparece no jogo da pessoa.' : texto(e)); } gmail.disabled = false; }) : null;
   manda.disabled = true; if (gmail) manda.className = 'claro'; lado.append(dl, r, ...(vale ? [...(gmail ? [gmail] : []), manda, linha(copia, tira)] : [])); d.append(foto, lado); mostrar('ranking', .24, [topo(bonito(g.codigo), () => painelPresentes({ ...a, novos: [] })), d]);
