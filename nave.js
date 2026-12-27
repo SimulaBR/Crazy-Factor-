@@ -1,10 +1,10 @@
 // Cenário construído a partir do mapa.js: paredes, portas, placas, escadas e móveis simples.
 // Paredes e teto só aparecem pelo lado de dentro: assim a câmera de cima enxerga a sala.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227190303';
-import * as N from './mapa.js?v=261227190303';
-import { mobiliaGrande } from './naveGrande.js?v=261227190303';
-import { mobiliaLunar, texturasLunares, cenarioLunar } from './baseLunar.js?v=261227190303';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227192122';
+import * as N from './mapa.js?v=261227192122';
+import { mobiliaGrande } from './naveGrande.js?v=261227192122';
+import { mobiliaLunar, texturasLunares, cenarioLunar } from './baseLunar.js?v=261227192122';
 const { DUTO, ALTURA, VAO, ALTO_PORTA, FUNDO, PASSO, ORDEM, CABINE, elevador, abertos, yDo, aberta, redondo, caixa, alcance, espacoEm } = N;
 
 function pintar(w, h, fn) {

@@ -1,16 +1,17 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227190303';
-import { trocarCor, CORES } from './trocaCor.js?v=261227190303';
-import { montarNave } from './nave.js?v=261227190303';
-import * as N from './mapa.js?v=261227190303';
-import { clone } from './lib/SkeletonUtils.js?v=261227190303';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227190303';
-import { Rede, LIMITE } from './rede.js?v=261227190303';
-import * as R from './partida.js?v=261227190303';
-import { MUSICAS } from './radio.js?v=261227190303';
-import * as Som from './audio.js?v=261227190303';
-import { Voz } from './voz.js?v=261227190303';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227190303';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227192122';
+import { trocarCor, CORES } from './trocaCor.js?v=261227192122';
+import { montarNave } from './nave.js?v=261227192122';
+import * as N from './mapa.js?v=261227192122';
+import { clone } from './lib/SkeletonUtils.js?v=261227192122';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227192122';
+import { Rede, LIMITE } from './rede.js?v=261227192122';
+import * as R from './partida.js?v=261227192122';
+import { MUSICAS } from './radio.js?v=261227192122';
+import * as Som from './audio.js?v=261227192122';
+import { Voz } from './voz.js?v=261227192122';
+import { criarIlha } from './ilha.js?v=261227192122';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227192122';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -395,6 +396,7 @@ tela.addEventListener('wheel', (e) => { e.preventDefault(); aproximar(e.deltaY >
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (menu || e.target.matches?.('input')) return;
+  if (ilha) { if (k.startsWith('arrow') || k === ' ') e.preventDefault(); if (!e.repeat) { teclas.add(k); ilha.tecla(k); } return; }
   if (tarefaAberta) { if (k === 'escape') fecharTarefa(); else tarefaAberta.jogo.tecla?.(k); return; }
   if (k === 'f') agir(1);
   if (k === 'q') $('btMatar').click();
@@ -2394,6 +2396,19 @@ function receberPacote(p, dados) { // dados: tudo que já se sabe de cada um
   if (p.j) { p.j.cl ??= {}; p.j.df ??= null; p.j.es ??= null; p.j.rd ??= null; p.j.al ??= null; p.j.nt ??= null; p.j.iv ??= ''; p.j.mt ??= []; p.j.ex ??= {}; if (p.j.o) p.j.o.cla ??= 0; if (R.valido(p.j)) mudarPartida(p.j); }
   primeiroPacote = false;
 }
+// ---------- caça ao tesouro: outro lugar e outras regras (ilha.js). Aqui só entram a tela, os controles e os personagens
+let ilha = null;
+export function entrarIlha(ligacao) {
+  Som.iniciar(); redeLocal.sair(); for (const o of [...outros.values()]) tirarOutro(o); salaAtual = ''; esquecerPartida();
+  if (TOQUE) (async () => { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* segue girando a página */ } })();
+  fecharVitrine(); abrirMenu(false); $('hud').classList.add('naIlha'); $('rotulos').hidden = true; cam.modo = 'atras'; cam.dist = 5.4; cam.alt = .3;
+  ilha = criarIlha(ligacao, { boneco, trocarCor, CORES, tocarEm, Som, camera, cam, vontade, avisar, largar, PC, tamanho: () => [LARG, ALT], acabou(l, outra, calado, fase) { ilha = null; $('hud').classList.remove('naIlha'); $('rotulos').hidden = false; abrirMenu(true); if (calado) return; if (outra) l.proxima?.(); else l.sair?.(fase); } });
+}
+export const moedasDaIlha = (t) => ilha?.moedas(t);
+const BONECOS_ILHA = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete'];
+export function treinarNaIlha(nome, faz) { // sozinho contra equipes de bonecos, sem servidor
+  const cs = Object.keys(CORES).filter((c) => c !== cor), as = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao']; entrarIlha({ local: true, eu: { id: 'p0', nome, animal: escolhido, cor }, bonecos: BONECOS_ILHA.slice(0, 7).map((n, i) => ({ nome: n, animal: as[i % 6], cor: cs[i % cs.length], eq: 1 + (i >> 1) })), ...faz });
+}
 // ---------- laço
 function passo(dt) {
   const j = jogador, q = !menu && !j.ocupado && !travado() ? vontade() : null, alma = fantasma();
@@ -2462,6 +2477,7 @@ document.addEventListener('focusout', () => setTimeout(ajustar, 250));
 let antes = performance.now();
 render.setAnimationLoop((t) => {
   const dt = Math.min(.05, Math.max(0, (t - antes) / 1000)); antes = t;
+  if (ilha) { luzPorSala(1, []); ilha.passo(dt); if (ilha) render.render(ilha.cena, camera); return; }
   passo(dt);
   if (vista.quadro++ % 2 === 0) desenharVista();
   render.render(cena, camera);
@@ -2470,7 +2486,7 @@ render.setAnimationLoop((t) => {
 sentar(); cam.giro = jogador.rumo + Math.PI; mostrarSala(); atualizarQuadro();
 vestir().then(mobiliar);
 // para testes
-window.__nave = { porNave, get nave() { return nave; }, get camera() { return camera; }, get peso() { render.info.autoReset = true; render.render(cena, camera); return [render.info.render.calls, render.info.render.triangles]; }, pularClasse() { classeEm = 0; esperasClasse.clear(); }, acabarFase() { faseFim = 0; }, get voz() { return voz; }, pedir, N, subirCaixa, descerCaixa, tombar, trocarLanterna, refletores, CAIXAS, lugarCaixa, abrirCarga, get mus() { return MUSICAS; }, fogueiras, EXTINTORES, pontoFogo, entrarArmario, sairArmario, abrirAdmin, get fogoDesde() { return fogoDesde; }, robos, robosNaBase, get L() { return J.l; }, marcarRota, marcarTarefa, desmarcar, get gps() { return gps; }, seta, pedirElevador, get mapaT() { return mapaT; }, quadro, fotos, piscas, consertos, abrirConserto, usarPoder, get giro() { return giro.intensity; }, get nevoa() { return cena.fog.far; }, preso, fantasma, get sabFim() { return sabFim; }, set sabFim(v) { sabFim = v; }, liberar() { poderEm = sabotarEm = 0; }, Som, carro, pistas, TAREFAS, acoesPerto, abrirTarefa, get tarefaAberta() { return tarefaAberta; }, get feitas() { return feitas; }, R, camera, tocarEm, segurarFaca, entrarDuto, sairDuto, facaOk: () => !!facaModelo, get J() { return J; }, get dono() { return souDono; }, get bonecos() { return bonecos; }, FACA, corpos, pedir, eu, prontoJa() { facaEm = botaoEm = 0; esperasFaca.clear(); }, acabarFase() { faseFim = 0; }, por(N) { mudarPartida(N); }, outros, rede, nave, N, jogador, usarEscada, get local() { return local; }, get cor() { return cor; }, cam, render, passo, desenhar: () => { desenharVista(); render.render(cena, camera); }, parar: () => render.setAnimationLoop(null), agir, trocarCamera, cena };
+window.__nave = { get ilha() { return ilha; }, treinarNaIlha, quadroIlha(dt, desenha = true) { luzPorSala(1, []); ilha?.passo(dt); if (ilha && desenha) render.render(ilha.cena, camera); }, get pesoIlha() { render.render(ilha.cena, camera); return [render.info.render.calls, render.info.render.triangles]; }, porNave, get nave() { return nave; }, get camera() { return camera; }, get peso() { render.info.autoReset = true; render.render(cena, camera); return [render.info.render.calls, render.info.render.triangles]; }, pularClasse() { classeEm = 0; esperasClasse.clear(); }, acabarFase() { faseFim = 0; }, get voz() { return voz; }, pedir, N, subirCaixa, descerCaixa, tombar, trocarLanterna, refletores, CAIXAS, lugarCaixa, abrirCarga, get mus() { return MUSICAS; }, fogueiras, EXTINTORES, pontoFogo, entrarArmario, sairArmario, abrirAdmin, get fogoDesde() { return fogoDesde; }, robos, robosNaBase, get L() { return J.l; }, marcarRota, marcarTarefa, desmarcar, get gps() { return gps; }, seta, pedirElevador, get mapaT() { return mapaT; }, quadro, fotos, piscas, consertos, abrirConserto, usarPoder, get giro() { return giro.intensity; }, get nevoa() { return cena.fog.far; }, preso, fantasma, get sabFim() { return sabFim; }, set sabFim(v) { sabFim = v; }, liberar() { poderEm = sabotarEm = 0; }, Som, carro, pistas, TAREFAS, acoesPerto, abrirTarefa, get tarefaAberta() { return tarefaAberta; }, get feitas() { return feitas; }, R, camera, tocarEm, segurarFaca, entrarDuto, sairDuto, facaOk: () => !!facaModelo, get J() { return J; }, get dono() { return souDono; }, get bonecos() { return bonecos; }, FACA, corpos, pedir, eu, prontoJa() { facaEm = botaoEm = 0; esperasFaca.clear(); }, acabarFase() { faseFim = 0; }, por(N) { mudarPartida(N); }, outros, rede, nave, N, jogador, usarEscada, get local() { return local; }, get cor() { return cor; }, cam, render, passo, desenhar: () => { desenharVista(); render.render(cena, camera); }, parar: () => render.setAnimationLoop(null), agir, trocarCamera, cena };
 // tocar fora de um campo de texto fecha o teclado e devolve o painel ao lugar
 document.addEventListener('pointerdown', (e) => {
   const c = document.activeElement;
