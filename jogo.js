@@ -1,19 +1,19 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261226203020';
-import { trocarCor, CORES } from './trocaCor.js?v=261226203020';
-import { montarNave } from './nave.js?v=261226203020';
-import * as N from './mapa.js?v=261226203020';
-import { clone } from './lib/SkeletonUtils.js?v=261226203020';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226203020';
-import { Rede, LIMITE } from './rede.js?v=261226203020';
-import * as R from './partida.js?v=261226203020';
-import { MUSICAS } from './radio.js?v=261226203020';
-import * as Som from './audio.js?v=261226203020';
-import { Voz } from './voz.js?v=261226203020';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226203020';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261226215318';
+import { trocarCor, CORES } from './trocaCor.js?v=261226215318';
+import { montarNave } from './nave.js?v=261226215318';
+import * as N from './mapa.js?v=261226215318';
+import { clone } from './lib/SkeletonUtils.js?v=261226215318';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261226215318';
+import { Rede, LIMITE } from './rede.js?v=261226215318';
+import * as R from './partida.js?v=261226215318';
+import { MUSICAS } from './radio.js?v=261226215318';
+import * as Som from './audio.js?v=261226215318';
+import { Voz } from './voz.js?v=261226215318';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista } from './tarefas.js?v=261226215318';
 
 const $ = (id) => document.getElementById(id);
-const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Gremlin'], ['Goblin', 'Goblin'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'Ciclope'], ['Ferrugem', 'Ferrugem'], ['Anubis', 'Anúbis'], ['Soldado', 'Soldado'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
+const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Goblin'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
 const GESTOS = [
   ['Conversar_1', 'Conversar'], ['Gesticular_Digitando', 'Falar no chat'], ['Segurar_e_Olhar', 'Olhar uma pista'],
   ['Entregar', 'Entregar'], ['Receber', 'Receber'], ['Pegar_do_Chao', 'Pegar do chão'], ['Consertar', 'Consertar'],
@@ -413,7 +413,7 @@ function acoesPerto() {
     if (jogador.caixa.fase !== 'cima') return [];
     const o = altoPerto(jogador.pos), l = [], livre_ = R.maosLivres(J, eu()), g = o && J.g.find((q) => q[5] === '' && noAlto(q[2], q[3], q[4]) === o);
     if (J.f === 'jogo' && g && livre_) l.push({ texto: 'Pegar pista no alto', faz: () => executar('Pegar_no_Alto', 1.9, { ritmo: 2.1, olhar: o, meio: () => pedir('pegar', String(g[0])) }) });
-    if (o && !g && R.levando(J, eu())) l.push({ texto: 'Esconder pista no alto', faz: () => executar('Pegar_no_Alto', 1.9, { ritmo: 2.1, olhar: o, meio: () => pedir('soltaralto') }) });
+    if (o && !g && R.levando(J, eu())) l.push({ texto: 'Esconder pista no alto', faz: () => daBoca(() => executar('Pegar_no_Alto', 1.9, { ritmo: 2.1, olhar: o, meio: () => pedir('soltaralto') }), o) });
     return [...l, { texto: 'Descer da caixa', faz: () => descerCaixa() }];
   }
   if (J.pg === eu()) return [...(N.naCabine(jogador.pos.x, jogador.pos.z) && N.elevador.parado && !carro.q ? [{ texto: 'Escolher andar', faz: abrirAndares }] : []), { texto: 'Descer', faz: () => pedir('carro', 'descer') }];
@@ -436,10 +436,10 @@ function acoesPerto() {
     if (c && (c[7] | 0) < 2 && carroPerto(3) && !carro.q && R.cabeGrande(J) && R.maosLivres(J, eu())) l.push({ texto: 'Pôr corpo no carrinho', faz: () => { const o = pontoCorpo(c); executar('Puxar_do_Chao', 2.6, { olhar: o, fim: () => pedir('carro', `corpo:${c[0]}`) }); } });
     const noLab = !jogador.andar && junto(LABORATORIO.x, LABORATORIO.z, 1.3), noCarro = jogador.andar === N.carro.andar && junto(carro.x, carro.z, 2.4);
     if (levo) {
-      if (noLab) l.push({ texto: 'Analisar pista', faz: () => executar('Digitar_Painel', 3.6, { ritmo: 1.2, lugar: LABORATORIO, fim: () => pedir('analisar') }) });
-      if (noCarro && R.noCarro(J).length < R.CABE) l.push({ texto: 'Pôr no carrinho', faz: () => executar('Entregar', 1.35, { ritmo: 1.4, olhar: carro, fim: () => pedir('guardar') }) });
+      if (noLab) l.push({ texto: 'Analisar pista', faz: () => daBoca(() => executar('Digitar_Painel', 3.6, { ritmo: 1.2, lugar: LABORATORIO, fim: () => pedir('analisar') }), null, LABORATORIO) });
+      if (noCarro && R.noCarro(J).length < R.CABE) l.push({ texto: 'Pôr no carrinho', faz: () => daBoca(() => executar('Entregar', 1.35, { ritmo: 1.4, olhar: carro, fim: () => pedir('guardar') }), carro) });
       const o = R.vivos(J).map((id) => outros.get(id)).filter((q) => q && !q.bot && !R.levando(J, q.id) && N.andarDe(q.pos.y) === jogador.andar && junto(q.pos.x, q.pos.z, 1.7) && enxerga(q.pos))[0];
-      if (o) l.push({ texto: `Entregar a ${o.nome}`, faz: () => executar('Entregar', 1.35, { ritmo: 1.4, olhar: o.pos, meio: () => pedir('entregar', o.id) }) });
+      if (o) l.push({ texto: `Entregar a ${o.nome}`, faz: () => daBoca(() => executar('Entregar', 1.35, { ritmo: 1.4, olhar: o.pos, meio: () => pedir('entregar', o.id) }), o.pos) });
     } else if (!ext && meuRadio < 0 && minhaCaixa < 0) {
       const q = J.g.filter((g) => g[5] === '' && g[4] === jogador.andar && junto(g[2], g[3], noAlto(g[2], g[3], g[4]) ? 1.8 : 1.35)).sort((a, b) => Math.hypot(a[2] - p.x, a[3] - p.z) - Math.hypot(b[2] - p.x, b[3] - p.z))[0];
       if (q && noAlto(q[2], q[3], q[4])) { if (!caixaPerto()) l.push({ texto: 'Pista no alto', faz: () => avisar('Está em cima do armário. Traga uma caixa e suba nela', 3000) }); } else if (q) l.push({ texto: 'Pegar pista', faz: () => executar('Pegar_do_Chao', 1.9, { ritmo: 2, olhar: { x: q[2], z: q[3] }, meio: () => pedir('pegar', String(q[0])) }) });
@@ -474,8 +474,14 @@ function acoesPerto() {
     l.push({ texto: f > 0 ? `Reunião em ${f}` : `Chamar reunião${J.o.reu > 1 ? ` (${R.reunioesDe(J, eu())})` : ''}`, faz: () => { if (f <= 0) pedir('reunir', ''); } });
   }
   if (ext) l.push({ texto: 'Largar extintor', faz: () => executar('Pegar_do_Chao', 1, { ritmo: 2.6, meio: () => pedir('largarext') }) });
-  if (levo) l.push(souImpostor() ? { texto: 'Destruir pista', faz: () => executar('Consertar', 2.4, { fim: () => pedir('destruir') }) } : { texto: 'Largar pista', faz: () => executar('Pegar_do_Chao', 1.2, { ritmo: 2.4, meio: () => pedir('soltar') }) });
+  if (levo) l.push(souImpostor() ? { texto: 'Destruir pista', faz: () => daBoca(() => executar('Consertar', 2.4, { fim: () => pedir('destruir') })) } : { texto: 'Largar pista', faz: () => daBoca(() => executar('Pegar_do_Chao', 1.2, { ritmo: 2.4, meio: () => pedir('soltar') })) });
   return l;
+}
+// míticos: a pista vai guardada na boca. Vale pelo corpo que a pessoa está usando, então o Disfarçado imita certo
+const RITMO_BOCA = 1.35, temBoca = (o) => !!o.clipes?.some((c) => c.name === 'Boca_Guardar'), pistaNaBoca = () => temBoca(jogador) && J.f === 'jogo' && !!R.levando(J, eu());
+function daBoca(faz, olhar = null, lugar = null) { // tira da boca antes de usar a pista
+  if (!pistaNaBoca() || jogador.boca?.dentro === false) return faz();
+  executar('Boca_Tirar', 1.3 / RITMO_BOCA, { ritmo: RITMO_BOCA, olhar, lugar, fim: () => { if (R.levando(J, eu())) faz(); } });
 }
 // toca uma animação parado no lugar; "meio" acontece durante, "fim" no final
 function executar(anim, dura, { ritmo = 1, lugar = null, olhar = null, meio, meioEm = .5, fim } = {}) {
@@ -489,7 +495,10 @@ function passoFazer(dt) {
   j.rumo += difAng(j.rumo, f.rumo) * k;
   if (f.k !== J.p && J.f !== 'jogo') { j.faz = null; j.ocupado = false; return; }
   if (f.meio && f.t > f.dura * f.meioEm) { f.meio(); f.meio = null; }
-  if (f.t >= f.dura) { j.faz = null; j.ocupado = false; f.fim?.(); tocar('Parado', { transicao: .25 }); }
+  if (f.t >= f.dura) {
+    j.faz = null; j.ocupado = false; f.fim?.(); if (j.faz) return; // o fim emendou outra ação
+    if (pistaNaBoca() && !j.boca?.dentro && !f.fim) executar('Boca_Guardar', 1.9 / RITMO_BOCA, { ritmo: RITMO_BOCA }); else tocar('Parado', { transicao: .25 });
+  }
 }
 
 // ---------- tarefas
@@ -839,7 +848,7 @@ function passoCaixa(dt) {
     j.pos.x = m.xb + (m.o.x - m.xb) * z; j.pos.z = m.zb + (m.o.z - m.zb) * z; j.pos.y = chao + naCurva(CURVAS.Escalar_Caixa[0], k);
     if (k >= 1) { m.fase = 'cima'; m.t = 0; j.pos.y = chao + TOPO_CAIXA; tocar('Parado', { transicao: .25 }); enviado = ''; }
   } else if (m.fase === 'cima') {
-    const q = !travado() && !falando && !menu ? vontade() : null; j.pos.y = chao + TOPO_CAIXA; if (!q) { if (!falando) tocar(R.maosLivres(J, eu()) ? (lanterna ? 'Lanterna_Parado' : 'Parado') : 'Segurar_e_Olhar', { transicao: .25 }); else tocar('Gesticular_Digitando'); m.anda = 0; return; }
+    const q = !travado() && !falando && !menu ? vontade() : null; j.pos.y = chao + TOPO_CAIXA; if (!q) { if (!falando) tocar(R.maosLivres(J, eu()) || pistaNaBoca() ? (lanterna ? 'Lanterna_Parado' : 'Parado') : 'Segurar_e_Olhar', { transicao: .25 }); else tocar('Gesticular_Digitando'); m.anda = 0; return; }
     j.rumo += difAng(j.rumo, q.a) * k9; m.anda = (m.anda || 0) + dt; if (m.anda > .22) descerCaixa(q.a); // andar é descer para aquele lado
   } else {
     const k = Math.min(1, m.t / .42); j.pos.x = m.o.x + (m.x1 - m.o.x) * k; j.pos.z = m.o.z + (m.z1 - m.o.z) * k; j.pos.y = chao + TOPO_CAIXA * (1 - k * k); j.rumo += difAng(j.rumo, m.g) * k9;
@@ -919,6 +928,19 @@ $('btAdmin').addEventListener('click', () => { if ($('admin').hidden) abrirAdmin
 
 // ---------- pistas na cena
 const pistas = new Map(), nadaV = new THREE.Vector3();
+// onde está a pista de quem a guarda na boca: false = nas mãos ou a caminho, true = dentro
+const maoE = new THREE.Vector3(), maoD = new THREE.Vector3(), bocaV = new THREE.Vector3(), ANDANDO = /^(Parado|Andar|Correr|Lanterna|Flutuar|Gravidade|Escada|Engat|Duto|Gesticular|Conversar)/;
+function pistaDoMitico(o, m, n) {
+  const b = o.boca?.n === n ? o.boca : (o.boca = { n, dentro: false }), t = o.acoes[o.atual]?.time ?? 0; let k = 0; // k = quanto já entrou
+  if (o.atual === 'Boca_Guardar') { k = Math.min(1, Math.max(0, (t - .5) / .32)); b.dentro = k >= 1; }
+  else if (o.atual === 'Boca_Tirar') { k = 1 - Math.min(1, Math.max(0, (t - .36) / .28)); b.dentro = k >= 1; }
+  else if (ANDANDO.test(o.atual)) b.dentro = true;
+  if (b.dentro) return false;
+  const [e, d, q] = o.ossosPista?.corpo === o.corpo ? o.ossosPista.l : (o.ossosPista = { corpo: o.corpo, l: ['mixamorigLeftHand', 'mixamorigRightHand', 'Boca'].map((x) => o.corpo.getObjectByName(x)) }).l; if (!e || !d || !q) return false;
+  e.getWorldPosition(maoE); d.getWorldPosition(maoD); m.position.addVectors(maoE, maoD).multiplyScalar(.5); const fx = Math.sin(o.rumo), fz = Math.cos(o.rumo); m.position.x += fx * .1; m.position.z += fz * .1;
+  if (k) { q.getWorldPosition(bocaV); bocaV.x += fx * .2; bocaV.z += fz * .2; m.position.lerp(bocaV, k); m.scale.setScalar(1 - .6 * k); }
+  return true;
+}
 function moverPistas() {
   const tem = new Set(J.g.map((p) => p[0])); let k = 0;
   for (const [n, m] of pistas) if (!tem.has(n)) { cena.remove(m); pistas.delete(n); }
@@ -928,7 +950,7 @@ function moverPistas() {
     if (dono === 'carro') { const s = carroCorpo.corpo?.getObjectByName(`Pista_${++k}`); if (s) { s.getWorldPosition(m.position); } m.rotation.y = carro.rumo; m.visible = !!s && carroCorpo.grupo.visible; continue; }
     if (dono) {
       const o = dono === eu() ? jogador : /^r[0-2]$/.test(dono) ? robos[dono[1]] : outros.get(dono); m.visible = !!o && o.grupo.visible && o.pos.y < N.TOPO / 2 && !/^(Duto|Escada|Engat)/.test(o.atual);
-      if (o) { m.position.set(o.pos.x + Math.sin(o.rumo) * .58, o.pos.y + .66, o.pos.z + Math.cos(o.rumo) * .58); m.rotation.y = o.rumo; }
+      if (o && temBoca(o)) { m.visible = pistaDoMitico(o, m, n) && m.visible; m.rotation.y = o.rumo; } else if (o) { m.position.set(o.pos.x + Math.sin(o.rumo) * .58, o.pos.y + .66, o.pos.z + Math.cos(o.rumo) * .58); m.rotation.y = o.rumo; }
       continue;
     }
     m.position.set(x, N.yDo(a) + (noAlto(x, z, a)?.h ?? 0), z); m.visible = fantasma() ? nave.ve(x, z, a) : enxerga({ x, z, y: N.yDo(a) }); m.userData.aro.material.opacity = .55 + .4 * Math.sin(performance.now() / 260);
@@ -1019,7 +1041,7 @@ $('btCamera').addEventListener('click', trocarCamera);
 
 $('btMov').addEventListener('click', () => { const m = $('movs'); m.hidden = !m.hidden; $('btMov').setAttribute('aria-expanded', String(!m.hidden)); });
 const PROIBIDOS = new Set(['Facada', 'Cair_no_Chao', 'Levantar', 'Morrer', 'Gravidade_Zero']);
-const UMA = new Set(['Duto_Abrir', 'Duto_Entrar', 'Duto_Sair', 'Entregar', 'Receber', 'Pegar_do_Chao', 'Facada', 'Cair_no_Chao', 'Levantar', 'Morrer', 'Escalar_Caixa', 'Aterrissar', 'Pegar_no_Alto', 'Caixa_Pegar', 'Caixa_Soltar']);
+const UMA = new Set(['Boca_Guardar', 'Boca_Tirar', 'Duto_Abrir', 'Duto_Entrar', 'Duto_Sair', 'Entregar', 'Receber', 'Pegar_do_Chao', 'Facada', 'Cair_no_Chao', 'Levantar', 'Morrer', 'Escalar_Caixa', 'Aterrissar', 'Pegar_no_Alto', 'Caixa_Pegar', 'Caixa_Soltar']);
 for (const [id, nome] of GESTOS) {
   const b = document.createElement('button'); b.textContent = nome; if (PROIBIDOS.has(id)) b.className = 'forajogo';
   b.addEventListener('click', () => { if (!jogador.ocupado && !travado() && !fantasma() && jogador.andar !== N.NO_DUTO) { tocar(id, { umaVez: UMA.has(id) }); jogador.gesto = id; } $('movs').hidden = true; $('btMov').setAttribute('aria-expanded', 'false'); });
@@ -1094,7 +1116,7 @@ let meuNome = '', salaAtual = '', chegada = Date.now(), jaEntrou = false, enviad
 const outros = new Map();
 const num = (v, min, max, p = 0) => (Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : p);
 const arred = (v) => Math.round(v * 100) / 100;
-const NOMES_ANIM = new Set(['Parado', 'Andar', 'Correr', 'Digitar_Painel', 'Flutuar', 'Andar_Segurando', 'Carrinho_Empurrar', 'Carrinho_Parado', 'Lanterna_Andando', 'Lanterna_Parado', 'Escalar_Caixa', 'Aterrissar', 'Pegar_no_Alto', 'Caixa_Parado', 'Caixa_Pegar', 'Caixa_Soltar', 'Carregar_Caixa_Andando', 'Puxar_do_Chao', 'Escada_Subir', 'Escada_Descer', 'Duto_Abrir', 'Duto_Entrar', 'Duto_Sair', ...GESTOS.map(([id]) => id)]);
+const NOMES_ANIM = new Set(['Boca_Guardar', 'Boca_Tirar', 'Parado', 'Andar', 'Correr', 'Digitar_Painel', 'Flutuar', 'Andar_Segurando', 'Carrinho_Empurrar', 'Carrinho_Parado', 'Lanterna_Andando', 'Lanterna_Parado', 'Escalar_Caixa', 'Aterrissar', 'Pegar_no_Alto', 'Caixa_Parado', 'Caixa_Pegar', 'Caixa_Soltar', 'Carregar_Caixa_Andando', 'Puxar_do_Chao', 'Escada_Subir', 'Escada_Descer', 'Duto_Abrir', 'Duto_Entrar', 'Duto_Sair', ...GESTOS.map(([id]) => id)]);
 
 function sentar() {
   const a = Math.floor(Math.random() * LIMITE) / LIMITE * Math.PI * 2;
@@ -2329,13 +2351,13 @@ function passo(dt) {
     if (minhaCx && !puxa) { const c = { x: j.pos.x + Math.sin(j.rumo) * 1.05, z: j.pos.z + Math.cos(j.rumo) * 1.05 }, x = c.x, z = c.z; N.colidir(c, .47, j.andar); j.pos.x += c.x - x; j.pos.z += c.z - z; N.colidir(j.pos, RAIO, j.andar); }
     if (!alma) for (const f of J.fo) if (N.porId[f[0]].andar === j.andar) { const x = j.pos.x - f[1], z = j.pos.z - f[2], d = Math.hypot(x, z) || .01; if (d < 1.15) { j.pos.x = f[1] + x / d * 1.15; j.pos.z = f[2] + z / d * 1.15; } } // quente demais para atravessar
     j.gesto = '';
-    if (alma) tocar('Flutuar'); else if (j.andar === N.NO_DUTO) tocar('Engatinhar', { ritmo: m.ritmo * RAPIDEZ() }); else if (solto) tocar('Gravidade_Zero', { transicao: .4 }); else tocar(puxa ? 'Carrinho_Empurrar' : minhaCx ? 'Carregar_Caixa_Andando' : leva ? 'Andar_Segurando' : q.corre ? 'Correr' : lanterna ? 'Lanterna_Andando' : 'Andar', { ritmo: m.ritmo * RAPIDEZ() });
+    if (alma) tocar('Flutuar'); else if (j.andar === N.NO_DUTO) tocar('Engatinhar', { ritmo: m.ritmo * RAPIDEZ() }); else if (solto) tocar('Gravidade_Zero', { transicao: .4 }); else tocar(puxa ? 'Carrinho_Empurrar' : minhaCx ? 'Carregar_Caixa_Andando' : leva && !pistaNaBoca() ? 'Andar_Segurando' : q.corre && !leva ? 'Correr' : lanterna ? 'Lanterna_Andando' : 'Andar', { ritmo: (leva && pistaNaBoca() && m === SEGURAR ? SEGURAR.vel / .75 : m.ritmo) * RAPIDEZ() });
   } else if (j.andar === N.NO_DUTO && !j.ocupado) { j.gesto = ''; tocar('Engatinhar', { ritmo: 0 }); }
   else if (alma && !j.ocupado) { j.gesto = ''; tocar('Flutuar'); }
   else if (!j.ocupado && semPeso(eu(), j.pos)) { j.gesto = ''; tocar('Gravidade_Zero', { transicao: .4 }); }
   else if (!j.ocupado && carro.q === eu()) { j.gesto = ''; tocar('Carrinho_Parado'); }
   else if (!j.ocupado && R.caixaDe(J, eu()) >= 0) { j.gesto = ''; tocar('Caixa_Parado', { transicao: .2 }); }
-  else if (!j.ocupado && !j.gesto && !falando && !R.maosLivres(J, eu())) tocar('Segurar_e_Olhar');
+  else if (!j.ocupado && !j.gesto && !falando && !R.maosLivres(J, eu()) && !pistaNaBoca()) tocar('Segurar_e_Olhar');
   else if (falando && !j.ocupado) { j.gesto = 'Gesticular_Digitando'; tocar(j.gesto); }
   else if (!j.gesto && !j.ocupado) tocar(lanterna ? 'Lanterna_Parado' : 'Parado', { transicao: .25 });
   if (j.passageiro && J.pg !== eu()) { j.passageiro = false; if (!travado() && !preso() && !alma) { const p = { x: carro.x + Math.cos(carro.rumo) * 1.45, z: carro.z - Math.sin(carro.rumo) * 1.45 }; N.colidir(p, RAIO, j.andar); j.pos.x = p.x; j.pos.z = p.z; } tocar('Parado', { transicao: .25 }); }

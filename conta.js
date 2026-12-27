@@ -1,11 +1,11 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226203020';
-import { medalha, oficial, NIVEL } from './selos.js?v=261226203020';
-import { Voz, abrir as abrirSom } from './voz.js?v=261226203020';
-import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226203020';
-import { CORES } from './trocaCor.js?v=261226203020';
-import * as S from './servidor.js?v=261226203020';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226203020';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261226215318';
+import { medalha, oficial, NIVEL } from './selos.js?v=261226215318';
+import { Voz, abrir as abrirSom } from './voz.js?v=261226215318';
+import { usarConta, entrarNaNave, entrarOnline, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom } from './jogo.js?v=261226215318';
+import { CORES } from './trocaCor.js?v=261226215318';
+import * as S from './servidor.js?v=261226215318';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261226215318';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -91,7 +91,10 @@ async function abrir(nick) {
 }
 const meu = () => (eu.meus.includes(eu.personagem) ? eu.personagem : eu.meus[0]);
 // personagens que estão no jogo; os que o banco ainda não conhece aparecem como "Em breve"
-const NOVOS = { Tartaruga: 'Tartaruga', Quati: 'Quati', Texugo: 'Texugo', Raposa: 'Raposa', Tatu: 'Tatu', Macaco: 'Macaco', Jacare: 'Crocodilo', Lula: 'Polvo', Gremlin: 'Gremlin', Goblin: 'Goblin', Gosma: 'Gosma', Coruja: 'Coruja', Ciclope: 'Ciclope', Ferrugem: 'Ferrugem', Anubis: 'Anúbis', Soldado: 'Soldado', Ninja: 'Ninja', Gnomo: 'Gnomo' };
+const NOVOS = { Tartaruga: 'Tartaruga', Quati: 'Quati', Texugo: 'Texugo', Raposa: 'Raposa', Tatu: 'Tatu', Macaco: 'Macaco', Jacare: 'Crocodilo', Lula: 'Polvo', Gremlin: 'Monstro Azul', Goblin: 'Goblin', Gosma: 'Gosma', Coruja: 'Coruja', Ciclope: 'B32', Ferrugem: 'B52', Anubis: 'Anúbis', Soldado: 'Caçador Galáctico', Ninja: 'Ninja', Gnomo: 'Gnomo' };
+// edição limitada: nunca vão para a loja
+const LIMITADO = { Goblin: 'evento', Gnomo: 'evento', Anubis: 'evento', Soldado: 'evento', Ninja: 'evento', Ciclope: 'mitico', Ferrugem: 'mitico', Gremlin: 'mitico' }, NOME_LIMITADO = { evento: 'Evento', mitico: 'Mítico' };
+const SOBRE_LIMITADO = { evento: 'Edição limitada: só aparece em evento, por tempo contado.', mitico: 'Mítico, o mais raro do jogo. Ele guarda as pistas na boca!' };
 const deRank = (id) => eu.de_rank?.find((x) => x.id === id);
 const nomeDe = (id) => (eu.loja.find((x) => x.id === id) ?? deRank(id))?.nome ?? NOVOS[id] ?? id;
 const lerFoto = () => { const [a, c, l] = (perfil?.foto || `${meu()}:${eu.cor}:0`).split(':'); return { animal: a, cor: c, lado: Number(l) || 0 }; };
@@ -209,10 +212,10 @@ function personagens() {
   const diz = (t, dica) => { r.textContent = t; r.hidden = !t; r.classList.toggle('bom', !!dica); }, atual = () => traje().animal, daLoja = () => eu.loja.find((x) => x.id === atual());
   const pinta = () => {
     for (const b of g.children) b.setAttribute('aria-pressed', String(b.dataset.id === atual())); const p = daLoja(), tem = eu.meus.includes(atual());
-    ok.disabled = comprando || !!ultimaCarga; ok.textContent = comprando ? 'Comprando…' : tem ? (atual() === meu() ? 'Em uso' : `Usar ${nomeDe(atual())}`) : !p ? (deRank(atual()) ? `Prêmio do Rank, temporada ${deRank(atual()).temporada}` : NOVOS[atual()] ? 'Em breve' : 'Fora da loja') : confirmar === p.id ? `Confirmar: gastar ${moeda(p.preco)}` : `Comprar por ${moeda(p.preco)}`;
+    ok.disabled = comprando || !!ultimaCarga; ok.textContent = comprando ? 'Comprando…' : tem ? (atual() === meu() ? 'Em uso' : `Usar ${nomeDe(atual())}`) : !p ? (deRank(atual()) ? `Prêmio do Rank, temporada ${deRank(atual()).temporada}` : LIMITADO[atual()] ? (LIMITADO[atual()] === 'mitico' ? 'Mítico: em breve' : 'Só em evento') : NOVOS[atual()] ? 'Em breve' : 'Fora da loja') : confirmar === p.id ? `Confirmar: gastar ${moeda(p.preco)}` : `Comprar por ${moeda(p.preco)}`;
   };
   for (const p of [...eu.loja, ...eu.meus.filter((m) => !eu.loja.some((x) => x.id === m)).map((id) => ({ id, nome: nomeDe(id) })), ...(novo ? [] : Object.keys(NOVOS).filter((k) => !eu.loja.some((x) => x.id === k) && !eu.meus.includes(k)).map((id) => ({ id, nome: nomeDe(id) })))]) {
-    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; if (!novo) { const k = !eu.meus.includes(p.id) && deRank(p.id); diz(k ? `Ganha quem terminar a temporada ${k.temporada} com mais de 50 estrelas na Lenda da Nave.` : '', !!k); } escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; g.append(b);
+    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; if (!novo) { const k = !eu.meus.includes(p.id) && deRank(p.id); diz(k ? `Ganha quem terminar a temporada ${k.temporada} com mais de 50 estrelas na Lenda da Nave.` : SOBRE_LIMITADO[LIMITADO[p.id]] ?? '', true); } escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : NOME_LIMITADO[LIMITADO[p.id]] ?? 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; if (LIMITADO[p.id]) b.classList.add(LIMITADO[p.id]); g.append(b);
   }
   async function agir() {
     if (comprando || ultimaCarga) return; const id = atual(), p = daLoja();
