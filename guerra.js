@@ -1,11 +1,11 @@
 // Bandeira cósmica no celular: guerreiros, rifle a laser, machado, escudo de poeira e os botões. As regras ficam em cosmica.js.
 import * as THREE from 'three';
-import * as T from './cosmica.js?v=261228134919';
-import { trocarPeca } from './pecas3d.js?v=261228134919';
-import { encaixar, pendurar, acender, CANO, LAMINA } from './armas.js?v=261228134919';
-import { brilho } from './arena.js?v=261228134919';
-import { mundoEstacao, ondas, mapaDe, LADO } from './estacao3d.js?v=261228134919';
-import { criarCampo, CORES_EQUIPE } from './campo.js?v=261228134919';
+import * as T from './cosmica.js?v=261228135043';
+import { trocarPeca } from './pecas3d.js?v=261228135043';
+import { encaixar, pendurar, acender, CANO, LAMINA } from './armas.js?v=261228135043';
+import { brilho } from './arena.js?v=261228135043';
+import { mundoEstacao, ondas, mapaDe, LADO } from './estacao3d.js?v=261228135043';
+import { criarCampo, CORES_EQUIPE } from './campo.js?v=261228135043';
 const PI = Math.PI, G = T.GENTE, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), TIMES = ['Vermelho', 'Azul'], DOTIME = ['do vermelho', 'do azul'], LASER = [new THREE.Color('#ff7a5c'), new THREE.Color('#6fb4ff')], COSMOS = ['#b78bff', '#7fd8ff', '#ff9ae0', '#ffe9b0', '#8f6bff'].map((c) => new THREE.Color(c));
 const DES = { rifle: '<path d="M1 9h13l1-2h3v2h5v3h-4l1 6h-4l-1.500-4H11l-1 2H7v-2H1z"/>', machado: '<path d="M11 2h2.500v20H11zM13.500 4c3-2 6-2 9-1 1 5-1 9-5 11-.5-2-2-3-4-3zM11 5.500 6 4v5l5-1z"/>', escudo: '<path d="M12 2l8 3v6c0 5.200-3.300 9-8 11-4.700-2-8-5.800-8-11V5z"/>', giro: '<path d="M12 3a9 9 0 0 1 8.700 6.700l2-.5-2.700 5-4.700-3.200 2.400-.6A6 6 0 0 0 6.300 10L3.500 9A9 9 0 0 1 12 3zm0 18a9 9 0 0 1-8.700-6.700l-2 .5 2.700-5 4.700 3.200-2.400.6A6 6 0 0 0 17.700 14l2.800 1A9 9 0 0 1 12 21z"/>', chute: '<path d="M8 2h5l1 8 8 5c1 1 1 4-1 4H11l-4-3-4 4-2-2 6-7z"/>', recarga: '<path d="M12 4V1l5 4.500L12 10V7a5.500 5.500 0 1 0 5.500 5.500h3A8.500 8.500 0 1 1 12 4z"/>' }, svg = (k) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${DES[k]}</svg>`;
 

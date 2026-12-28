@@ -1,6 +1,6 @@
 // Base lunar: texturas, móveis e o lado de fora (chão, pedras, céu e a Terra). As salas e portas vêm do mapa.js.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228134919';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228135043';
 const PI = Math.PI, sorteador = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 export function texturasLunares(pintar) {
