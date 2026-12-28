@@ -1,12 +1,13 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228084014';
-import { medalha, oficial, NIVEL } from './selos.js?v=261228084014';
-import { Voz, abrir as abrirSom } from './voz.js?v=261228084014';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228084014';
-import { CORES } from './trocaCor.js?v=261228084014';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228084014';
-import * as S from './servidor.js?v=261228084014';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228084014';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228113411';
+import { medalha, oficial, NIVEL } from './selos.js?v=261228113411';
+import { Voz, abrir as abrirSom } from './voz.js?v=261228113411';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228113411';
+import { CORES } from './trocaCor.js?v=261228113411';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228113411';
+import { comoJogar, antesDeJogar } from './ajuda.js?v=261228113411';
+import * as S from './servidor.js?v=261228113411';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228113411';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -159,7 +160,8 @@ function mostrar(nome, lado, partes) { // monta uma tela do lobby
 let ultimaCarga = '';
 function pintarCarga() { if (carga) { carga.textContent = ultimaCarga; carga.hidden = !ultimaCarga; } aoCarregar?.(ultimaCarga); }
 const dinheiro = () => { const m = el('span', 'moedas', moeda(eu.moedas)); m.setAttribute('aria-label', `${moeda(eu.moedas)} moedas`); return m; };
-const topo = (titulo, volta) => { const t = el('header'); if (volta) t.append(comIcone('voltar', 'Voltar', 'volta', volta)); t.append(el('h1', '', titulo), dinheiro()); return t; };
+const topo = (titulo, volta, regras) => { const t = el('header'); if (volta) t.append(comIcone('voltar', 'Voltar', 'volta', volta)); t.append(el('h1', '', titulo)); if (regras) t.append(botao('Como jogar', 'ajudar', () => comoJogar(regras(), lobby))); t.append(dinheiro()); return t; };
+const primeira = (k, faz) => antesDeJogar(k, lobby, faz); // mostra as regras só antes da primeira vez
 function pintarAvatar() { const b = lobby.querySelector('.avatar i'); if (!b || !eu?.meus.length) return; const f = lerFoto(); fotoDePreso(f.animal, f.cor, f.lado, eu.nick).then((u) => { b.style.backgroundImage = `url(${u})`; }).catch(() => {}); }
 
 // número no botão do Suporte (resposta nova) e no das Opções (pedidos esperando o administrador)
@@ -199,35 +201,39 @@ function inicio() {
 const LUGAR = {
   ilha: { nome: 'Caça ao tesouro', aberto: 'Caça ao tesouro aberta!', abre: 'Abrir a caça ao tesouro', sql: 'ilha.sql', cartoes: 'Cartões da bússola', vale: 'Pessoas para valer fragmento', ler: () => S.adminIlha(), abrir: (d, n) => S.abrirIlha(d, n), fechado: 'A caça ao tesouro está fechada agora.' },
   ruinas: { nome: 'Ruínas do planeta', aberto: 'Ruínas do planeta abertas!', abre: 'Abrir as ruínas do planeta', sql: 'ruinas.sql', cartoes: 'Cartões da relíquia', vale: 'Pessoas para valer cartão', ler: () => S.adminRuinas(), abrir: (d, n) => S.abrirRuinas(d, n), fechado: 'As ruínas do planeta estão fechadas agora.' },
-  bandeira: { nome: 'Pega a bandeira', aberto: 'Pega a bandeira aberto!', abre: 'Abrir o pega a bandeira', sql: 'bandeira.sql', cartoes: 'Moedas dadas na semana', vale: 'Pessoas para valer moedas inteiras', ler: () => S.adminBandeira(), abrir: (d, n) => S.abrirBandeira(d, n), fechado: 'O pega a bandeira está fechado agora.' } };
+  bandeira: { nome: 'Pega a bandeira', aberto: 'Pega a bandeira aberto!', abre: 'Abrir o pega a bandeira', sql: 'bandeira.sql', cartoes: 'Moedas dadas na semana', vale: 'Pessoas para valer moedas inteiras', ler: () => S.adminBandeira(), abrir: (d, n) => S.abrirBandeira(d, n), fechado: 'O pega a bandeira está fechado agora.' },
+  infiltracao: { nome: 'Infiltração 5v5', aberto: 'Infiltração 5v5 aberta!', abre: 'Abrir a Infiltração 5v5', sql: 'infiltracao.sql', cartoes: 'Moedas dadas na semana', vale: 'Pessoas para valer moedas inteiras', turma: 5, ler: () => S.adminInfiltracao(), abrir: (d, n) => S.abrirInfiltracao(d, n), fechado: 'A Infiltração 5v5 está fechada agora.' } };
 const dadosDo = (k) => (k === 'ilha' ? eu?.ilha : eu?.ilha?.[k]), lugarAberto = (k) => Date.parse(dadosDo(k)?.ate ?? '') > Date.now();
-const modos = () => [...Object.keys(LUGAR).filter((k) => temSalas && lugarAberto(k)).map((k) => [LUGAR[k].nome, `Evento até ${ultimoDia(dadosDo(k).ate)}. Sozinho ou em até 4`, () => telaIlha(k), 'evento']), ...(eu?.cargo === 'administrador' ? [['Infiltração 5v5', 'Teste só seu, com bonecos. Ninguém mais vê', treino5v5, 'evento']] : []), ...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', () => classico({ modo: 'classico' })]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', () => classico({ modo: 'rank' })]] : []), ['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
-const treino5v5 = () => { lobby.hidden = true; treinarNaIlha(eu.nick, { evento: 'infiltracao', sair: () => partidas(), proxima: treino5v5 }); }; // por enquanto só o administrador
+const modos = () => [...Object.keys(LUGAR).filter((k) => temSalas && lugarAberto(k)).map((k) => [LUGAR[k].nome, `Evento até ${ultimoDia(dadosDo(k).ate)}. Sozinho ou em até ${LUGAR[k].turma ?? 4}`, () => telaIlha(k), 'evento']), ...(eu?.cargo === 'administrador' && !lugarAberto('infiltracao') ? [['Infiltração 5v5', 'Só você vê, para testar com bonecos', () => telaIlha('infiltracao'), 'evento']] : []), ...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', primeira('classico', () => classico({ modo: 'classico' }))]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', primeira('rank', () => classico({ modo: 'rank' }))]] : []), ['Treino', 'Você e os bonecos, sem valer nada', primeira('classico', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); })]];
 function partidas() {
   const l = el('div', 'modos'); for (const [nome, t, faz, cl] of modos()) { const b = botao('', `modo ${cl ?? ''}`.trim(), () => { if (!ultimaCarga) faz(); }); if (nome === 'Rank' && imagemTemporada(rank.temporada)) b.append(figura(imagemTemporada(rank.temporada), `Temporada ${rank.temporada}`)); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
-  mostrar('partidas', .24, [topo('Partidas', inicio), l, el('p', 'nota', temSalas ? (rank ? `Temporada ${rank.temporada}: até ${diaDe(rank.fim)}` : 'O Rank chega em breve.') : 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);
+  mostrar('partidas', .24, [topo('Partidas', inicio, () => 'classico'), l, el('p', 'nota', temSalas ? (rank ? `Temporada ${rank.temporada}: até ${diaDe(rank.fim)}` : 'O Rank chega em breve.') : 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);
 }
 // ---------- caça ao tesouro: o que é, os fragmentos da bússola e a entrada
 const treinoIlha = (k) => { lobby.hidden = true; treinarNaIlha(eu.nick, { evento: k, sair: () => telaIlha(k), proxima: () => treinoIlha(k) }); };
 function telaIlha(k) {
-  if (k === 'ruinas') return telaRuinas(); if (k === 'bandeira') return telaBandeira();
+  if (k === 'ruinas') return telaRuinas(); if (k === 'bandeira') return telaBandeira(); if (k === 'infiltracao') return telaInfiltracao();
   const d = el('section', 'lateral ilhinha'), q = eu.ilha ?? { frag: 0, meta: 5, premio: 5000, gente: 4 }, b = el('div', 'bussola'), pode = temSalas && lugarAberto('ilha'); const rosa = el('i'); rosa.style.setProperty('--tem', `${Math.min(1, q.frag / q.meta) * 100}%`); b.append(rosa); b.append(el('span', '', `${Math.min(q.frag, q.meta)} de ${q.meta} fragmentos da bússola`));
   d.append(el('p', '', 'Ache os baús escondidos na ilha, defenda com o taco e saia com a pedra do retorno. Só vale o que sair da ilha!'), b, el('p', 'miudo', `${q.meta} fragmentos viram um cartão de ${moeda(q.premio)} moedas, no máximo um por semana.${q.proximo ? ` O próximo sai a partir de ${diaDe(q.proximo)}.` : ''} Fragmento só com ${q.gente} pessoas ou mais, sem contar bonecos; com menos, vale metade das moedas.`));
-  if (pode) d.append(botao('Procurar partida', 'forte', () => { modo = 'ilha'; classico({ modo: 'ilha' }); })); d.append(botao('Treinar com bonecos', 'claro', () => { if (!ultimaCarga) treinoIlha('ilha'); })); mostrar('loja', .24, [topo('Caça ao tesouro', partidas), d]);
+  if (pode) d.append(botao('Procurar partida', 'forte', primeira('ilha', () => { modo = 'ilha'; classico({ modo: 'ilha' }); }))); d.append(botao('Treinar com bonecos', 'claro', primeira('ilha', () => { if (!ultimaCarga) treinoIlha('ilha'); }))); mostrar('loja', .24, [topo('Caça ao tesouro', partidas, () => 'ilha'), d]);
 }
 function telaRuinas() {
   const d = el('section', 'lateral ilhinha'), q = dadosDo('ruinas') ?? { gente: 4, premio: 5000 }; d.append(el('p', '', 'Escolha onde descer, procure coisas de valor e leve até uma nave de saída. Portas trancadas e baús só abrem com bomba!'), el('p', 'miudo', `As moedas da equipe são divididas por igual entre quem sair. A relíquia é rara: vale um cartão de ${moeda(q.premio)} moedas, também dividido, no máximo um por semana.${q.proximo ? ` O seu próximo pode sair a partir de ${diaDe(q.proximo)}.` : ''} O cartão só sai com ${q.gente} pessoas ou mais, sem contar bonecos; com menos, vale metade das moedas.`));
-  if (temSalas && lugarAberto('ruinas')) d.append(botao('Procurar partida', 'forte', () => { modo = 'ruinas'; classico({ modo: 'ruinas' }); })); d.append(botao('Treinar com bonecos', 'claro', () => { if (!ultimaCarga) treinoIlha('ruinas'); })); mostrar('loja', .24, [topo('Ruínas do planeta', partidas), d]);
+  if (temSalas && lugarAberto('ruinas')) d.append(botao('Procurar partida', 'forte', primeira('ruinas', () => { modo = 'ruinas'; classico({ modo: 'ruinas' }); }))); d.append(botao('Treinar com bonecos', 'claro', primeira('ruinas', () => { if (!ultimaCarga) treinoIlha('ruinas'); }))); mostrar('loja', .24, [topo('Ruínas do planeta', partidas, () => 'ruinas'), d]);
 }
 function telaBandeira() {
   const d = el('section', 'lateral ilhinha'), q = dadosDo('bandeira') ?? { gente: 4, dia: 300 }; d.append(el('p', '', 'Vermelho contra azul! Escolha fogo, gelo, raio ou vento, pegue a bandeira do outro time e traga para a sua base. Ganha quem fizer 3 pontos.'), el('p', 'miudo', `Você e seus amigos ficam no mesmo time. Os dois times ganham moedas, e quem vence ganha mais: até ${moeda(q.dia)} por dia. Com menos de ${q.gente} pessoas, sem contar bonecos, vale metade.`));
-  if (temSalas && lugarAberto('bandeira')) d.append(botao('Procurar partida', 'forte', () => { modo = 'bandeira'; classico({ modo: 'bandeira' }); })); d.append(botao('Treinar com bonecos', 'claro', () => { if (!ultimaCarga) treinoIlha('bandeira'); })); mostrar('loja', .24, [topo('Pega a bandeira', partidas), d]);
+  if (temSalas && lugarAberto('bandeira')) d.append(botao('Procurar partida', 'forte', primeira('bandeira', () => { modo = 'bandeira'; classico({ modo: 'bandeira' }); }))); d.append(botao('Treinar com bonecos', 'claro', primeira('bandeira', () => { if (!ultimaCarga) treinoIlha('bandeira'); }))); mostrar('loja', .24, [topo('Pega a bandeira', partidas, () => 'bandeira'), d]);
+}
+function telaInfiltracao() {
+  const d = el('section', 'lateral ilhinha'), q = dadosDo('infiltracao') ?? { gente: 6, dia: 300 }; d.append(el('p', '', 'Dois times de 5, cada um na sua ala. Faça as tarefas e ache o espião do outro time, que está escondido com o seu uniforme.'), el('p', 'miudo', `Você e até 4 amigos ficam no mesmo time. Quem vence ganha 40 moedas e quem perde ganha 15, até ${moeda(q.dia)} por dia. Com menos de ${q.gente} pessoas, sem contar bonecos, vale metade.`));
+  if (temSalas && lugarAberto('infiltracao')) d.append(botao('Procurar partida', 'forte', primeira('infiltracao', () => { modo = 'infiltracao'; classico({ modo: 'infiltracao' }); }))); d.append(botao('Treinar com bonecos', 'claro', primeira('infiltracao', () => { if (!ultimaCarga) treinoIlha('infiltracao'); }))); mostrar('loja', .24, [topo('Infiltração 5v5', partidas, () => 'infiltracao'), d]);
 }
 async function painelIlha(k, dados) { // só o administrador: abre e fecha o evento
   const d = el('section', 'lateral'), r = el('p', 'recado'), diz = (t) => { r.textContent = t; r.hidden = !t; }; diz(''); d.append(r); const L = LUGAR[k]; mostrar('loja', .24, [topo(L.nome, administracao), d]);
   try {
     const a = dados ?? await L.ler(); if (a.erro) return diz(RECADO[a.erro] ?? RECADO.outro); const v = { dias: 7, gente: a.gente }, l = el('div', 'ajustes'), aberta = !!a.ate, dl = el('dl'), item = (x, y) => { const z = el('div'); z.append(el('dt', '', x), el('dd', '', y)); dl.append(z); };
-    item('Situação', aberta ? `Aberta até o fim do dia ${ultimoDia(a.ate)}` : 'Fechada'); item('Partidas jogadas', moeda(a.partidas)); item('Pessoas na semana', moeda(a.semana)); item(L.cartoes, moeda(a.cartoes)); const passo = passos(l, () => pinta()), linhas = [passo('Aberta por', () => `${v.dias === 1 ? '1 dia' : `${v.dias} dias`}, até ${diaBr(v.dias - 1)}`, (q) => { v.dias = roda([1, 2, 3, 5, 7, 10, 15, 20, 30, 60, 90], v.dias, q); }), passo(L.vale, () => (v.gente < 2 ? 'Tanto faz' : `${v.gente} ou mais`), (q) => { v.gente = roda([1, 2, 3, 4, 6, 8, 10, 12], v.gente, q); })], pinta = () => { for (const f of linhas) f(); };
+    item('Situação', aberta ? `Aberta até o fim do dia ${ultimoDia(a.ate)}` : 'Fechada'); item('Partidas jogadas', moeda(a.partidas)); item('Pessoas na semana', moeda(a.semana)); item(L.cartoes, moeda(a.cartoes)); const passo = passos(l, () => pinta()), linhas = [passo('Aberta por', () => `${v.dias === 1 ? '1 dia' : `${v.dias} dias`}, até ${diaBr(v.dias - 1)}`, (q) => { v.dias = roda([1, 2, 3, 5, 7, 10, 15, 20, 30, 60, 90], v.dias, q); }), passo(L.vale, () => (v.gente < 2 ? 'Tanto faz' : `${v.gente} ou mais`), (q) => { v.gente = roda([1, 2, 3, 4, 6, 8, 10, 12].filter((n) => n <= (L.turma ? 10 : 12)), v.gente, q); })], pinta = () => { for (const f of linhas) f(); };
     const vai = async (dias) => { const n = await tentar(diz, () => L.abrir(dias, v.gente)); if (n) { S.minhaConta().then((c) => { if (!c.erro && eu) eu = c; }).catch(() => {}); painelIlha(k, n); } }, abre = botao(aberta ? 'Mudar o prazo' : L.abre, 'forte', () => {}); duasVezes(abre, 'Confirmar', () => vai(v.dias)); d.replaceChildren(dl, l, r, abre); if (aberta) { const f = botao('Fechar agora', 'claro', () => {}); duasVezes(f, 'Confirmar: fechar', () => vai(0)); d.append(f); } d.append(botao('Treinar com bonecos', 'claro', () => { if (!ultimaCarga) treinoIlha(k); })); pinta();
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); diz(e.tipo === 'falta' ? `Rode o arquivo ${L.sql} no Supabase.` : texto(e)); }
 }
@@ -239,12 +245,12 @@ let codigoSolto = ''; codigoDoLink();
 function pegarCodigo() { let c = codigoSolto; codigoSolto = ''; try { c ||= localStorage.getItem(GUARDA_CODIGO) ?? ''; localStorage.removeItem(GUARDA_CODIGO); } catch { /* sem armazenamento */ } return c; }
 addEventListener('hashchange', () => { if (codigoDoLink() && eu && !lobby.hidden && ['inicio', 'loja', 'personagens', 'trajes', 'ranking', 'perfil'].includes(vista)) resgate(pegarCodigo()); });
 let portaria = null, sala = null, fila = null, modo = 'classico', rank = null;
-const TITULO = { classico: 'Clássico', rank: 'Rank', ilha: LUGAR.ilha.nome, ruinas: LUGAR.ruinas.nome, bandeira: LUGAR.bandeira.nome }, diaDe = (d) => new Date(d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+const TITULO = { classico: 'Clássico', rank: 'Rank', ilha: LUGAR.ilha.nome, ruinas: LUGAR.ruinas.nome, bandeira: LUGAR.bandeira.nome, infiltracao: LUGAR.infiltracao.nome }, diaDe = (d) => new Date(d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
 let virada = null; // recado da temporada que acabou
 async function lerRank() { try { const r = await S.meuRank(); rank = r; if (r.virou) { virada = r.virou; const c = await S.minhaConta(); if (!c.erro && eu) eu = c; } if (vista === 'classico') pintarFila(); else if (vista === 'partidas') partidas(); else if (vista === 'perfil' && lobby.querySelector('.meuperfil')) verPerfil(true); else if (vista === 'inicio' && r.virou) inicio(); } catch { /* banco ainda sem o Rank */ } }
 let tamanho = Number(localStorage.getItem('nave-tamanho')) || 0; if (![8, 10, 14].includes(tamanho)) tamanho = 0;
 const procurarJa = () => portaria.mandar({ t: 'buscar', n: tamanho, m: modo });
-const AVISO_FILA = { quarteto: 'Neste evento, a equipe é de no máximo 4 pessoas.', versao: 'Alguém do grupo está com o jogo antigo. Fechem e abram o jogo de novo.', dupla: 'No Rank, o grupo é de no máximo 2 pessoas.', grupao: 'Seu grupo não cabe nesse tamanho. Escolha um maior.', codigo: 'Esse código não existe ou já venceu.', cheio: 'Esse grupo já está cheio.', buscando: 'Esse grupo já está procurando partida. Peça para cancelarem e tente de novo.', lider: 'Só o líder do grupo procura a partida.', outro: 'Sua conta abriu o jogo em outro aparelho.', servidor: 'O servidor não respondeu. Tente de novo.', conta: 'Escolha um personagem antes de jogar.', sessao: RECADO.sessao, internet: RECADO.internet };
+const AVISO_FILA = { quarteto: 'Neste evento, a equipe é de no máximo 4 pessoas.', quinteto: 'No 5v5, o grupo é de no máximo 5 pessoas.', versao: 'Alguém do grupo está com o jogo antigo. Fechem e abram o jogo de novo.', dupla: 'No Rank, o grupo é de no máximo 2 pessoas.', grupao: 'Seu grupo não cabe nesse tamanho. Escolha um maior.', codigo: 'Esse código não existe ou já venceu.', cheio: 'Esse grupo já está cheio.', buscando: 'Esse grupo já está procurando partida. Peça para cancelarem e tente de novo.', lider: 'Só o líder do grupo procura a partida.', outro: 'Sua conta abriu o jogo em outro aparelho.', servidor: 'O servidor não respondeu. Tente de novo.', conta: 'Escolha um personagem antes de jogar.', sessao: RECADO.sessao, internet: RECADO.internet };
 const FIM_SALA = { outro: 'Você entrou na partida por outro aparelho.', vencida: 'Essa partida já acabou.', acabou: 'Essa partida já acabou.', internet: 'A conexão caiu e a partida seguiu sem você.' };
 function sairDaFila() { portaria?.fechar(); portaria = null; fila = null; }
 function classico({ recado: r = '', buscar = false, modo: m = modo } = {}) {
@@ -252,7 +258,7 @@ function classico({ recado: r = '', buscar = false, modo: m = modo } = {}) {
   modo = m === 'rank' && !rank ? 'classico' : m;
   const antes = fila?.grupo ?? { c: '', l: [] }, codigo = convite; convite = '';
   fila = { passo: 'ligando', grupo: antes, n: 0, ate: 0, recado: r, volta: null, digita: false };
-  mostrar('classico', .24, [topo(TITULO[modo], () => { const m = modo; sairDaFila(); if (LUGAR[m]) { modo = 'classico'; telaIlha(m); } else partidas(); }), el('section', 'lateral')]); pintarFila(); if (modo === 'rank') lerRank();
+  mostrar('classico', .24, [topo(TITULO[modo], () => { const m = modo; sairDaFila(); if (LUGAR[m]) { modo = 'classico'; telaIlha(m); } else partidas(); }, () => modo), el('section', 'lateral')]); pintarFila(); if (modo === 'rank') lerRank();
   if (portaria?.pronta) { fila.passo = 'livre'; portaria.mandar({ t: 'livre' }); if (codigo) portaria.mandar({ t: 'entrar', c: codigo }); else if (buscar && (!antes.c || antes.lider)) procurarJa(); return pintarFila(); }
   portaria?.fechar(); fila.buscar = buscar; portaria = new Portaria(S.vale, ouvirPortaria); portaria.ligar(codigo || antes.c);
 }
@@ -299,7 +305,7 @@ function pintarFila() {
     const procurar = botao(em && !g.lider ? 'O líder começa a busca' : 'Procurar partida', 'forte', procurarJa); procurar.disabled = em && !g.lider;
     const junto = g.l.filter((q) => !q.fora).length; if (tamanho && junto > tamanho) tamanho = 0;
     const tams = el('div', 'fichas tamanhos'); tams.setAttribute('role', 'group'); tams.setAttribute('aria-label', 'Jogadores na sala'); for (const [n, t] of [[0, 'Tanto faz'], [8, '8'], [10, '10'], [14, '14']]) { const b = botao(t, '', () => { tamanho = n; try { localStorage.setItem('nave-tamanho', String(n)); } catch { /* vale só agora */ } pintarFila(); }); b.disabled = !!n && junto > n; b.setAttribute('aria-pressed', String(tamanho === n)); if (n) b.setAttribute('aria-label', `${n} jogadores`); tams.append(b); }
-    if (LUGAR[modo] && junto > 4) { procurar.disabled = true; r.textContent = AVISO_FILA.quarteto; r.hidden = false; }
+    if (LUGAR[modo] && junto > (LUGAR[modo].turma ?? 4)) { procurar.disabled = true; r.textContent = LUGAR[modo].turma === 5 ? AVISO_FILA.quinteto : AVISO_FILA.quarteto; r.hidden = false; }
     const escolha = em && !g.lider || LUGAR[modo] ? '' : el('div', 'escolhe'); if (escolha) escolha.append(...(modo === 'rank' ? [] : [el('p', '', 'Jogadores na sala')]), tams);
     if (modo === 'rank' && junto > 2) { procurar.disabled = true; r.textContent = AVISO_FILA.dupla; r.hidden = false; }
     const placa = modo === 'rank' && rank ? distintivo(rank) : '', extra = modo === 'rank' ? linha(botao('Melhores', 'claro', verMelhores), botao('Prêmios', 'claro', verPremios)) : ''; if (extra) extra.classList.add('fina');

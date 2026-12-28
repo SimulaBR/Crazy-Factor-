@@ -126,3 +126,14 @@
 #lobby .grade button.lendario{position:relative;background:linear-gradient(135deg,#0d2b3a,#0f6f78);box-shadow:0 0 0 .14em #ffd34d,0 0 .7em #17b3b080}#lobby .grade button.lendario :is(b,small){color:#fff}#lobby .grade button.lendario:not(.aberta) small{color:#bfeaea}
 #lobby .grade button.lendario.aberta{box-shadow:0 0 0 .18em #ffd34d,0 0 1.1em #2fe0d8}#lobby .grade button.lendario[aria-pressed=true]{box-shadow:0 0 0 .25em #17b3b0,0 0 0 .38em #ffd34d}
 #lobby .carinha .selo.lendario{background:linear-gradient(100deg,#0b7d82,#134a8c 60%,#5a28b8);color:#fff4cf;box-shadow:0 0 0 .13em #ffd34d,0 0 .6em #2fe0d8a0}#lobby .carinha .selo.lendario svg{width:1.35em;height:1.15em}
+
+/* como jogar */
+#lobby .ajuda{position:absolute;inset:0;z-index:5;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:1em;align-items:center;padding:.8em max(1em,env(safe-area-inset-right)) .8em max(1em,env(safe-area-inset-left));background:#10232c;color:#fff;touch-action:pan-y;cursor:auto}
+.a-foto{border-radius:1.1em;overflow:hidden;background:#1b3540;aspect-ratio:19/10;display:grid;place-items:center}.a-foto img{width:100%;height:100%;object-fit:cover;display:block}.a-foto.medalha img{width:auto;height:82%;object-fit:contain}
+.a-texto{height:100%;min-height:0;display:flex;flex-direction:column;gap:.5em}.a-texto small{font-size:.9em;color:#a9c8cc;padding:.75em 5.6em 0 0}#lobby .ajuda h2{font-size:1.5em;line-height:1.1;text-wrap:balance}
+.a-texto ul{flex:1;min-height:0;margin:0;padding:0 0 0 1.1em;overflow:auto;display:grid;gap:.5em;align-content:start;font-size:1.02em;line-height:1.32}.a-texto li::marker{color:#ff8a1f}
+.a-pontos{display:flex;justify-content:center;gap:.45em}.a-pontos i{width:.5em;height:.5em;border-radius:50%;background:#ffffff40}.a-pontos .aqui{background:#ff8a1f}
+.a-pe{display:grid;grid-template-columns:1fr 1.7fr;gap:.6em}#lobby .a-pe .claro{background:#2a4550;color:#fff}#lobby .a-pe .claro:disabled{opacity:.35}#lobby .a-pe .forte{background:#ff8a1f;color:#10232c;font-weight:800;font-size:1.15em}
+#lobby .ajuda .a-fecha{position:absolute;top:.6em;right:max(1em,env(safe-area-inset-right));min-height:2.6em;background:#2a4550;color:#fff}
+#lobby .ajudar{background:#10232ce0;color:#fff}
+.modos:has(.modo:nth-child(6)){gap:.45em}#lobby .modos:has(.modo:nth-child(6)) .modo{padding:0 .3em}#lobby .modos:has(.modo:nth-child(6)) b{font-size:1.08em}

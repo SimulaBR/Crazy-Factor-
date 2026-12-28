@@ -1,21 +1,22 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261228084014';
-import { trocarCor, CORES } from './trocaCor.js?v=261228084014';
-import { montarNave } from './nave.js?v=261228084014';
-import * as N from './mapa.js?v=261228084014';
-import { clone } from './lib/SkeletonUtils.js?v=261228084014';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261228084014';
-import { Rede, LIMITE } from './rede.js?v=261228084014';
-import * as R from './partida.js?v=261228084014';
-import { MUSICAS } from './radio.js?v=261228084014';
-import * as Som from './audio.js?v=261228084014';
-import { Voz } from './voz.js?v=261228084014';
-import { criarIlha } from './ilha.js?v=261228084014';
-import { criarPlaneta } from './planeta.js?v=261228084014';
-import { criarArena } from './arena.js?v=261228084014';
-import { criarInfiltra } from './infiltra.js?v=261228084014';
-import { criarLendas, LENDAS, OCIOSO, GESTO, PARADO_DEMAIS, ESPERA_GESTO } from './lendas.js?v=261228084014';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261228084014';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261228113411';
+import { trocarCor, CORES } from './trocaCor.js?v=261228113411';
+import { montarNave } from './nave.js?v=261228113411';
+import * as N from './mapa.js?v=261228113411';
+import { criarMinimapa } from './minimapa.js?v=261228113411';
+import { clone } from './lib/SkeletonUtils.js?v=261228113411';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261228113411';
+import { Rede, LIMITE } from './rede.js?v=261228113411';
+import * as R from './partida.js?v=261228113411';
+import { MUSICAS } from './radio.js?v=261228113411';
+import * as Som from './audio.js?v=261228113411';
+import { Voz } from './voz.js?v=261228113411';
+import { criarIlha } from './ilha.js?v=261228113411';
+import { criarPlaneta } from './planeta.js?v=261228113411';
+import { criarArena } from './arena.js?v=261228113411';
+import { criarInfiltra } from './infiltra.js?v=261228113411';
+import { criarLendas, LENDAS, OCIOSO, GESTO, PARADO_DEMAIS, ESPERA_GESTO } from './lendas.js?v=261228113411';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261228113411';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo'], ['Mago', 'Mago'], ['Gorila', 'Gorila'], ['Samurai', 'Samurai']];
@@ -1851,7 +1852,7 @@ function rodarPartida(dt) {
   if (souDono) { comandar(dt); } 
   desenharRelogio(); desenharAlarme(); desenharPoder(); desenharClasse();
   if (mostrado !== local) mostrarSala();
-  if (!$('mapa').hidden) desenharMapa();
+  if (!$('mapa').hidden) desenharMapa(); desenharMini();
 }
 function comandar(dt) {
   const h = agoraS();
@@ -2188,6 +2189,26 @@ function desenharMapa() {
       const x = X(jogador.pos.x), z = Z(jogador.pos.z), a = jogador.rumo; g.fillStyle = hexCor(cor); g.strokeStyle = '#10232c'; g.lineWidth = 2;
       g.beginPath(); g.moveTo(x + Math.sin(a) * 11, z + Math.cos(a) * 11); g.lineTo(x + Math.sin(a + 2.4) * 8, z + Math.cos(a + 2.4) * 8); g.lineTo(x + Math.sin(a - 2.4) * 8, z + Math.cos(a - 2.4) * 8); g.closePath(); g.fill(); g.stroke();
     }
+  });
+}
+// o chão de cada andar fica pronto em uma folha; por cima vão só as coisas que mudam
+const mini = criarMinimapa("nave", () => { if (!travado()) abrirMapa($('mapa').hidden); }, 82); $('estado').after(mini.el); const KM = 5.2, folhas = new Map();
+function folhaDe(andar) {
+  const id = `${N.MAPA.id}.${andar}`; if (folhas.has(id)) return folhas.get(id); const [z0, z1] = N.limites(andar), L = N.MAPA.x + 2, e2 = 2, c = document.createElement('canvas'), k = KM * e2; c.width = L * 2 * k; c.height = (z1 - z0 + 4) * k; const g = c.getContext('2d'); g.translate(L * k, (2 - z0) * k);
+  for (const e of N.ESPACOS) { if (e.andar !== andar) continue; g.fillStyle = e.elev ? '#ffb469' : e.fora ? '#cdbf9f' : e.sala ? '#9fc3c8' : '#7f979d'; g.fillRect((e.x0 - .15) * k, (e.z0 - .15) * k, (e.x1 - e.x0 + .3) * k, (e.z1 - e.z0 + .3) * k); if (e.sala) { g.strokeStyle = e.fora ? '#a0967f' : e.cor; g.lineWidth = 3; g.strokeRect(e.x0 * k, e.z0 * k, (e.x1 - e.x0) * k, (e.z1 - e.z0) * k); } }
+  const f = { c, x: -L, z: z0 - 2, l: L * 2, a: z1 - z0 + 4 }; folhas.set(id, f); return f;
+}
+function desenharMini() {
+  if (mini.el.hidden = menu || !$('mapa').hidden || J.f === 'fim') return; const a = jogador.andar, p = jogador.pos, h = performance.now(), pulsa = .5 + .5 * Math.sin(h / 260);
+  mini.pintar(p, jogador.rumo, KM, hexCor(cor), (g, k) => {
+    const f = folhaDe(a); g.globalAlpha = .72; g.drawImage(f.c, f.x * k, f.z * k, f.l * k, f.a * k); g.globalAlpha = 1;
+    for (const e of N.ESPACOS) if (e.andar === a && !e.elev && temProblema(e) && J.x?.[1] !== 'luz') { g.fillStyle = 'rgba(255,70,70,.55)'; g.fillRect(e.x0 * k, e.z0 * k, (e.x1 - e.x0) * k, (e.z1 - e.z0) * k); }
+    for (const q of N.PORTAS) if (q.andar === a && !N.aberta(q)) { g.fillStyle = '#ff3b4a'; const w = 3 * k; q.eixo === 'z' ? g.fillRect(q.x * k - w / 2, q.z * k - 1.5, w, 3) : g.fillRect(q.x * k - 1.5, q.z * k - w / 2, 3, w); }
+    for (const s of N.ESCADAS) if (s.pisos[a]) { g.fillStyle = '#ff8a1f'; g.fillRect(s.xs * k - 2.5, s.z * k - 4, 5, 8); }
+    if (gps?.pontos) { g.lineCap = 'round'; g.strokeStyle = '#c36bff'; g.lineWidth = 3; g.beginPath(); let d = false; for (const q of gps.pontos) { if (q.andar !== a) { d = false; continue; } d ? g.lineTo(q.x * k, q.z * k) : g.moveTo(q.x * k, q.z * k); d = true; } g.stroke(); }
+    const bola = (q, c, r) => { const [x, z, fora] = mini.beira(p, q, k); g.fillStyle = c; g.strokeStyle = '#10232c'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, z, fora ? r * .72 : r, 0, 7); g.fill(); g.stroke(); };
+    if (J.f === 'jogo') TAREFAS.forEach((t, n) => { if (N.porId[t.sala].andar === a && pendente(n)) bola(t, '#ffc21a', 4); });
+    for (const q of consertos()) if (q.andar === a) bola(q, '#ff3b30', 3.6 + pulsa * 1.6); for (const q of J.fo) if (N.porId[q[0]].andar === a) bola({ x: q[1], z: q[2] }, '#ff6a00', 4 + pulsa * 2); if (J.al?.[3] === a) bola({ x: J.al[1], z: J.al[2] }, '#e0123f', 4 + pulsa * 2);
   });
 }
 function abrirMapa(v) { $('mapa').hidden = !v; if (v) { mapaPag = Math.max(0, paresMapa().findIndex((q) => q.includes(jogador.andar))); desenharMapa(); } }

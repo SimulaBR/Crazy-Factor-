@@ -1,9 +1,9 @@
 // Infiltração Cruzada 5v5 no celular: botões, tarefas, provas, reunião e fim. As regras ficam em infiltracao.js e a arena em arenaEspelho.js.
 import * as THREE from 'three';
-import * as T from './infiltracao.js?v=261228084014';
-import { arena, mapa, LADO, brilho, placaNum } from './arenaEspelho.js?v=261228084014';
-import { JOGOS } from './tarefas.js?v=261228084014';
-import { criarCampo } from './campo.js?v=261228084014';
+import * as T from './infiltracao.js?v=261228113411';
+import { arena, mapa, LADO, brilho, placaNum } from './arenaEspelho.js?v=261228113411';
+import { JOGOS } from './tarefas.js?v=261228113411';
+import { criarCampo } from './campo.js?v=261228113411';
 const PI = Math.PI, L = T.LETRA, COR = ['#ff4b30', '#2f8fff'], COR3 = COR.map((c) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), .35)), CORPO = 'Uniforme', PRESO_POR = { tarefas: 'terminou todas as tarefas', ala: 'derrubou a ala inimiga', tempo: 'fez mais pontos', ouro: 'ganhou no ponto de ouro', todos: '' }, DESEMPATE = { prisao: 'prendeu o espião mais rápido', tarefas: 'fez mais tarefas', votos: 'errou menos votos', sorteio: 'ganhou no sorteio' };
 const ICONE = { matar: '<path d="M4 20l5-5M8 12l4 4L21 5V3h-2z"/>', sabotar: '<path d="M13 2L4 14h6l-2 8 11-13h-7z"/>', disfarce: '<path d="M2 8c4-2 16-2 20 0 0 8-5 9-8 6-1-1-3-1-4 0-3 3-8 2-8-6z"/>', avisar: '<path d="M3 9v6h4l7 5V4L7 9zM17 8c2 2 2 6 0 8M19.500 5c4 4 4 10 0 14" />' }, svg = (k) => `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round" aria-hidden="true">${ICONE[k]}</svg>`;
 
@@ -20,8 +20,9 @@ function ganchos(c, aj) {
   let pd = [0, 0, 0], gEm = performance.now(), mini = null, escolha = null, recVisto = 0, puxa = null, ultPt = [0, 0], entrou = false; const corpos = new Map(), passado = () => (performance.now() - gEm) / 1000, nome = (n) => `${L[c.meu.eq]}${n}`, sala = (k) => T.SALAS.find((s) => s.k === k)?.nome.toLowerCase() ?? '';
   // ---------- placar, painel da esquerda e botões
   const placa = poe(el('div', 'n-placar')), lados = [0, 1].map((k) => { const d = el('div', `t${k}`), n = el('b', '', '0'), s = el('span'); d.append(...(k ? [n, s] : [s, n])); return { d, n, s }; }), rel = el('em'); placa.append(lados[0].d, rel, lados[1].d);
-  const painel = poe(el('div', 'n-painel')), marcaS = poe(el('div', 'n-sab')), icone = (k, cl, t, faz, tecla) => { const b = bt(`n-bt ${cl}`, '', faz, tecla); b.innerHTML = `${svg(k)}<span>${t}</span><i></i>`; b.setAttribute('aria-label', t); return poe(b); };
+  const painel = poe(el('button', 'n-painel fechado')), marcaS = poe(el('div', 'n-sab')), icone = (k, cl, t, faz, tecla) => { const b = bt(`n-bt ${cl}`, '', faz, tecla); b.innerHTML = `${svg(k)}<span>${t}</span><i></i>`; b.setAttribute('aria-label', t); return poe(b); };
   const bMatar = icone('matar', 'n-matar', 'Eliminar', () => { const a = alvo(); if (a) pedir('matar'); }, 'Q'), bSab = icone('sabotar', 'n-sabotar', 'Sabotar', () => { menuS.hidden = !menuS.hidden; recados.hidden = true; }, 'R'), bDis = icone('disfarce', 'n-disfarce', 'Disfarce', () => pedir('disfarce'), 'F'), bAvisa = icone('avisar', 'n-avisar', 'Avisar', () => pedir('avisar'), 'Q'), bReu = poe(bt('n-reuniao', 'Chamar reunião', () => pedir('botao'), 'R')), bRec = poe(bt('n-rec', 'Espião', () => { recados.hidden = !recados.hidden; menuS.hidden = true; }));
+  painel.setAttribute('aria-label', 'Ver ou esconder suas tarefas'); painel.addEventListener('click', () => { const f = painel.classList.toggle('fechado'); try { localStorage.setItem('nave-5v5-lista', f ? '' : '1'); } catch { /* sem armazenamento */ } }); try { if (localStorage.getItem('nave-5v5-lista')) painel.classList.remove('fechado'); } catch { /* sem armazenamento */ }
   const menuS = poe(el('div', 'i-falas n-menu')), recados = poe(el('div', 'i-falas n-menu')), dutos = poe(el('div', 'n-dutos')); for (const [k, s] of Object.entries(T.SABOTAGENS)) menuS.append(bt('', s.nome, () => { pedir('sabotar', k); menuS.hidden = true; })); menuS.hidden = recados.hidden = true; dutos.append(el('span', '', 'Sair por onde?'), ...T.DUTOS.map((d, i) => bt('', d.nome, () => pedir('sai', i))));
   // ---------- tarefa: o mesmo minijogo da nave, em um painel daqui
   const tar = el('section', 'n-tarefa'), tN = el('h2'), tD = el('p'), tC = el('div', 'n-caixa'); { const h = el('header'); h.append(tN, bt('', 'Fechar', () => { fecharMini(); pedir('parar'); })); tar.append(h, tD, tC); tar.hidden = true; c.tela.append(tar); }
@@ -67,7 +68,7 @@ function ganchos(c, aj) {
   const numDe = (o) => (o === c.eu ? c.meu.nu : o.nu);
   let paS = ''; function pintarPainel() {
     const m = c.meu, G = c.G, tv = falta(G.tv) > 0, s = JSON.stringify([m.es, m.nu, m.eq, m.ta, m.fe, G.pv, m.al, m.ps, tv, G.bo, G.nr]); if (s === paS) return; paS = s; const u = el('ul'); for (const k of m.ta ?? []) { const t = T.TAREFAS[k]; u.append(el('li', m.fe.includes(k) ? 'feita' : '', `${t.nome} (${sala(t.sala)})`)); } const p = el('div', 'n-provas'); p.append(el('span', '', m.es ? 'Provas contra você' : 'Provas'), ...[0, 1, 2].map((i) => el('i', i < G.pv ? 'on' : '')));
-    painel.replaceChildren(el('b', '', m.ps ? 'Você foi preso' : m.al ? `Fantasma do ${nome(m.nu)}` : `Você é ${nome(m.nu)}${m.es ? ', o espião' : ''}`), p, el('small', '', tv ? 'Tarefas travadas: prenderam um inocente' : m.es ? 'Finja estas tarefas' : m.al ? 'Suas tarefas valem metade' : 'Suas tarefas'), u); painel.style.setProperty('--cor', COR[m.eq]);
+    painel.replaceChildren(el('b', '', m.ps ? 'Você foi preso' : m.al ? `Fantasma do ${nome(m.nu)}` : `Você é ${nome(m.nu)}${m.es ? ', o espião' : ''}`), p, el('small', '', tv ? 'Tarefas travadas: prenderam um inocente' : m.es ? 'Finja estas tarefas' : `${m.al ? 'Tarefas pela metade' : 'Suas tarefas'}: ${m.fe.length} de ${m.ta.length}`), u); painel.style.setProperty('--cor', COR[m.eq]);
   }
   return {
     maosCheias: () => false, tapado: (x, y, z) => T.tapaEm(x, z, 2.2) || (y > 2.1 && T.VAOS.some((v) => Math.abs(x - v.x) < v.a + .15 && Math.abs(z - v.z) < v.b + .15)), passagens: () => T.fechadas(c.meu.eq, c.G.sb?.[0] === 'porta' ? [[c.meu.eq, c.G.sb[1]]] : []), leva: () => '', mostraNome: () => false, bolso: () => '', golpear() {}, vel: () => (c.meu.lv ? T.LEVANDO : T.CORRER), forca: () => (c.meu.ps || !tar.hidden ? { a: 0, corre: false, zero: true } : null),
@@ -118,6 +119,6 @@ function ganchos(c, aj) {
   function claro(x, y, z, cor, t) { const s = I.clarao.find((o) => !o.visible) ?? I.clarao[0]; s.visible = true; s.em = performance.now(); s.t = t; s.material.color.set(cor); s.position.set(x, y, z); }
 }
 export function criarInfiltra(ligacao, aj) {
-  const real = ligacao.eu.animal, modo = { T, mundo: arena, mapa, lado: LADO, faixa: .5, ganchos: (c) => ganchos(c, aj), maos, queda: true, segredo: true, corDe: (o) => (o.eq ? 'azul' : 'vermelho'), motor() { const m = T.criarInfiltracao(), p = m.pessoa; m.pessoa = (id, q) => p(id, { ...q, animal: real }); return m; }, vazio: { pt: [0, 0], pc: [0, 0], pv: 0, bo: 1, nr: 0, nt: -1, pr: [], co: [], sb: null, tv: 0, le: 0 }, meuVazio: { tm: 0, es: 0, nu: 0, al: 0, ps: 0, lv: 0, ta: [], fe: [], vo: null, rc: null, ap: 0, di: 0, oq: '', pd: [0, 0, 0] }, nome: 'Infiltração 5v5', principal: '', saida: '', perguntaSair: 'Sair da partida?', perde: 'Seu time fica com um a menos.', chegando: '', ficou: '', copas: [] };
+  const real = ligacao.eu.animal, modo = { T, mundo: arena, mapa, lado: LADO, faixa: .5, miniK: 4.4, ganchos: (c) => ganchos(c, aj), maos, queda: true, segredo: true, corDe: (o) => (o.eq ? 'azul' : 'vermelho'), motor() { const m = T.criarInfiltracao(), p = m.pessoa; m.pessoa = (id, q) => p(id, { ...q, animal: real }); return m; }, vazio: { pt: [0, 0], pc: [0, 0], pv: 0, bo: 1, nr: 0, nt: -1, pr: [], co: [], sb: null, tv: 0, le: 0 }, meuVazio: { tm: 0, es: 0, nu: 0, al: 0, ps: 0, lv: 0, ta: [], fe: [], vo: null, rc: null, ap: 0, di: 0, oq: '', pd: [0, 0, 0] }, nome: 'Infiltração 5v5', principal: '', saida: '', perguntaSair: 'Sair da partida?', perde: 'Seu time fica com um a menos.', chegando: '', ficou: '', copas: [] };
   return criarCampo({ ...ligacao, eu: { ...ligacao.eu, animal: CORPO } }, aj, modo);
 }

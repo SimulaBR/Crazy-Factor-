@@ -1,7 +1,9 @@
 // A portaria: confere quem é cada um, junta os amigos em grupos e forma as partidas.
 import { ENDERECO, CHAVE } from '../config.js';
-const MAPAS = 3, CHEIA = 14, PADRAO = 10, TAMANHOS = [14, 10, 8], ESPERA = 30000, SOZINHO = 9000, MODOS = ['classico', 'rank', 'ilha', 'ruinas', 'bandeira'], EVENTO = { ilha: 4, ruinas: 5, bandeira: 6 }, ILHA = 16, TURMA = 4, ILHA_MIN = 8, ESPERA_RANK = 60000, DUPLA = 2, GENTE = { 8: 6, 10: 7, 14: 10 }, // no Rank: mínimo de gente de verdade em cada tamanho
+const MAPAS = 3, CHEIA = 14, PADRAO = 10, TAMANHOS = [14, 10, 8], ESPERA = 30000, SOZINHO = 9000, MODOS = ['classico', 'rank', 'ilha', 'ruinas', 'bandeira', 'infiltracao'], EVENTO = { ilha: 4, ruinas: 5, bandeira: 6, infiltracao: 7 }, ILHA = 16, CINCO = 10, cabeDe = (m) => (m === 'infiltracao' ? CINCO : ILHA), turmaDe = (m) => (m === 'infiltracao' ? 5 : TURMA), TURMA = 4, ILHA_MIN = 8, ESPERA_RANK = 60000, DUPLA = 2, GENTE = { 8: 6, 10: 7, 14: 10 }, // no Rank: mínimo de gente de verdade em cada tamanho
   DURA_GRUPO = 6 * 3600e3, DURA_VOLTA = 2 * 3600e3, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+// no 5v5 os grupos precisam caber em dois times de 5 sem separar amigos
+const doisDeCinco = (ns) => { const s = ns.reduce((a, b) => a + b, 0); let pode = new Set([0]); for (const n of ns) pode = new Set([...pode, ...[...pode].map((x) => x + n)]); return [...pode].some((x) => x <= 5 && s - x <= 5); };
 const agora = () => Date.now(), sorte = (n) => crypto.getRandomValues(new Uint8Array(n)), hexa = (n) => [...sorte(n)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const codigo = () => { let s = ''; while (s.length < 6) for (const b of sorte(12)) if (b < 248 && s.length < 6) s += LETRAS[b % 31]; return s; };
 
@@ -41,7 +43,7 @@ export class Portaria {
     let rk = null; try { const r = await fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/meu_rank`, { method: 'POST', headers: { apikey: CHAVE.trim(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }), q = r.ok ? await r.json() : null; if (Number.isInteger(q?.t)) rk = q.t; } catch { /* sem símbolo */ }
     let id = ''; try { id = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch { /* sem número */ } if (typeof id !== 'string' || !id) return this.mandar(f, { t: 'erro', e: 'sessao' });
     let g = ''; for (const [q, b] of this.todos()) if (b.id === id) { g = b.g || g; this.por(q, b, { velho: 1 }); this.mandar(q, { t: 'erro', e: 'outro' }); q.close(4001, 'outro aparelho'); }
-    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, mp: Number.isInteger(d.mp) ? d.mp : 1, il: Date.parse(c.ilha?.ate ?? '') || 0, ru: Date.parse(c.ilha?.ruinas?.ate ?? '') || 0, ba: Date.parse(c.ilha?.bandeira?.ate ?? '') || 0, tx: c.idade?.texto === true ? 1 : 0, vz: c.idade?.voz === true ? 1 : 0, rk, lim: Number.isInteger(c.regra?.resta) ? agora() + c.regra.resta * 1000 : 0, g: '', busca: 0 });
+    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, mp: Number.isInteger(d.mp) ? d.mp : 1, il: Date.parse(c.ilha?.ate ?? '') || 0, ru: Date.parse(c.ilha?.ruinas?.ate ?? '') || 0, ba: Date.parse(c.ilha?.bandeira?.ate ?? '') || 0, cr: Date.parse(c.ilha?.infiltracao?.ate ?? '') || 0, tx: c.idade?.texto === true ? 1 : 0, vz: c.idade?.voz === true ? 1 : 0, rk, lim: Number.isInteger(c.regra?.resta) ? agora() + c.regra.resta * 1000 : 0, g: '', busca: 0 });
     const v = await this.s.get(`j:${id}`); if (v && agora() - v.em < DURA_VOLTA) this.mandar(f, { t: 'volta', sala: v.sala, b: v.b });
     g = String(d.g || g || ''); if (g) await this.entrar(f, a, g, true); if (!a.g) this.mandar(f, { t: 'grupo', c: '', l: [] }); this.mandar(f, { t: 'pronto' });
   }
@@ -65,12 +67,12 @@ export class Portaria {
   async buscar(f, a, tam, modo) { // tam: 8, 10, 14 ou 0 = tanto faz
     const passou = (b) => b.lim && agora() > b.lim; if (passou(a)) return this.mandar(f, { t: 'erro', e: 'pausa' });
     if (a.busca) return; let l = [[f, a]]; if (a.g) { const g = await this.s.get(`g:${a.g}`); if (g && g.l !== a.id) return this.mandar(f, { t: 'erro', e: 'lider' }); l = this.todos().filter(([, b]) => b.g === a.g && !b.fora && !passou(b)); }
-    this.por(f, a, { fora: 0 }); if (!l.some(([q]) => q === f)) l.push([f, a]); if (modo === 'rank' && l.length > DUPLA) return this.mandar(f, { t: 'erro', e: 'dupla' }); if (EVENTO[modo]) { tam = ILHA; if (l.length > TURMA) return this.mandar(f, { t: 'erro', e: 'quarteto' }); if (l.some(([, b]) => (b.mp ?? 1) < EVENTO[modo])) return this.mandar(f, { t: 'erro', e: 'versao' }); if (!(({ ilha: a.il, ruinas: a.ru, bandeira: a.ba }[modo] ?? 0) > agora())) return this.mandar(f, { t: 'erro', e: 'ilha' }); } if (tam && l.length > tam) return this.mandar(f, { t: 'erro', e: 'grupao' }); const h = agora(); for (const [q, b] of l) this.por(q, b, { busca: h, tam, modo }); await this.formar();
+    this.por(f, a, { fora: 0 }); if (!l.some(([q]) => q === f)) l.push([f, a]); if (modo === 'rank' && l.length > DUPLA) return this.mandar(f, { t: 'erro', e: 'dupla' }); if (EVENTO[modo]) { tam = cabeDe(modo); if (l.length > turmaDe(modo)) return this.mandar(f, { t: 'erro', e: modo === 'infiltracao' ? 'quinteto' : 'quarteto' }); if (l.some(([, b]) => (b.mp ?? 1) < EVENTO[modo])) return this.mandar(f, { t: 'erro', e: 'versao' }); if (!(({ ilha: a.il, ruinas: a.ru, bandeira: a.ba, infiltracao: a.cr }[modo] ?? 0) > agora())) return this.mandar(f, { t: 'erro', e: 'ilha' }); } if (tam && l.length > tam) return this.mandar(f, { t: 'erro', e: 'grupao' }); const h = agora(); for (const [q, b] of l) this.por(q, b, { busca: h, tam, modo }); await this.formar();
   }
   async parar(a, so = null) { const l = this.todos().filter(([, b]) => b.busca && (b.id === a.id || (a.g && b.g === a.g))); for (const [q, b] of l) { this.por(q, b, { busca: 0 }); if (q !== so) this.mandar(q, { t: 'parou' }); } a.busca = 0; this.avisarFila(); }
   fila(modo) { return this.todos().filter(([, b]) => b.busca && (b.modo || 'classico') === modo).sort((p, q) => p[1].busca - q[1].busca); }
   turmas(modo) { const m = new Map(); for (const q of this.fila(modo)) { const k = q[1].g || q[1].id; if (!m.has(k)) m.set(k, { em: q[1].busca, tam: q[1].tam || 0, l: [] }); m.get(k).l.push(q); } return [...m.values()]; } // grupo entra inteiro ou não entra
-  encher(ts, tam) { const vai = []; for (const t of ts) if ((!t.tam || t.tam === tam) && vai.length + t.l.length <= tam) vai.push(...t.l); return vai; }
+  encher(ts, tam) { const vai = [], ns = [], cinco = ts[0]?.l[0]?.[1].modo === 'infiltracao'; for (const t of ts) if ((!t.tam || t.tam === tam) && vai.length + t.l.length <= tam && (!cinco || doisDeCinco([...ns, t.l.length]))) { vai.push(...t.l); ns.push(t.l.length); } return vai; }
   // o tamanho para quem já esperou demais: o que escolheu ou, no "tanto faz", o que junta mais gente
   tamanhoDe(ts, t) { if (t.tam) return t.tam; const cabe = TAMANHOS.filter((n) => n >= t.l.length), q = (n) => this.encher([t, ...ts.filter((x) => x !== t)], n).length; return cabe.sort((a, b) => q(b) - q(a) || Math.abs(a - PADRAO) - Math.abs(b - PADRAO))[0] ?? CHEIA; }
   rankDe(ts, t) { return (t.tam ? [t.tam] : TAMANHOS).find((n) => this.encher([t, ...ts.filter((x) => x !== t)], n).length >= GENTE[n]) ?? 0; } // maior sala que já dá para abrir com esta turma
@@ -96,7 +98,7 @@ export class Portaria {
     let alarme = 0; const marca = (t) => { alarme = alarme ? Math.min(alarme, t) : t; };
     for (const modo of MODOS) for (;;) {
       const ts = this.turmas(modo); if (!ts.length) break; const pedidos = new Set(ts.map((t) => t.tam)), h = agora(), rank = modo === 'rank'; let feito = false;
-      for (const tam of EVENTO[modo] ? [ILHA] : TAMANHOS) { if (!EVENTO[modo] && tam !== PADRAO && !pedidos.has(tam)) continue; const vai = this.encher(ts, tam); if (vai.length === tam) { await this.levar(vai, tam, modo); feito = true; break; } } // sala cheia começa na hora
+      for (const tam of EVENTO[modo] ? [cabeDe(modo)] : TAMANHOS) { if (!EVENTO[modo] && tam !== PADRAO && !pedidos.has(tam)) continue; const vai = this.encher(ts, tam); if (vai.length === tam) { await this.levar(vai, tam, modo); feito = true; break; } } // sala cheia começa na hora
       if (feito) continue; const espera = rank ? ESPERA_RANK : ESPERA;
       if (!rank) { const t = ts[0]; if (h - t.em < espera - 200) { marca(t.em + espera); break; } const tam = this.tamanhoDe(ts, t); await this.levar(this.encher(ts, tam), tam, modo); continue; } // passou do tempo: bonecos completam
       const velhas = ts.filter((t) => h - t.em >= espera - 200), t = velhas.find((x) => this.rankDe(ts, x)), nova = ts.find((x) => !velhas.includes(x)); // no Rank só abre com gente suficiente
@@ -111,7 +113,7 @@ export class Portaria {
     for (const [, b] of vai) await this.s.put(`m:${b.id}`, { m: k, em: agora() }); return k;
   }
   async abrir(vai, tam, modo) {
-    if (EVENTO[modo]) tam = Math.max(ILHA_MIN, vai.length); // bonecos só completam até 8
+    if (EVENTO[modo]) tam = modo === 'infiltracao' ? CINCO : Math.max(ILHA_MIN, vai.length); // bonecos só completam até 8
     const eqs = [], id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, tx: b.tx === 1, vz: b.vz === 1, b: hexa(16), eq: EVENTO[modo] ? (eqs.includes(b.g || b.id) ? eqs.indexOf(b.g || b.id) : eqs.push(b.g || b.id) - 1) : 0 })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
     try {
       const mapa = EVENTO[modo] ? 0 : await this.mapa(vai), r = await this.env.SALA.get(this.env.SALA.idFromName(id), { locationHint: 'sam' }).fetch('https://sala/preparar', { method: 'POST', body: JSON.stringify({ id, modo, mapa, gente, bots: Math.max(0, tam - gente.length) }) }); if (!r.ok) throw new Error(`sala ${r.status}`);
