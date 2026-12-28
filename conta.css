@@ -137,3 +137,18 @@
 #lobby .ajuda .a-fecha{position:absolute;top:.6em;right:max(1em,env(safe-area-inset-right));min-height:2.6em;background:#2a4550;color:#fff}
 #lobby .ajudar{background:#10232ce0;color:#fff}
 .modos:has(.modo:nth-child(6)){gap:.45em}#lobby .modos:has(.modo:nth-child(6)) .modo{padding:0 .3em}#lobby .modos:has(.modo:nth-child(6)) b{font-size:1.08em}
+
+/* clãs */
+.logocla{width:2.6em;height:2.6em;flex:none;display:block}#lobby svg.logocla,#cartao svg.logocla{fill:initial;stroke:none;stroke-width:0;width:2.6em;height:2.6em}
+#lobby .claTela{justify-content:flex-start;gap:.55em;top:4.4em}#lobby .claTela>*{margin-block:0;flex:none}#lobby .claTela>.fichas button{flex:0 1 auto}
+.claCabeca{display:flex;align-items:center;gap:.8em}#lobby .claCabeca svg.logocla{width:4em;height:4em}.claCabeca .claNome b{font-size:1.5em}
+.claNome{display:grid;line-height:1.15;text-align:left;min-width:0}.claNome b{font-weight:800;font-size:1.1em}.claNome small{color:#39505a}
+.claLista{display:grid;gap:.35em}.claLista.gente{grid-template-columns:repeat(2,minmax(0,1fr))}#lobby .claLinha{display:flex;align-items:center;gap:.7em;padding:.35em .8em;min-height:2.8em;background:#dfe6e5;color:#10232c;text-align:left;border-radius:.8em}.claLinha em{margin-left:auto;font-style:normal;font-size:.9em;color:#39505a}.claLinha em.ruim{color:#b3261e;font-weight:800}.gente small{color:#39505a;font-size:.85em}#lobby .claLinha.lider{background:#ffe2a6}#lobby .claLinha.capitao{background:#bdeceb}
+.claTela input{min-height:2.7em;min-width:0;width:100%;font:inherit;border:2px solid #10232c55;border-radius:.7em;padding:0 .8em;background:#fff;color:#10232c}.claBusca{display:grid;grid-template-columns:1fr auto;gap:.5em}#lobby .claBusca button{background:#0b7d82;color:#fff}.claDados{display:grid;grid-template-columns:1.8fr 1fr;gap:.5em}.claDados input:only-child{grid-column:1/-1}
+.claEditor{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:1em;align-items:start}.claVer{position:sticky;top:0}#lobby .claVer svg.logocla{width:8.5em;height:8.5em}.claOpcoes{display:grid;gap:.3em}.claOpcoes small{color:#39505a}.claDesenhos,.claCores{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.3em}
+#lobby .claDesenhos button{padding:.15em;min-height:0;aspect-ratio:1;background:#dfe6e5;display:grid;place-items:center}#lobby .claDesenhos svg.logocla{width:100%;height:100%}#lobby .claDesenhos button[aria-pressed=true]{background:#10232c}.claCores{grid-template-columns:repeat(12,minmax(0,1fr))}#lobby .claCores button{padding:0;min-height:0;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px #10232c33}#lobby .claCores button[aria-pressed=true]{box-shadow:0 0 0 2px #f4f6f4,0 0 0 5px #10232c}#lobby .claCores button:disabled{opacity:.25}
+.falas p{padding:.45em .8em;border-radius:.7em;background:#dfe6e5}.falas p.miudo{background:none}.falas small{color:#39505a}
+.claPede{display:grid;grid-template-columns:1fr auto auto;gap:.4em}#lobby .claPede .nick{background:#dfe6e5;text-align:left}#lobby .claPede .forte{font-size:1em}.claConvite{display:grid;gap:.4em;text-align:center}.claConvite .sigla{font-size:1.8em}
+.etiquetaCla{display:inline-flex;align-items:center;gap:.35em;padding:0 .7em 0 .3em;border-radius:.8em;background:#10232c;color:#fff;font-weight:800}#lobby .etiquetaCla,#cartao .etiquetaCla{min-height:2em}#lobby .etiquetaCla svg.logocla,#cartao .etiquetaCla svg.logocla{width:1.6em;height:1.6em}
+#lobby nav .cla{position:relative}#lobby nav .bola{top:.2em;right:0}
+@container (max-aspect-ratio:235/100){#lobby nav .dar{display:none}}

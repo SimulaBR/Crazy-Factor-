@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261228113411';
+import { ENDERECO, CHAVE } from './config.js?v=261228124521';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -97,3 +97,7 @@ export function lerEndereco() {
 }
 export const meuPerfil = () => pedir('/rest/v1/rpc/meu_perfil', {}, { dono: true });
 export const guardarFoto = (foto) => pedir('/rest/v1/rpc/guardar_foto', { p_foto: foto }, { dono: true });
+// clãs
+export const meuCla = () => rpc('meu_cla'), procurarClas = (b) => rpc('procurar_clas', { p_busca: b }), verCla = (id) => rpc('ver_cla', { p_id: id }), claDe = (nick) => rpc('cla_de', { p_nick: nick }), novoCla = (nome, sigla, logo) => rpc('criar_cla', { p_nome: nome, p_sigla: sigla, p_logo: logo }), pedirCla = (id, sim) => rpc('pedir_cla', { p_id: id, p_sim: sim }), entrarCla = (c) => rpc('entrar_cla', { p_convite: c });
+export const decidirPedidoCla = (nick, sim) => rpc('decidir_pedido_cla', { p_nick: nick, p_sim: sim }), sairCla = () => rpc('sair_cla'), tirarDoCla = (nick) => rpc('tirar_do_cla', { p_nick: nick }), cargoCla = (nick, cargo) => rpc('cargo_cla', { p_nick: nick, p_cargo: cargo }), logoCla = (l) => rpc('logo_cla', { p_logo: l }), conviteCla = () => rpc('convite_cla'), encerrarCla = (n) => rpc('encerrar_cla', { p_nome: n });
+export const avisarCla = (n) => rpc('avisar_cla', { p_frase: n }), denunciarCla = (id, motivo) => rpc('denunciar_cla', { p_id: id, p_motivo: motivo }), adminClas = (b) => rpc('admin_clas', { p_busca: b ?? '' }), adminCla = (id, acao, t) => rpc('admin_cla', { p_id: id, p_acao: acao, p_texto: t ?? '' });

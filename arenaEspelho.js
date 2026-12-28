@@ -1,8 +1,8 @@
 // A arena do 5v5 em 3D: monta uma ala, espelha a outra e deixa a Zona Neutra no meio. As medidas vêm de infiltracao.js.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228113411';
-import * as T from './infiltracao.js?v=261228113411';
-import { trocarPeca } from './pecas3d.js?v=261228113411';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228124521';
+import * as T from './infiltracao.js?v=261228124521';
+import { trocarPeca } from './pecas3d.js?v=261228124521';
 const PI = Math.PI, CORES = [0xff4b30, 0x2f8fff], CLARO = [0xffa595, 0x9fcbff], CIANO = 0x6ff0ff, FONTE = "'Baloo 2', system-ui, sans-serif";
 const tela = (w, h, pinta) => { const c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 let tBrilho = null; export const brilho = () => (tBrilho ??= tela(64, 64, (g) => { const d = g.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, '#fff'); d.addColorStop(.3, '#ffffffa0'); d.addColorStop(1, '#fff0'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); }));

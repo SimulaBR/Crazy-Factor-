@@ -1,9 +1,9 @@
 // Ruínas do planeta no celular: desenha o planeta, as casas e o que há nelas, e mostra a escolha de onde descer. As regras ficam em ruinas.js.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228113411';
-import * as T from './ruinas.js?v=261228113411';
-import { trocarPeca, trocarSerie } from './pecas3d.js?v=261228113411';
-import { criarCampo, nomeEquipe, pecas, CORES_EQUIPE } from './campo.js?v=261228113411';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228124521';
+import * as T from './ruinas.js?v=261228124521';
+import { trocarPeca, trocarSerie } from './pecas3d.js?v=261228124521';
+import { criarCampo, nomeEquipe, pecas, CORES_EQUIPE } from './campo.js?v=261228124521';
 const PI = Math.PI, sorteador = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, NAVES = 3, COR = { templo: '#d9b98c', vila: '#d3a183', mercado: '#c98f6e', nave: '#aeb7bd', observatorio: '#b7a7c4', oasis: '#dbb692', fabrica: '#a79a94', torre: '#c3a9a0' };
 let pronta = null;
 function montar() {
