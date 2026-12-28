@@ -1,14 +1,14 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228134144';
-import { medalha, oficial, NIVEL } from './selos.js?v=261228134144';
-import { Voz, abrir as abrirSom } from './voz.js?v=261228134144';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228134144';
-import { CORES } from './trocaCor.js?v=261228134144';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228134144';
-import { comoJogar, antesDeJogar } from './ajuda.js?v=261228134144';
-import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228134144';
-import * as S from './servidor.js?v=261228134144';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228134144';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228134919';
+import { medalha, oficial, NIVEL } from './selos.js?v=261228134919';
+import { Voz, abrir as abrirSom } from './voz.js?v=261228134919';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228134919';
+import { CORES } from './trocaCor.js?v=261228134919';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228134919';
+import { comoJogar, antesDeJogar } from './ajuda.js?v=261228134919';
+import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228134919';
+import * as S from './servidor.js?v=261228134919';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228134919';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -242,15 +242,15 @@ function telaCosmica() {
   if (temSalas && lugarAberto(k)) d.append(botao('Procurar partida', 'forte', primeira(k, () => { modo = k; classico({ modo: k }); }))); d.append(linha(botao('Treinar', 'claro', primeira(k, () => { if (!ultimaCarga) treinoIlha(k); })), ...(vendeVisual() ? [botao('Visuais', 'claro', () => verVisuais(telaCosmica))] : []))); mostrar('loja', .24, [topo('Bandeira cósmica', partidas, () => k), d]);
 }
 // ---------- visuais da Bandeira cósmica: ficam à parte dos animais, porque só existem naquele modo
-const vendeVisual = () => !!dadosDo('cosmica')?.loja && (lugarAberto('cosmica') || eu?.cargo === 'administrador' || dadosDo('cosmica').meus.length > 0), CAPAS = new Set([]), GUARDA_VISUAL = 'nave-visual'; // CAPAS: splash que já chegou, em modelos/e_<nome>.webp
+const vendeVisual = () => !!dadosDo('cosmica')?.loja && (lugarAberto('cosmica') || eu?.cargo === 'administrador' || dadosDo('cosmica').meus.length > 0), GUARDA_VISUAL = 'nave-visual'; // artes em modelos/: f_<nome> é a splash inteira e e_<nome> o recorte da miniatura
 const visualEmUso = () => { let k = ''; try { k = localStorage.getItem(GUARDA_VISUAL) ?? ''; } catch { /* sem armazenamento */ } return dadosDo('cosmica')?.meus.includes(k) ? k : 'Tripulante'; };
 let comprandoVisual = false;
 function verVisuais(volta = loja) {
-  const d = el('section', 'lateral largo visuais'), g = el('div', 'grade'), r = el('p', 'recado'), ok = botao('', 'forte', agir), q = () => dadosDo('cosmica'), l = [{ id: 'Tripulante', nome: 'Tripulante' }, ...q().loja, ...q().meus.filter((m) => !q().loja.some((x) => x.id === m)).map((id) => ({ id, nome: id }))]; let qual = visualEmUso(), certeza = ''; r.setAttribute('role', 'status');
+  const d = el('section', 'lateral largo visuais'), fundo = figura(''), titulo = el('h2'), g = el('div', 'grade'), r = el('p', 'recado'), ok = botao('', 'forte', agir), q = () => dadosDo('cosmica'), l = [{ id: 'Tripulante', nome: 'Tripulante' }, ...q().loja, ...q().meus.filter((m) => !q().loja.some((x) => x.id === m)).map((id) => ({ id, nome: id }))]; let qual = visualEmUso(), certeza = ''; r.setAttribute('role', 'status');
   const meu_ = (id) => id === 'Tripulante' || q().meus.includes(id), diz = (t, erro) => { r.textContent = t; r.classList.toggle('bom', !erro); }, AVISO = 'Só funciona na Bandeira cósmica. Muda só o visual: armas e vida são iguais para todos.';
-  for (const p of l) { const b = botao('', '', () => { qual = p.id; certeza = ''; diz(AVISO); pinta(); }), c = el('span', 'carinha capa-toda'), f = figura(`modelos/${CAPAS.has(p.id) ? 'e' : 'g'}_${p.id}.webp`); f.loading = 'lazy'; c.append(f); b.dataset.id = p.id; b.append(c, el('b', '', p.nome), el('small')); g.append(b); }
+  for (const p of l) { const b = botao('', '', () => { qual = p.id; certeza = ''; diz(AVISO); pinta(); }), c = el('span', 'carinha capa-toda'), f = figura(`modelos/e_${p.id}.webp`); c.append(f); b.dataset.id = p.id; b.append(c, el('b', '', p.nome), el('small')); g.append(b); }
   function pinta() {
-    const uso = visualEmUso(), p = l.find((x) => x.id === qual); for (const b of g.children) { const x = l.find((y) => y.id === b.dataset.id), m = meu_(x.id); b.setAttribute('aria-pressed', String(x.id === qual)); b.lastChild.textContent = x.id === uso ? 'Em uso' : m ? (x.id === 'Tripulante' ? 'Grátis' : 'Seu') : moeda(x.preco); b.lastChild.className = m ? '' : 'preco'; }
+    const uso = visualEmUso(), p = l.find((x) => x.id === qual); if (fundo.dataset.id !== p.id) { fundo.dataset.id = p.id; fundo.src = `modelos/f_${p.id}.webp`; fundo.classList.remove('entra'); void fundo.offsetWidth; fundo.classList.add('entra'); } titulo.textContent = p.nome; for (const b of g.children) { const x = l.find((y) => y.id === b.dataset.id), m = meu_(x.id); b.setAttribute('aria-pressed', String(x.id === qual)); b.lastChild.textContent = x.id === uso ? 'Em uso' : m ? (x.id === 'Tripulante' ? 'Grátis' : 'Seu') : moeda(x.preco); b.lastChild.className = m ? '' : 'preco'; }
     ok.disabled = comprandoVisual || qual === uso; ok.textContent = comprandoVisual ? 'Comprando…' : qual === uso ? 'Em uso' : meu_(qual) ? `Usar ${p.nome}` : certeza === qual ? `Confirmar: gastar ${moeda(p.preco)}` : `Comprar por ${moeda(p.preco)}`;
   }
   const usar_ = (id) => { try { localStorage.setItem(GUARDA_VISUAL, id); } catch { /* sem armazenamento */ } };
@@ -259,7 +259,7 @@ function verVisuais(volta = loja) {
     if (eu.moedas < p.preco) return diz(`Faltam ${moeda(p.preco - eu.moedas)} moedas para ${p.nome}.`, true); if (certeza !== id) { certeza = id; diz(AVISO); return pinta(); }
     comprandoVisual = true; pinta(); try { const c = await S.comprarVisual(id); if (c.erro) diz(RECADO[c.erro] ?? RECADO.outro, true); else { eu = c; usar_(id); comprandoVisual = false; if (d.isConnected) { verVisuais(volta); lobby.querySelector('.visuais .recado').textContent = `${p.nome} é seu! Já está em uso na Bandeira cósmica.`; } return; } } catch (e) { if (e.tipo === 'sessao') { comprandoVisual = false; return telaEntrar(RECADO.sessao); } diz(e.tipo === 'falta' ? 'Rode o arquivo cosmica.sql no Supabase.' : texto(e), true); } comprandoVisual = false; certeza = ''; pinta();
   }
-  d.append(g, r, ok); mostrar('visuais', .24, [topo('Visuais da Bandeira cósmica', volta), d]); diz(AVISO); pinta();
+  d.append(fundo, titulo, r, linha(g, ok)); mostrar('visuais', .24, [topo('Visuais da Bandeira cósmica', volta), d]); diz(AVISO); pinta();
 }
 async function painelIlha(k, dados) { // só o administrador: abre e fecha o evento
   const d = el('section', 'lateral'), r = el('p', 'recado'), diz = (t) => { r.textContent = t; r.hidden = !t; }; diz(''); d.append(r); const L = LUGAR[k]; mostrar('loja', .24, [topo(L.nome, administracao), d]);

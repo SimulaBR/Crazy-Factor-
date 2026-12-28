@@ -1,8 +1,8 @@
 // Desenho do campo da bandeira cósmica. As medidas vêm de estacao.js; torcida, telões e bandeiras são os mesmos da arena.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228134144';
-import * as T from './estacao.js?v=261228134144';
-import { montar } from './arena.js?v=261228134144';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228134919';
+import * as T from './estacao.js?v=261228134919';
+import { montar } from './arena.js?v=261228134919';
 const PI = Math.PI, { LX, LZ, CANTO: K, AGUA: A } = T, V = [[-LX, -LZ + K], [-LX + K, -LZ], [LX - K, -LZ], [LX, -LZ + K], [LX, LZ - K], [LX - K, LZ], [-LX + K, LZ], [-LX, LZ - K]];
 const lado = (s) => { const x = (s.x0 + s.x1) / 2; return Math.abs(x) < 9 ? 2 : x < 0 ? 0 : 1; };
 let agua = null;
