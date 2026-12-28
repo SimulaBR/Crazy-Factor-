@@ -1,6 +1,6 @@
 // O que os eventos ao ar livre têm em comum: gente, equipes, nave, taco, câmera, mapa e placar. Cada evento entra com o seu mundo e os seus ganchos.
 import * as THREE from 'three';
-import { trocarPeca } from './pecas3d.js?v=261227214657';
+import { trocarPeca } from './pecas3d.js?v=261227215307';
 const PI = Math.PI, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const CORES_EQUIPE = ['#ff5a3c', '#2f8fff', '#35c46a', '#ffc21a', '#c05cff', '#ff7ac0', '#18c9c9', '#ff9a3a', '#9ad33a', '#8a6bff', '#d9d9d9', '#b5774a', '#ff4a7a', '#58a8a0', '#e8e05a', '#6f7dff'];
 const NOME_EQUIPE = ['Vermelha', 'Azul', 'Verde', 'Amarela', 'Roxa', 'Rosa', 'Ciano', 'Laranja', 'Limão', 'Violeta', 'Branca', 'Marrom', 'Carmim', 'Jade', 'Dourada', 'Anil'];
@@ -14,7 +14,9 @@ export function pecas(cena) {
     const f = new THREE.Mesh(new THREE.CylinderGeometry(1, 2.3, 1, 26, 1, true), new THREE.MeshBasicMaterial({ color: 0x9ff4ff, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); g.add(f); g.visible = false; cena.add(g); return { g, f }; };
   const naves = Array.from({ length: 5 }, fazNave);
   const tabua = mat(0xb9793f), aco = mat(0x9aa5ad, { roughness: .35, metalness: .5 }), taco = () => { const g = new THREE.Group(), a = new THREE.Mesh(cil(.075, .035, .82, 10), tabua), b = new THREE.Mesh(cil(.045, .045, .06, 10), escura); a.position.y = .3; b.position.y = -.13; a.castShadow = true; g.add(a, b); trocarPeca(g, 'Taco'); return g; }, pa = () => { const g = new THREE.Group(), a = new THREE.Mesh(cil(.03, .03, .85, 8), tabua), b = new THREE.Mesh(cx(.26, .34, .04), aco), c = new THREE.Mesh(cx(.2, .05, .05), tabua); a.position.y = .1; b.position.y = -.45; c.position.y = .54; b.castShadow = true; g.add(a, b, c); trocarPeca(g, 'Pa'); return g; };
-  return { naves, taco, pa, fazNave };
+  // pedra do retorno: só aparece quando o modelo chega, com um brilho em volta
+  const pedra = () => { const g = new THREE.Group(), k = new THREE.Group(), v = new THREE.Mesh(new THREE.SphereGeometry(.2, 14, 10), new THREE.MeshBasicMaterial({ color: 0x35e6ff, transparent: true, opacity: .28, depthWrite: false, blending: THREE.AdditiveBlending })); trocarPeca(k, 'Pedra'); k.position.y = v.position.y = .1; g.add(k, v); g.luz = v; const f = new THREE.Group(); g.scale.setScalar(1.4); f.add(g); f.luz = v; return f; };
+  return { naves, taco, pa, pedra, fazNave };
 }
 // ligacao: { local: true, gente } ou { rede, eu, nome, sair, proxima, caiu }. aj: o que o jogo empresta
 export function criarCampo(ligacao, aj, modo) {
@@ -37,11 +39,11 @@ export function criarCampo(ligacao, aj, modo) {
   const v3 = new THREE.Vector3(), porRot = (r, p, v) => { if (!v) { r.hidden = true; return; } v3.set(p.x, p.y + 2.35, p.z).project(camera); const [W, H] = tamanho(); r.hidden = v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2; if (!r.hidden) r.style.transform = `translate(${(v3.x * .5 + .5) * W}px,${(-v3.y * .5 + .5) * H}px) translate(-50%,-100%)`; };
   // ---------- gente
   const novo = (id, q) => { const o = { id, ...q, grupo: new THREE.Group(), pos: new THREE.Vector3(), quer: null, rumo: 0, alto: 0, st: 'livre', bau: -1, go: null, acoes: {}, atual: '', anel: null, m0: 0 }; grupo.add(o.grupo); const a = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 28), new THREE.MeshBasicMaterial({ color: CORES_EQUIPE[q.eq % 16], transparent: true, opacity: .85, depthWrite: false })); a.rotation.x = -PI / 2; a.position.y = .05; o.anel = a; o.grupo.add(a); vestir(o); return o; };
-  async function vestir(o) { try { const p = await boneco(o.an); if (acaboue) return largar(p.corpo); Object.assign(o, p, { acoes: {}, atual: '' }); trocarCor(o.corpo, CORES[o.c] ?? CORES.branco); o.grupo.add(o.corpo); const mao = o.corpo.getObjectByName('mixamorigRightHand'); if (mao) { o.taco = I.taco(); o.pa = I.pa(); const e = new THREE.Vector3(); o.grupo.updateWorldMatrix(true, true); mao.getWorldScale(e); for (const f of [o.taco, o.pa]) { f.visible = false; f.scale.setScalar(1 / e.x); f.position.set(0, .1 / e.x, .03 / e.x); mao.add(f); } o.pa.rotation.x = PI; o.pa.scale.multiplyScalar(1.25); } } catch (e) { console.warn('boneco', e); } }
+  async function vestir(o) { try { const p = await boneco(o.an); if (acaboue) return largar(p.corpo); Object.assign(o, p, { acoes: {}, atual: '' }); trocarCor(o.corpo, CORES[o.c] ?? CORES.branco); o.grupo.add(o.corpo); const mao = o.corpo.getObjectByName('mixamorigRightHand'); if (mao) { o.taco = I.taco(); o.pa = I.pa(); o.pedra = I.pedra?.(); const e = new THREE.Vector3(); o.grupo.updateWorldMatrix(true, true); mao.getWorldScale(e); for (const f of [o.taco, o.pa, o.pedra]) { if (!f) continue; f.visible = false; f.scale.setScalar(1 / e.x); f.position.set(0, .1 / e.x, .03 / e.x); mao.add(f); } o.pa.rotation.x = PI; o.pa.scale.multiplyScalar(1.25); } } catch (e) { console.warn('boneco', e); } }
   const eu_ = novo(eu, { n: ligacao.eu.nome, an: ligacao.eu.animal, c: ligacao.eu.cor, eq: 0 });
   const toca = (o, nome, op = {}) => { if (o.corpo) tocarEm(o, nome, op); }, chao = (x, z) => Math.max(-.62, T.altura(x, z));
   const qw = new THREE.Quaternion();
-  function ferramenta(o) { if (!o.taco) return; const cava = o.st === 'cava'; o.pa.visible = cava && !modo.semPa; o.taco.visible = !cava && !X.maosCheias(o) && (performance.now() < (o.bateAte ?? 0) || o.st === 'livre') && G.f !== 'descida'; }
+  function ferramenta(o) { if (!o.taco) return; const cava = o.st === 'cava'; o.pa.visible = cava && !modo.semPa; if (o.pedra) { o.pedra.visible = o.st === 'sai'; o.pedra.luz.scale.setScalar(1 + Math.sin(performance.now() / 180) * .22); } o.taco.visible = !cava && !X.maosCheias(o) && (performance.now() < (o.bateAte ?? 0) || o.st === 'livre') && G.f !== 'descida'; }
   function animar(o, dt, vel) {
     const s = o.st, h = performance.now();
     if (s !== o.stAntes) { if (s === 'tonto') { toca(o, 'Cair_no_Chao', { umaVez: true, ritmo: 1.5 }); o.levanta = h + (T.TONTO - 1.3) * 1000; if (o === eu_) navigator.vibrate?.(160); Som.efeito('Passos', perto(o.pos, 22) * .9, 0, .5); } o.stAntes = s; }

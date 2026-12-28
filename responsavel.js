@@ -1,5 +1,5 @@
 // Painel do responsável: abre só com a chave que veio no link do e-mail. Não precisa de conta.
-import { ENDERECO, CHAVE } from './config.js?v=261227214657';
+import { ENDERECO, CHAVE } from './config.js?v=261227215307';
 const base = ENDERECO.trim().replace(/\/+$/, ''), painel = document.getElementById('painel'), chave = location.hash.slice(1);
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const botao = (t, c, faz) => { const b = el('button', c, t); b.type = 'button'; b.addEventListener('click', faz); return b; };

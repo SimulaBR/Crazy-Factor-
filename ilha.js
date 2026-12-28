@@ -1,9 +1,9 @@
 // Caça ao tesouro no celular: desenha a ilha, move o jogador e fala com quem manda na partida (o servidor, ou o motor daqui mesmo no treino).
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227214657';
-import * as T from './tesouro.js?v=261227214657';
-import { trocarPeca } from './pecas3d.js?v=261227214657';
-import { criarCampo, nomeEquipe, pecas } from './campo.js?v=261227214657';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227215307';
+import * as T from './tesouro.js?v=261227215307';
+import { trocarPeca } from './pecas3d.js?v=261227215307';
+import { criarCampo, nomeEquipe, pecas } from './campo.js?v=261227215307';
 const PI = Math.PI, sorteador = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 let pronta = null; // a ilha é montada uma vez só
 function montar() {
@@ -51,8 +51,8 @@ function montar() {
   const baus = [0, 1].map(() => { const g = fazBau(), l = raio(); trocarPeca(g, 'Bau'); g.scale.setScalar(1.25); const q = new THREE.Group(); q.add(g, l); q.visible = false; cena.add(q); return { q, g, l }; });
   const moedas = new THREE.InstancedMesh(cil(.2, .2, .06, 14), ouro, 60); moedas.count = 0; moedas.frustumCulled = false; cena.add(moedas);
   const cova = junta([(() => { const g = new THREE.CircleGeometry(.62, 14); g.rotateX(-PI / 2); g.translate(0, .035, 0); return g; })()]), covas = new THREE.InstancedMesh(cova, new THREE.MeshStandardMaterial({ color: 0x5a4129, roughness: 1 }), T.BURACOS); covas.count = 0; covas.frustumCulled = false; const mg = [bola(.3, .7, .02, .1, .6), bola(.26, .5, .02, .55, .6), bola(.22, .75, .02, -.35, .6)], montes = new THREE.InstancedMesh(junta(mg), chapado(0x9a7447), T.BURACOS); montes.count = 0; montes.frustumCulled = false; cena.add(covas, montes);
-  const { naves, taco, pa } = pecas(cena);
-  return { cena, plantas, sol, mar, baus, moedas, covas, montes, naves, taco, pa, luzCaverna, M4 };
+  const { naves, taco, pa, pedra } = pecas(cena);
+  return { cena, plantas, sol, mar, baus, moedas, covas, montes, naves, taco, pa, pedra, luzCaverna, M4 };
 }
 
 // a vista de cima, desenhada uma vez
@@ -67,7 +67,7 @@ function mapaDe() {
 const v3 = new THREE.Vector3(), aoFicar = new THREE.Vector3(), CIMA = new THREE.Vector3(0, 1, 0), UM = new THREE.Vector3(1, 1, 1), qw = new THREE.Quaternion();
 const altas = T.COISAS.filter((o) => ['pedra', 'coluna', 'bloco', 'altar', 'barco', 'tenda'].includes(o[0])), tapado = (x, y, z) => altas.some(([t, a, b, r, k]) => { const d = Math.hypot(a - x, b - z); if (d > 4) return false; const h = y - T.altura(a, b); return d < r + .5 && h < (t === 'pedra' ? k * 1.5 : 5); });
 function ganchos(c) {
-  const { I, gente, el, bt, avisar, Som, pedir } = c, det = el('div', 'i-detector'), barras = [1, 2, 3, 4, 5].map(() => el('i')), txtDet = el('span', '', 'Detector'), bSolta = bt('i-solta', 'Soltar baú', () => pedir('soltar'), 'F'); det.append(txtDet, ...barras); det.setAttribute('role', 'status'); c.tela.append(det, bSolta); c.tela.insertBefore(det, c.mapa); c.tela.insertBefore(bSolta, c.mapa);
+  const { I, gente, el, bt, avisar, Som, pedir } = c, det = el('div', 'i-detector'), barras = [1, 2, 3, 4, 5].map(() => el('i')), txtDet = el('span', '', 'Detector'), bSolta = bt('i-solta', 'Soltar baú', () => pedir('soltar'), 'F'); det.append(txtDet, ...barras); det.setAttribute('role', 'status'); c.tela.append(det, bSolta); c.tela.querySelector('.i-pedra').classList.add('figura'); c.tela.insertBefore(det, c.mapa); c.tela.insertBefore(bSolta, c.mapa);
   let achadoVisto = 0, bipeEm = 0; const deQuem = (id) => (id === c.id ? c.eu : gente.get(id)), bauPerto = () => c.G.b.find((b) => b[1] === 'chao' && Math.hypot(b[2] - c.eu.pos.x, b[3] - c.eu.pos.z) < 2.2);
   return {
     maosCheias: (o) => o.bau >= 0, vel: () => (c.meu.bau >= 0 ? T.COM_BAU : T.CORRER), leva: (o) => (o.bau >= 0 ? ' com o baú' : ''), mostraNome: (o) => o.bau >= 0, tapado,
