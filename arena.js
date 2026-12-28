@@ -1,10 +1,11 @@
 // Pega a bandeira no celular: desenha a arena, os poderes e os botões. As regras ficam em bandeira.js.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228135043';
-import * as T0 from './bandeira.js?v=261228135043';
-import { trocarPeca } from './pecas3d.js?v=261228135043';
-import { GIRO } from './lendas.js?v=261228135043';
-import { criarCampo, CORES_EQUIPE } from './campo.js?v=261228135043';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228143822';
+import * as T0 from './bandeira.js?v=261228143822';
+import { trocarPeca } from './pecas3d.js?v=261228143822';
+import { GIRO } from './lendas.js?v=261228143822';
+import { criarCampo, CORES_EQUIPE } from './campo.js?v=261228143822';
+import * as Trilha from './trilha.js?v=261228143822';
 const T = T0, PI = Math.PI, EL = T.ELEMENTOS, sorteador = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), TIMES = ['Vermelho', 'Azul'], DOTIME = ['do vermelho', 'do azul'];
 const ICONE = { bola: '<circle cx="14.5" cy="12" r="6"/><path d="M8 7.5H3M7 12H1.5M8 16.5H3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>', escudo: '<path d="M12 2l8 3v6c0 5.2-3.300 9-8 11-4.700-2-8-5.800-8-11V5z"/>', impulso: '<path d="M4 4l8 8-8 8V4zM12 4l8 8-8 8V4z"/>', onda: '<circle cx="12" cy="12" r="3.600"/><g fill="none" stroke="currentColor" stroke-width="2.200"><circle cx="12" cy="12" r="6.800"/><circle cx="12" cy="12" r="10.200" opacity=".55"/></g>',
   fogo: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.500-4.500 2.500-6 .5 1.500 1 2.500 2 3C11 8 10.500 5 12 2z"/>', gelo: '<g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 2v20M3.300 7l17.400 10M3.300 17L20.700 7M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500"/></g>', raio: '<path d="M14 1L4 14h6l-2 9 11-14h-7z"/>', vento: '<g fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"><path d="M2 8h11a3 3 0 1 0-3-3M2 12h16a3 3 0 1 1-3 3M2 16h8a3 3 0 1 1-3 3"/></g>' }, svg = (k) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONE[k]}</svg>`;
@@ -80,7 +81,7 @@ export const LADO = 84;
 
 function ganchos(c) {
   const { I, gente, el, bt, Som, pedir, avisar, camera, cam } = c; c.tela.classList.add('arena'); const eu = () => c.eu, deQuem = (id) => (id === c.id ? c.eu : gente.get(id)), todos = () => [c.eu, ...gente.values()], som = (n, p, v = .5) => { const q = p ? c.perto(p, 34) : 1; if (q > 0) Som.magia(n, v * (.25 + .75 * q)); }, v3 = new THREE.Vector3(), COR3 = EL.map((e) => new THREE.Color(e.cor));
-  let segura = false, pd = [0, 0, 0, 0], ultima = 0, minhas = [], impAte = 0, impA = 0, puxa = null, primeiroEl = false, placaS = '', tremor = 0; const voo = new Map(), pretas = [];
+  Trilha.tocar('partida'); let segura = false, pd = [0, 0, 0, 0], ultima = 0, minhas = [], impAte = 0, impA = 0, puxa = null, primeiroEl = false, placaS = '', tremor = 0; const voo = new Map(), pretas = [];
   // ---------- botões dos poderes, com o tempo de espera em volta
   const NOMES = ['Bola', 'Escudo', 'Impulso', 'Onda'], botoes = T.PODERES.map((k, i) => { const b = bt(`a-poder a-${k}`, '', () => { if (i) usar(i); }, ['E', 'Q', 'R', 'F'][i]); b.innerHTML = `${svg(k)}<span>${NOMES[i]}</span>`; b.setAttribute('aria-label', NOMES[i]); c.tela.insertBefore(b, c.mapa); return b; });
   let arrasta = null; botoes[0].addEventListener('pointerdown', (e) => { segura = true; arrasta = { id: e.pointerId, x: e.clientX, y: e.clientY }; botoes[0].setPointerCapture?.(e.pointerId); usar(0); });
@@ -168,7 +169,7 @@ function ganchos(c) {
       for (const eq of [0, 1]) { const d = el('div', `t${eq}`), h = el('header'); h.append(el('b', '', TIMES[eq]), el('strong', '', String(c.G.pt[eq]))); d.append(h); for (const q of r.filter((x) => x.eq === eq).sort((x, y) => y.ponto - x.ponto || y.der - x.der)) { const p = el('p', q.id === c.id ? 'eu' : ''); p.append(el('span', '', `${q.nome}${q.saiu ? '' : ' (saiu)'}`), el('i', '', EL[q.el]?.nome ?? ''), el('em', '', `${q.ponto} ${q.ponto === 1 ? 'ponto' : 'pontos'}, ${q.der} ${q.der === 1 ? 'derrubada' : 'derrubadas'}`)); d.append(p); } l.append(d); }
       fim.moedas = el('p', 'i-ganho', local ? 'No treino não vale nada.' : `Você ganhou ${e?.moedas ?? 0} moedas.`); const bs = el('div', 'i-botoes'); bs.append(bt('', 'Sair', () => sair()), bt('forte', local ? 'Treinar de novo' : 'Jogar outra', () => sair(true))); fim.replaceChildren(el('h2', '', t), fim.moedas, l, bs);
     },
-    limpar() { festa = 0; voo.clear(); for (const l of [I.bolas, I.clarao, I.aneis, I.muros, I.chamas]) for (const o of l) o.visible = false; },
+    limpar() { Trilha.parar('partida'); festa = 0; voo.clear(); for (const l of [I.bolas, I.clarao, I.aneis, I.muros, I.chamas]) for (const o of l) o.visible = false; },
     quadro(h, dt) {
       for (const [id, b] of voo) if (b.fim || h > b.ate) { apaga(b); voo.delete(id); } minhas = minhas.filter((b) => { if (h > b.ate - 1400 && h > b.g.em + 1600) { apaga(b); return false; } return !b.fim; }); for (const b of [...voo.values(), ...minhas]) { b.x += Math.sin(b.a) * b.v * dt; b.z += Math.cos(b.a) * b.v * dt; b.y += b.vy * dt; pinta(b); if (T.tapaEm(b.x, b.z, b.y)) b.g.visible = false; b.g.n.rotation.x = h / 90; }
       for (const s of I.clarao) if (s.visible) { const t = (h - s.em) / s.dura; if (t >= 1) s.visible = false; else { s.scale.setScalar(s.t * (.35 + .65 * Math.sqrt(t))); s.material.opacity = 1 - t; } } for (const g of I.aneis) if (g.visible) { const t = (h - g.em) / g.dura; if (t >= 1) g.visible = false; else { const r = g.raio * (1 - (1 - t) ** 3); g.scale.setScalar(Math.max(.01, r)); g.a.material.opacity = 1 - t; g.b.material.opacity = .32 * (1 - t); } }
@@ -191,5 +192,5 @@ function ganchos(c) {
   function pintarPlaca() { const { pt, b } = c.G, s = JSON.stringify([pt, b.map((q) => q[0])]); if (s === placaS) return; placaS = s; for (const eq of [0, 1]) { lados[eq].n.textContent = pt[eq]; lados[eq].s.textContent = { base: 'Na base', mao: 'Roubada', chao: 'No chão' }[b[eq][0]]; lados[eq].d.dataset.st = b[eq][0]; } I.placar(pt[0], pt[1], c.G.o ? 'PONTO DE OURO' : 'PEGA A BANDEIRA'); }
 }
 let stV = '', meuT = 0;
-const modo = { T, mundo: () => (pronta ??= montar()), motor: () => T.criarBandeira(), mapa: mapaDe, lado: LADO, ganchos, clipes, maos, queda: true, corDe: (o) => (o.eq ? 'azul' : 'vermelho'), vazio: { pt: [0, 0], b: [['base', -32, 0], ['base', 32, 0]], m: [], h: [], o: 0 }, meuVazio: { el: -1, bd: 0, vi: 100, pd: [0, 0, 0, 0] }, nome: 'Pega a bandeira', principal: '', saida: '', perguntaSair: 'Sair da partida?', perde: 'Quem sai antes do fim não ganha moedas.', chegando: '', ficou: '', copas: [] };
+const modo = { trilha: Trilha, T, mundo: () => (pronta ??= montar()), motor: () => T.criarBandeira(), mapa: mapaDe, lado: LADO, ganchos, clipes, maos, queda: true, corDe: (o) => (o.eq ? 'azul' : 'vermelho'), vazio: { pt: [0, 0], b: [['base', -32, 0], ['base', 32, 0]], m: [], h: [], o: 0 }, meuVazio: { el: -1, bd: 0, vi: 100, pd: [0, 0, 0, 0] }, nome: 'Pega a bandeira', principal: '', saida: '', perguntaSair: 'Sair da partida?', perde: 'Quem sai antes do fim não ganha moedas.', chegando: '', ficou: '', copas: [] };
 export const criarArena = (ligacao, aj) => criarCampo(ligacao, aj, modo);

@@ -1,14 +1,15 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228135043';
-import { medalha, oficial, NIVEL } from './selos.js?v=261228135043';
-import { Voz, abrir as abrirSom } from './voz.js?v=261228135043';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228135043';
-import { CORES } from './trocaCor.js?v=261228135043';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228135043';
-import { comoJogar, antesDeJogar } from './ajuda.js?v=261228135043';
-import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228135043';
-import * as S from './servidor.js?v=261228135043';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228135043';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228143822';
+import { medalha, oficial, NIVEL } from './selos.js?v=261228143822';
+import { Voz, abrir as abrirSom } from './voz.js?v=261228143822';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228143822';
+import { CORES } from './trocaCor.js?v=261228143822';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228143822';
+import * as Trilha from './trilha.js?v=261228143822';
+import { comoJogar, antesDeJogar } from './ajuda.js?v=261228143822';
+import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228143822';
+import * as S from './servidor.js?v=261228143822';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228143822';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -250,8 +251,8 @@ function verVisuais(volta = loja) {
   const meu_ = (id) => id === 'Tripulante' || q().meus.includes(id), diz = (t, erro) => { r.textContent = t; r.classList.toggle('bom', !erro); }, AVISO = 'Só funciona na Bandeira cósmica. Muda só o visual: armas e vida são iguais para todos.';
   for (const p of l) { const b = botao('', '', () => { qual = p.id; certeza = ''; diz(AVISO); pinta(); }), c = el('span', 'carinha capa-toda'), f = figura(`modelos/e_${p.id}.webp`); c.append(f); b.dataset.id = p.id; b.append(c, el('b', '', p.nome), el('small')); g.append(b); }
   function pinta() {
-    const uso = visualEmUso(), p = l.find((x) => x.id === qual); if (fundo.dataset.id !== p.id) { fundo.dataset.id = p.id; fundo.src = `modelos/f_${p.id}.webp`; fundo.classList.remove('entra'); void fundo.offsetWidth; fundo.classList.add('entra'); } titulo.textContent = p.nome; for (const b of g.children) { const x = l.find((y) => y.id === b.dataset.id), m = meu_(x.id); b.setAttribute('aria-pressed', String(x.id === qual)); b.lastChild.textContent = x.id === uso ? 'Em uso' : m ? (x.id === 'Tripulante' ? 'Grátis' : 'Seu') : moeda(x.preco); b.lastChild.className = m ? '' : 'preco'; }
-    ok.disabled = comprandoVisual || qual === uso; ok.textContent = comprandoVisual ? 'Comprando…' : qual === uso ? 'Em uso' : meu_(qual) ? `Usar ${p.nome}` : certeza === qual ? `Confirmar: gastar ${moeda(p.preco)}` : `Comprar por ${moeda(p.preco)}`;
+    const uso = visualEmUso(), p = l.find((x) => x.id === qual); if (fundo.dataset.id !== p.id) { fundo.dataset.id = p.id; fundo.src = `modelos/f_${p.id}.webp`; fundo.style.objectPosition = `50% ${{ Ametista: 30, Cristal: 50, Cerbero: 42, Felina: 55, Lobo: 35, Tripulante: 20, Aurora: 12, Stella: 12 }[p.id] ?? 12}%`; fundo.classList.remove('entra'); void fundo.offsetWidth; fundo.classList.add('entra'); } titulo.textContent = p.nome; for (const b of g.children) { const x = l.find((y) => y.id === b.dataset.id), m = meu_(x.id); b.setAttribute('aria-pressed', String(x.id === qual)); b.lastChild.textContent = x.id === uso ? 'Em uso' : m ? (x.id === 'Tripulante' ? 'Grátis' : 'Seu') : moeda(x.preco); b.lastChild.className = m ? '' : 'preco'; }
+    [...g.children].find((b) => b.dataset.id === qual)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); ok.disabled = comprandoVisual || qual === uso; ok.textContent = comprandoVisual ? 'Comprando…' : qual === uso ? 'Em uso' : meu_(qual) ? `Usar ${p.nome}` : certeza === qual ? `Confirmar: gastar ${moeda(p.preco)}` : `Comprar por ${moeda(p.preco)}`;
   }
   const usar_ = (id) => { try { localStorage.setItem(GUARDA_VISUAL, id); } catch { /* sem armazenamento */ } };
   async function agir() {
@@ -865,9 +866,11 @@ function umaVenda(q, a) {
 }
 function opcoes() {
   const d = el('section', 'lateral'), som = botao('', 'claro', () => { trocarSom(); p(); }), cheia = botao('', 'claro', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape').catch(() => {}); } } catch { /* aparelho sem tela cheia */ } p(); });
-  const p = () => { som.textContent = somLigado() ? 'Som: ligado' : 'Som: desligado'; cheia.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; }; p();
-  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, ...(eu.idade?.voz ? testeDeMicrofone() : []), ...(eu.idade ? [el('p', 'miudo', situacaoConversa())] : []), ...(eu.idade?.faixa && eu.idade.faixa !== 'adulto' ? [botao(eu.regra ? 'Meu responsável' : 'Convidar meu responsável', 'claro', () => telaResponsavel())] : []), ...(eu.cargo === 'moderador' ? [botao(eu.avisos?.denuncias ? `Moderação: ${eu.avisos.denuncias} para conferir` : 'Moderação', 'forte', () => painelDenuncias())] : []), ...(eu.apoio ? [botao('Apoie o jogo', 'claro', apoiar)] : []), ...(eu.cargo === 'administrador' ? [botao('Administração', 'forte', administracao)] : []), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean)), linha(botao('Minhas punições', 'claro', minhasPunicoes), ...(eu.cargo === 'administrador' ? [] : [botao('Apagar conta', 'claro', () => telaApagar())])), documentos()); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
+  const p = () => { som.textContent = somLigado() ? 'Som: ligado' : 'Som: desligado'; cheia.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; mL.textContent = `Música do lobby: ${Trilha.ligada('lobby') ? 'ligada' : 'desligada'}`; mP.textContent = `Música da partida: ${Trilha.ligada('partida') ? 'ligada' : 'desligada'}`; }; const mL = botao('', 'claro', () => { Trilha.trocar('lobby'); p(); }), mP = botao('', 'claro', () => { Trilha.trocar('partida'); p(); }); p();
+  d.append(document.fullscreenEnabled ? linha(som, cheia) : som, linha(mL, mP), ...(eu.idade?.voz ? testeDeMicrofone() : []), ...(eu.idade ? [el('p', 'miudo', situacaoConversa())] : []), ...(eu.idade?.faixa && eu.idade.faixa !== 'adulto' ? [botao(eu.regra ? 'Meu responsável' : 'Convidar meu responsável', 'claro', () => telaResponsavel())] : []), ...(eu.cargo === 'moderador' ? [botao(eu.avisos?.denuncias ? `Moderação: ${eu.avisos.denuncias} para conferir` : 'Moderação', 'forte', () => painelDenuncias())] : []), ...(eu.apoio ? [botao('Apoie o jogo', 'claro', apoiar)] : []), ...(eu.cargo === 'administrador' ? [botao('Administração', 'forte', administracao)] : []), linha(...[eu.cargo === 'administrador' && perfil?.oficial_visivel !== undefined ? (() => { const b = botao('', 'claro', async () => { b.disabled = true; try { perfil.oficial_visivel = await S.mostrarOficial(!perfil.oficial_visivel); perfil.oficial = perfil.oficial_visivel; } catch { /* fica como estava */ } b.disabled = false; q(); }), q = () => { b.textContent = perfil.oficial_visivel ? 'Selo Oficial: aparece' : 'Selo Oficial: escondido'; }; q(); return b; })() : '', botao('Sair da conta', 'claro', sairDaConta)].filter(Boolean)), linha(botao('Minhas punições', 'claro', minhasPunicoes), ...(eu.cargo === 'administrador' ? [] : [botao('Apagar conta', 'claro', () => telaApagar())])), documentos()); mostrar('opcoes', .24, [topo('Opções', inicio), d]);
 }
+// a música do lobby toca enquanto ele está na tela e para quando a partida começa
+{ const ver = () => (!lobby.hidden && eu ? Trilha.tocar('lobby') : Trilha.parar('lobby')); new MutationObserver(ver).observe(lobby, { attributes: true, attributeFilter: ['hidden'] }); setTimeout(ver, 0); }
 // arrastar o dedo no vazio gira o personagem
 let dedo = null;
 lobby.addEventListener('pointerdown', (e) => { if (e.target !== lobby) return; dedo = { id: e.pointerId, x: pontoNaTela(e).x }; lobby.setPointerCapture(e.pointerId); girarVitrine(0, true); });

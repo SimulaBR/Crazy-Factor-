@@ -1,6 +1,6 @@
 // Som dos animais, com distância e lado. O navegador só libera áudio depois de um toque: iniciar() vem do botão de entrar.
-import { SONS, VOLTA_CARRINHO } from './sons.js?v=261228135043';
-import { criarRadio } from './radio.js?v=261228135043';
+import { SONS, VOLTA_CARRINHO } from './sons.js?v=261228143822';
+import { criarRadio } from './radio.js?v=261228143822';
 
 let ctx = null, saida = null, ligado = true;
 const prontos = new Map();
@@ -10,7 +10,7 @@ export function iniciar() {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch { ctx = null; }
 }
-export const ligar = (v) => { ligado = v; };
+export const ligar = (v) => { ligado = v; }, contexto = () => ctx, somAtivo = () => ligado;
 function trechos(animal) {
   if (!prontos.has(animal)) prontos.set(animal, Promise.all((SONS[animal] ?? []).map((b) => { const t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i); return new Promise((ok, erro) => { ctx.decodeAudioData(u.buffer, ok, erro); }); })).catch(() => []));
   return prontos.get(animal);
@@ -106,7 +106,15 @@ let areia = null;
 const VOZ = { feitico: [['sine', 520, 980, .7, .1], ['triangle', 780, 1470, .6, .07, .12], ['sine', 1040, 1960, .5, .05, .26]], lanca: [['ar', 500, 3200, .35, .6], ['sine', 300, 1300, .3, .16]], fumaca: [['ar', 900, 220, 1.6, .7], ['sine', 180, 70, .5, .22]], corda: [['ar', 1600, 600, .3, .4], ['triangle', 210, 150, .22, .12, .1]], salto: [['ar', 400, 1500, .4, .6]], pouso: [['sine', 130, 38, .38, .6], ['ar', 700, 160, .3, .6]], peito: [['sine', 150, 62, .17, .6], ['ar', 420, 180, .08, .3]], espada: [['ar', 2600, 6200, .24, .5], ['triangle', 2300, 3100, .16, .04]], golpe: [['sine', 160, 40, .5, .5], ['ar', 5200, 900, .4, .6], ['triangle', 1900, 1500, .6, .09]], grito: [['sawtooth', 150, 210, .6, .12], ['ar', 700, 1300, .8, .5], ['triangle', 2400, 2900, .9, .05, .1]],
   agua: [['ar', 900, 260, .5, .9], ['ar', 2600, 900, .35, .4, .08], ['sine', 240, 70, .3, .25]], laser: [['sawtooth', 1900, 260, .16, .075], ['sine', 900, 180, .2, .12], ['ar', 5200, 1800, .1, .22]], faisca: [['ar', 6200, 2600, .12, .4], ['square', 1300, 420, .07, .05]], corte: [['ar', 900, 3400, .22, .8], ['triangle', 320, 120, .16, .1]], machado: [['ar', 2400, 500, .16, .7], ['square', 190, 60, .16, .16]], giro: [['ar', 500, 1500, .5, .6], ['ar', 700, 1900, .5, .5, .5], ['ar', 700, 1900, .5, .5, 1.05], ['ar', 700, 1500, .6, .45, 1.6], ['sine', 140, 260, 2.2, .1]], chute: [['ar', 300, 900, .2, .6], ['sine', 150, 45, .22, .35, .2]], quebra: [['ar', 5200, 1200, .4, .6], ['triangle', 1500, 300, .4, .12]], recarga: [['square', 500, 700, .06, .05], ['ar', 2600, 3200, .08, .3, .5], ['square', 700, 1100, .08, .06, 1.4]], nasce: [['sine', 260, 1040, .7, .14], ['triangle', 520, 1560, .6, .07, .15]],
   bola0: [['sawtooth', 420, 120, .28, .1], ['ar', 900, 300, .3, .5]], bola1: [['triangle', 1500, 700, .22, .16], ['ar', 4200, 2600, .16, .25]], bola2: [['square', 1900, 240, .13, .07], ['ar', 6000, 3000, .09, .35]], bola3: [['ar', 700, 1900, .3, .7]], acerto: [['square', 240, 70, .13, .12], ['ar', 1800, 500, .12, .5]], parede: [['ar', 1400, 400, .1, .3]], escudo: [['sine', 330, 760, .3, .22], ['triangle', 660, 990, .3, .08]], impulso: [['ar', 500, 2600, .34, .7], ['sine', 260, 620, .26, .12]], onda: [['sine', 170, 42, .6, .42], ['ar', 1100, 180, .5, .8]], pegou: [['triangle', 660, 660, .1, .2], ['triangle', 990, 990, .22, .2, .1]], ponto: [['triangle', 523, 523, .12, .22], ['triangle', 659, 659, .12, .22, .12], ['triangle', 784, 784, .4, .24, .24]], torcida: [['ar', 900, 1500, 1.9, .55], ['ar', 1700, 1100, 1.5, .3, .15]] };
+// gravações curtas dos golpes: [arquivo, volume, intervalo mínimo em ms]. Enquanto o arquivo não chega, vale o som feito na hora
+const GRAVADO = { laser: ['laser', .9, 60], faisca: ['acerto', .8, 90], machado: ['machado', .8, 110], estouro: ['estouro', .9, 160] }, gravados = {}, tocouEm = {};
+export function prepararGolpes() { if (!ctx) return; for (const k in GRAVADO) gravados[k] ??= fetch(`modelos/som-${GRAVADO[k][0]}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, erro) => { ctx.decodeAudioData(b, ok, erro); })).then((b) => (gravados[k] = b)).catch(() => { delete gravados[k]; }); }
+function gravacao(nome, volume, lado) {
+  const b = gravados[nome]; if (!b?.duration) { prepararGolpes(); return false; } const h = performance.now(), [, v, min] = GRAVADO[nome]; if (h - (tocouEm[nome] ?? -999) < min) return true; tocouEm[nome] = h;
+  const f = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.(); f.buffer = b; f.playbackRate.value = .95 + Math.random() * .1; g.gain.value = volume * v; f.connect(g); if (p) { p.pan.value = Math.max(-.8, Math.min(.8, lado)); g.connect(p); p.connect(saida); } else g.connect(saida); f.start(); tocados[`g_${nome}`] = (tocados[`g_${nome}`] || 0) + 1; return true;
+}
 export function magia(nome, volume, lado = 0) {
+  if (GRAVADO[nome] && ctx && ligado && ctx.state === 'running' && volume >= .02 && gravacao(nome, volume, lado)) return;
   if (!ctx || !ligado || ctx.state !== 'running' || volume < .02 || !VOZ[nome]) return;
   if (!areia) { const n = ctx.sampleRate * 2, d = (areia = ctx.createBuffer(1, n, ctx.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
   const sai = ctx.createStereoPanner?.() ?? ctx.createGain(); if (sai.pan) sai.pan.value = Math.max(-.8, Math.min(.8, lado)); sai.connect(saida);

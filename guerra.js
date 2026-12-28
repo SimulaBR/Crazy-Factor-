@@ -1,11 +1,12 @@
 // Bandeira cósmica no celular: guerreiros, rifle a laser, machado, escudo de poeira e os botões. As regras ficam em cosmica.js.
 import * as THREE from 'three';
-import * as T from './cosmica.js?v=261228135043';
-import { trocarPeca } from './pecas3d.js?v=261228135043';
-import { encaixar, pendurar, acender, CANO, LAMINA } from './armas.js?v=261228135043';
-import { brilho } from './arena.js?v=261228135043';
-import { mundoEstacao, ondas, mapaDe, LADO } from './estacao3d.js?v=261228135043';
-import { criarCampo, CORES_EQUIPE } from './campo.js?v=261228135043';
+import * as T from './cosmica.js?v=261228143822';
+import { trocarPeca } from './pecas3d.js?v=261228143822';
+import { encaixar, pendurar, acender, CANO, LAMINA } from './armas.js?v=261228143822';
+import { brilho } from './arena.js?v=261228143822';
+import { mundoEstacao, ondas, mapaDe, LADO } from './estacao3d.js?v=261228143822';
+import { criarCampo, CORES_EQUIPE } from './campo.js?v=261228143822';
+import * as Trilha from './trilha.js?v=261228143822';
 const PI = Math.PI, G = T.GENTE, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), TIMES = ['Vermelho', 'Azul'], DOTIME = ['do vermelho', 'do azul'], LASER = [new THREE.Color('#ff7a5c'), new THREE.Color('#6fb4ff')], COSMOS = ['#b78bff', '#7fd8ff', '#ff9ae0', '#ffe9b0', '#8f6bff'].map((c) => new THREE.Color(c));
 const DES = { rifle: '<path d="M1 9h13l1-2h3v2h5v3h-4l1 6h-4l-1.500-4H11l-1 2H7v-2H1z"/>', machado: '<path d="M11 2h2.500v20H11zM13.500 4c3-2 6-2 9-1 1 5-1 9-5 11-.5-2-2-3-4-3zM11 5.500 6 4v5l5-1z"/>', escudo: '<path d="M12 2l8 3v6c0 5.200-3.300 9-8 11-4.700-2-8-5.800-8-11V5z"/>', giro: '<path d="M12 3a9 9 0 0 1 8.700 6.700l2-.5-2.700 5-4.700-3.200 2.400-.6A6 6 0 0 0 6.300 10L3.500 9A9 9 0 0 1 12 3zm0 18a9 9 0 0 1-8.700-6.700l-2 .5 2.700-5 4.700 3.200-2.400.6A6 6 0 0 0 17.700 14l2.800 1A9 9 0 0 1 12 21z"/>', chute: '<path d="M8 2h5l1 8 8 5c1 1 1 4-1 4H11l-4-3-4 4-2-2 6-7z"/>', recarga: '<path d="M12 4V1l5 4.500L12 10V7a5.500 5.500 0 1 0 5.500 5.500h3A8.500 8.500 0 1 1 12 4z"/>' }, svg = (k) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${DES[k]}</svg>`;
 
@@ -38,7 +39,7 @@ function maos(o) { // as duas armas em cada guerreiro
 
 function ganchos(c) {
   const { I, gente, el, bt, Som, pedir, avisar, camera, cam } = c; c.tela.classList.add('arena', 'guerra'); const eu = () => c.eu, deQuem = (id) => (id === c.id ? c.eu : gente.get(id)), todos = () => [c.eu, ...gente.values()], som = (n, p, v = .5) => { const q = p ? c.perto(p, 34) : 1; if (q > 0) Som.magia(n, v * (.25 + .75 * q)); }, v3 = new THREE.Vector3(), w3 = new THREE.Vector3(), POD = [T.RIFLE.espera, T.ESCUDO.espera, T.GIRO.espera, T.CHUTE.espera];
-  let segura = false, pd = [0, 0, 0, 0], ultima = 0, puxa = null, placaS = '', tremor = 0, festa = 0, festaEq = 0, acertou = 0, tiros = 0, stV = '', meuT = 0, recT = 0; let subiEm = 0, altoA = 1.15, altoEm = 0; const livreNaAgua = () => c.jogando() && c.meu.st === 'livre' && T.naAgua(eu().pos), ritmoSobe = (o) => { const k = o.clipes?.find((q) => q.name === 'Sair_da_Agua'); return k ? k.duration / T.SUBIR : 1; }; const caido = (o) => o.st === 'morto' || o.st === 'fora';
+  Trilha.tocar('partida'); Som.prepararGolpes(); let segura = false, pd = [0, 0, 0, 0], ultima = 0, puxa = null, placaS = '', tremor = 0, festa = 0, festaEq = 0, acertou = 0, tiros = 0, stV = '', meuT = 0, recT = 0; let subiEm = 0, altoA = 1.15, altoEm = 0; const livreNaAgua = () => c.jogando() && c.meu.st === 'livre' && T.naAgua(eu().pos), ritmoSobe = (o) => { const k = o.clipes?.find((q) => q.name === 'Sair_da_Agua'); return k ? k.duration / T.SUBIR : 1; }; const caido = (o) => o.st === 'morto' || o.st === 'fora';
   // ---------- botões
   const nomes = ['Atacar', 'Escudo', 'Giro', 'Chute'], bs = ['bola', 'escudo', 'impulso', 'onda'].map((k, i) => { const b = bt(`a-poder a-${k}`, '', () => { if (i) usar(i); }, ['E', 'Q', 'R', 'F'][i]); b.innerHTML = `${svg(['rifle', 'escudo', 'giro', 'chute'][i])}<span>${nomes[i]}</span>`; b.setAttribute('aria-label', nomes[i]); c.tela.insertBefore(b, c.mapa); return b; });
   const bTroca = bt('a-poder a-mini a-troca', '', () => trocar(), 'C'), bRec = bt('a-poder a-mini a-recarga', '', () => recarregar(), 'X'); bTroca.setAttribute('aria-label', 'Trocar de arma'); bRec.setAttribute('aria-label', 'Recarregar'); bRec.innerHTML = svg('recarga'); for (const b of [bTroca, bRec]) c.tela.insertBefore(b, c.mapa); let arrasta = null;
@@ -75,7 +76,7 @@ function ganchos(c) {
   function efeitos(l) {
     for (const [, t, ...v] of l) {
       const o = typeof v[0] === 'string' ? deQuem(v[0]) : null;
-      if (t === 'tiro') { const [id, x, z, y, k, q] = v; if (id === c.id) { if (k === 1) { acertou = performance.now(); som('faisca', null, .3); } continue; } if (o && !o.oc) { raio(o, x, y, z, k); som('laser', o.pos, .26); if (q === c.id) som('faisca', null, .4); } }
+      if (t === 'tiro') { const [id, x, z, y, k, q] = v; if (id === c.id) { if (k === 1) { acertou = performance.now(); som('faisca', null, .3); } continue; } if (o && !o.oc) { raio(o, x, y, z, k); som('laser', o.pos, .26); if (k === 1) som('faisca', q === c.id ? null : { x, y, z }, q === c.id ? .4 : .22); } }
       if (!o && t !== 'festa') continue;
       if (t === 'corte' && v[0] !== c.id) { cortar(o); som('corte', o.pos, .4); }
       if (t === 'giro') { som('giro', o.pos, .6); o.giroEm = performance.now(); }
@@ -84,7 +85,7 @@ function ganchos(c) {
       if (t === 'quebra') { som('quebra', o.pos, .5); anel(o.pos.x, o.pos.y + .8, o.pos.z, 2, '#7fd8ff', 380); chuva(o.pos, 34, 5, 2.6, .7); }
       if (t === 'sangra') { const k = v[1]; claro(o.pos.x, o.pos.y + 1.1, o.pos.z, k === 2 ? COSMOS[1] : k === 3 ? '#ffe0a0' : COSMOS[0], 2, 200); chuva(o.pos, k === 2 ? 8 : 13, 3.4, 2, .6); som(k === 2 ? 'escudo' : 'machado', o.pos, .4); if (o === c.eu) tremor = Math.max(tremor, .5); }
       if (t === 'rouba') { const q = deQuem(v[1]); if (q) for (let i = 0; i < 9; i++) po.solta(o.pos.x + sorte(.4), o.pos.y + 1 + sorte(.5), o.pos.z + sorte(.4), sorte(2), 1 + Math.random() * 2, sorte(2), .55 + Math.random() * .3, i % 2 ? COSMOS[2] : new THREE.Color('#5dff9a'), .1, { alvo: q }); }
-      if (t === 'cai') { som('onda', o.pos, .3); if (v[1] === c.id) { acertou = performance.now() + 250; som('ponto', null, .22); avisar(`Você eliminou ${o.n}!`, 1700); } if (o === c.eu) { const q = deQuem(v[1]); if (q) avisar(`${q.n} eliminou você.`, 2600); } }
+      if (t === 'cai') { som('estouro', o.pos, .42); if (v[1] === c.id) { acertou = performance.now() + 250; som('ponto', null, .22); avisar(`Você eliminou ${o.n}!`, 1700); } if (o === c.eu) { const q = deQuem(v[1]); if (q) avisar(`${q.n} eliminou você.`, 2600); } }
       if (t === 'nasce') { som('nasce', o.pos, .5); anel(o.pos.x, o.pos.y, o.pos.z, 2, CORES_EQUIPE[o.eq], 700); chuva(o.pos, 30, 1.2, 4.5, 1); if (o !== c.eu) o.pos.y = T.altura(o.pos.x, o.pos.z, 1); }
       if (t === 'agua') respinga(o); if (t === 'pousa') { poeira(o.pos); som('chute', o.pos, .25); } if (t === 'sobe') o.sobeEm = performance.now();
       if (t === 'festa') { const b = T.BASES[v[0]]; for (let i = 0; i < 9; i++) claro(b.x + Math.cos(i * .7) * 2.4, 1.6 + (i % 3) * 1.1, b.z + Math.sin(i * .7) * 2.4, i % 2 ? '#ffffff' : CORES_EQUIPE[v[0]], 3, 500 + i * 90); anel(b.x, b.y, b.z, 7, CORES_EQUIPE[v[0]], 900); som('ponto', null, .6); som('torcida', null, .5); festa = performance.now() + 3200; festaEq = v[0]; }
@@ -140,7 +141,7 @@ function ganchos(c) {
       for (const eq of [0, 1]) { const d = el('div', `t${eq}`), h = el('header'); h.append(el('b', '', TIMES[eq]), el('strong', '', String(c.G.pt[eq]))); d.append(h); for (const q of r.filter((x) => x.eq === eq).sort((x, y) => y.ponto - x.ponto || y.der - x.der)) { const p = el('p', q.id === c.id ? 'eu' : ''); p.append(el('span', '', `${q.nome}${q.saiu ? '' : ' (saiu)'}`), el('i', '', G[q.el]?.nome ?? ''), el('em', '', `${q.ponto} ${q.ponto === 1 ? 'ponto' : 'pontos'}, ${q.der} elimin.`)); d.append(p); } l.append(d); }
       fim.moedas = el('p', 'i-ganho', local ? 'No treino não vale nada.' : `Você ganhou ${e?.moedas ?? 0} moedas.`); const bz = el('div', 'i-botoes'); bz.append(bt('', 'Sair', () => sair()), bt('forte', local ? 'Treinar de novo' : 'Jogar outra', () => sair(true))); fim.replaceChildren(el('h2', '', t), fim.moedas, l, bz);
     },
-    limpar() { festa = 0; po.limpa(); for (const l of [I.raios, I.clarao, I.aneis, I.rastros]) for (const o of l) { o.visible = false; if (o.l) { o.l.length = 0; o.dono = null; } } },
+    limpar() { Trilha.parar('partida'); festa = 0; po.limpa(); for (const l of [I.raios, I.clarao, I.aneis, I.rastros]) for (const o of l) { o.visible = false; if (o.l) { o.l.length = 0; o.dono = null; } } },
     quadro(h, dt) {
       po.passo(dt); po.m.material.uniforms.alt.value = c.tamanho()[1] * Math.min(2, devicePixelRatio); for (const g of I.raios) if (g.visible) { const t = (h - g.em) / 150; if (t >= 1) g.visible = false; else { const k = Math.min(1, t * 3), f = Math.max(0, t * 1.5 - .5); g.children.forEach((m) => { m.scale.z = Math.max(.01, g.d * (k - f)); m.position.z = g.d * f; }); g.n.material.opacity = 1 - t; g.h.material.opacity = .7 * (1 - t); g.v.material.opacity = .42 * (1 - t); } }
       for (const s of I.clarao) if (s.visible) { const t = (h - s.em) / s.dura; if (t >= 1) s.visible = false; else { s.scale.setScalar(s.t * (.35 + .65 * Math.sqrt(t))); s.material.opacity = 1 - t; } } for (const g of I.aneis) if (g.visible) { const t = (h - g.em) / g.dura; if (t >= 1) g.visible = false; else { const r = g.raio * (1 - (1 - t) ** 3); g.scale.setScalar(Math.max(.01, r)); g.a.material.opacity = 1 - t; g.b.material.opacity = .32 * (1 - t); } }
@@ -159,5 +160,5 @@ function ganchos(c) {
   };
   function pintarPlaca() { const { pt, b } = c.G, s = JSON.stringify([pt, b.map((q) => q[0])]); if (s === placaS) return; placaS = s; for (const eq of [0, 1]) { lados[eq].n.textContent = pt[eq]; lados[eq].s.textContent = { base: 'Na base', mao: 'Roubada', chao: 'No chão' }[b[eq][0]]; lados[eq].d.dataset.st = b[eq][0]; } I.placar(pt[0], pt[1], c.G.o ? 'PONTO DE OURO' : 'BANDEIRA CÓSMICA'); }
 }
-const modo = { T, mundo: montar, motor: () => T.criarCosmica(), mapa: mapaDe, lado: LADO, ganchos, maos, queda: true, andares: true, fundo: -5, miniK: 2.1, faixa: .62, corDe: (o) => (o.eq ? 'azul' : 'vermelho'), vazio: { pt: [0, 0], b: [['base', -47, 0, .8], ['base', 47, 0, .8]], o: 0 }, meuVazio: { el: -1, bd: 0, vi: 100, am: 0, ba: T.RIFLE.pente, re: 0, gi: 0, pd: [0, 0, 0, 0] }, nome: 'Bandeira cósmica', principal: '', saida: '', perguntaSair: 'Sair da partida?', perde: 'Quem sai antes do fim não ganha moedas.', chegando: '', ficou: '', copas: [] };
+const modo = { T, mundo: montar, motor: () => T.criarCosmica(), mapa: mapaDe, lado: LADO, ganchos, maos, queda: true, andares: true, fundo: -5, miniK: 2.1, faixa: .62, corDe: (o) => (o.eq ? 'azul' : 'vermelho'), vazio: { pt: [0, 0], b: [['base', -47, 0, .8], ['base', 47, 0, .8]], o: 0 }, meuVazio: { el: -1, bd: 0, vi: 100, am: 0, ba: T.RIFLE.pente, re: 0, gi: 0, pd: [0, 0, 0, 0] }, nome: 'Bandeira cósmica', trilha: Trilha, principal: '', saida: '', perguntaSair: 'Sair da partida?', perde: 'Quem sai antes do fim não ganha moedas.', chegando: '', ficou: '', copas: [] };
 export const criarGuerra = (ligacao, aj) => criarCampo({ ...ligacao, eu: { ...ligacao.eu, animal: 'Tripulante' } }, aj, modo);
