@@ -1,6 +1,6 @@
 // Personagens Lendários: o que aparece junto das animações deles. É só enfeite: não esconde, não machuca e não muda a partida.
 import * as THREE from 'three';
-import { trocarPeca } from './pecas3d.js?v=261228124521';
+import { trocarPeca } from './pecas3d.js?v=261228124915';
 const PI = Math.PI, V = () => new THREE.Vector3();
 export const LENDAS = {
   Mago: { botao: 'Magia', ritmo: 1, transicao: .2 },

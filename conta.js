@@ -1,14 +1,14 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228124521';
-import { medalha, oficial, NIVEL } from './selos.js?v=261228124521';
-import { Voz, abrir as abrirSom } from './voz.js?v=261228124521';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228124521';
-import { CORES } from './trocaCor.js?v=261228124521';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228124521';
-import { comoJogar, antesDeJogar } from './ajuda.js?v=261228124521';
-import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228124521';
-import * as S from './servidor.js?v=261228124521';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228124521';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228124915';
+import { medalha, oficial, NIVEL } from './selos.js?v=261228124915';
+import { Voz, abrir as abrirSom } from './voz.js?v=261228124915';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228124915';
+import { CORES } from './trocaCor.js?v=261228124915';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228124915';
+import { comoJogar, antesDeJogar } from './ajuda.js?v=261228124915';
+import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228124915';
+import * as S from './servidor.js?v=261228124915';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228124915';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
