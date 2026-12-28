@@ -1,22 +1,23 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227222841';
-import { trocarCor, CORES } from './trocaCor.js?v=261227222841';
-import { montarNave } from './nave.js?v=261227222841';
-import * as N from './mapa.js?v=261227222841';
-import { clone } from './lib/SkeletonUtils.js?v=261227222841';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227222841';
-import { Rede, LIMITE } from './rede.js?v=261227222841';
-import * as R from './partida.js?v=261227222841';
-import { MUSICAS } from './radio.js?v=261227222841';
-import * as Som from './audio.js?v=261227222841';
-import { Voz } from './voz.js?v=261227222841';
-import { criarIlha } from './ilha.js?v=261227222841';
-import { criarPlaneta } from './planeta.js?v=261227222841';
-import { criarArena } from './arena.js?v=261227222841';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227222841';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227231050';
+import { trocarCor, CORES } from './trocaCor.js?v=261227231050';
+import { montarNave } from './nave.js?v=261227231050';
+import * as N from './mapa.js?v=261227231050';
+import { clone } from './lib/SkeletonUtils.js?v=261227231050';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227231050';
+import { Rede, LIMITE } from './rede.js?v=261227231050';
+import * as R from './partida.js?v=261227231050';
+import { MUSICAS } from './radio.js?v=261227231050';
+import * as Som from './audio.js?v=261227231050';
+import { Voz } from './voz.js?v=261227231050';
+import { criarIlha } from './ilha.js?v=261227231050';
+import { criarPlaneta } from './planeta.js?v=261227231050';
+import { criarArena } from './arena.js?v=261227231050';
+import { criarLendas, LENDAS, OCIOSO, GESTO, PARADO_DEMAIS, ESPERA_GESTO } from './lendas.js?v=261227231050';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227231050';
 
 const $ = (id) => document.getElementById(id);
-const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
+const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo'], ['Mago', 'Mago'], ['Gorila', 'Gorila'], ['Samurai', 'Samurai']];
 const GESTOS = [
   ['Conversar_1', 'Conversar'], ['Gesticular_Digitando', 'Falar no chat'], ['Segurar_e_Olhar', 'Olhar uma pista'],
   ['Entregar', 'Entregar'], ['Receber', 'Receber'], ['Pegar_do_Chao', 'Pegar do chão'], ['Consertar', 'Consertar'],
@@ -234,7 +235,7 @@ function moverCamera(dt) {
   local = nave.mostrar(p, jogador.andar, jogador.sobe, null, false);
   if (menu && vitrine) {
     vitrine.t += dt; jogador.grupo.visible = vitrine.lado > 0; vitrine.x += (Math.abs(vitrine.lado) - vitrine.x) * (1 - Math.exp(-dt * 7)); if (!vitrine.puxa) vitrine.giro *= Math.exp(-dt * .5);
-    if (vitrine.t > 7) { vitrine.t = -3.4; jogador.gesto = 'Conversar_1'; tocar('Conversar_1', { transicao: .35 }); } else if (vitrine.t > 0 && jogador.gesto) jogador.gesto = '';
+    if (vitrine.t > (lendaDe(jogador) ? 3 : 7)) { const l = lendaDe(jogador) && jogador.clipes.find((c) => c.name === OCIOSO); vitrine.t = l ? -l.duration : -3.4; jogador.gesto = l ? OCIOSO : 'Conversar_1'; tocar(jogador.gesto, { transicao: .35, umaVez: !!l }); } else if (vitrine.t > 0 && jogador.gesto) jogador.gesto = '';
     const [vx, vz] = VITRINE, d = 3.9, larg = 2 * d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; jogador.pos.set(vx, 0, vz); jogador.andar = 0; jogador.rumo = vitrine.giro;
     camera.position.set(vx, 1.35, vz + d); camera.lookAt(vx, .9, vz); camera.translateX((.5 - vitrine.x) * larg); cam.foco.set(vx, 1.45, vz); return;
   }
@@ -413,6 +414,7 @@ addEventListener('keydown', (e) => {
   if (k === 'e' || k === ' ') agir();
   if (k === 'c') trocarCamera();
   if (k === 'l') trocarLanterna();
+  if (k === 'b') $('btLenda').click();
   if (k === 'm') $('btMapa').click();
 });
 addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
@@ -1072,7 +1074,7 @@ $('btCamera').addEventListener('click', trocarCamera);
 
 $('btMov').addEventListener('click', () => { const m = $('movs'); m.hidden = !m.hidden; $('btMov').setAttribute('aria-expanded', String(!m.hidden)); });
 const PROIBIDOS = new Set(['Facada', 'Cair_no_Chao', 'Levantar', 'Morrer', 'Gravidade_Zero']);
-const UMA = new Set(['Boca_Guardar', 'Boca_Tirar', 'Duto_Abrir', 'Duto_Entrar', 'Duto_Sair', 'Entregar', 'Receber', 'Pegar_do_Chao', 'Facada', 'Cair_no_Chao', 'Levantar', 'Morrer', 'Escalar_Caixa', 'Aterrissar', 'Pegar_no_Alto', 'Caixa_Pegar', 'Caixa_Soltar']);
+const UMA = new Set([OCIOSO, GESTO, 'Boca_Guardar', 'Boca_Tirar', 'Duto_Abrir', 'Duto_Entrar', 'Duto_Sair', 'Entregar', 'Receber', 'Pegar_do_Chao', 'Facada', 'Cair_no_Chao', 'Levantar', 'Morrer', 'Escalar_Caixa', 'Aterrissar', 'Pegar_no_Alto', 'Caixa_Pegar', 'Caixa_Soltar']);
 for (const [id, nome] of GESTOS) {
   const b = document.createElement('button'); b.textContent = nome; if (PROIBIDOS.has(id)) b.className = 'forajogo';
   b.addEventListener('click', () => { if (!jogador.ocupado && !travado() && !fantasma() && jogador.andar !== N.NO_DUTO) { tocar(id, { umaVez: UMA.has(id) }); jogador.gesto = id; } $('movs').hidden = true; $('btMov').setAttribute('aria-expanded', 'false'); });
@@ -1149,7 +1151,7 @@ let meuNome = '', salaAtual = '', chegada = Date.now(), jaEntrou = false, enviad
 const outros = new Map();
 const num = (v, min, max, p = 0) => (Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : p);
 const arred = (v) => Math.round(v * 100) / 100;
-const NOMES_ANIM = new Set(['Boca_Guardar', 'Boca_Tirar', 'Parado', 'Andar', 'Correr', 'Digitar_Painel', 'Flutuar', 'Andar_Segurando', 'Carrinho_Empurrar', 'Carrinho_Parado', 'Lanterna_Andando', 'Lanterna_Parado', 'Escalar_Caixa', 'Aterrissar', 'Pegar_no_Alto', 'Caixa_Parado', 'Caixa_Pegar', 'Caixa_Soltar', 'Carregar_Caixa_Andando', 'Puxar_do_Chao', 'Escada_Subir', 'Escada_Descer', 'Duto_Abrir', 'Duto_Entrar', 'Duto_Sair', ...GESTOS.map(([id]) => id)]);
+const NOMES_ANIM = new Set([OCIOSO, GESTO, 'Boca_Guardar', 'Boca_Tirar', 'Parado', 'Andar', 'Correr', 'Digitar_Painel', 'Flutuar', 'Andar_Segurando', 'Carrinho_Empurrar', 'Carrinho_Parado', 'Lanterna_Andando', 'Lanterna_Parado', 'Escalar_Caixa', 'Aterrissar', 'Pegar_no_Alto', 'Caixa_Parado', 'Caixa_Pegar', 'Caixa_Soltar', 'Carregar_Caixa_Andando', 'Puxar_do_Chao', 'Escada_Subir', 'Escada_Descer', 'Duto_Abrir', 'Duto_Entrar', 'Duto_Sair', ...GESTOS.map(([id]) => id)]);
 
 function sentar() {
   const a = Math.floor(Math.random() * LIMITE) / LIMITE * Math.PI * 2;
@@ -1218,7 +1220,7 @@ function atualizarOutro(id, d) {
 function animarOutro(o) {
   if (!o.corpo || !o.quer || o.quer[1] === o.vezes) return;
   const [nome, vezes, ritmo] = o.quer; o.vezes = vezes;
-  tocarEm(o, nome, { ritmo, umaVez: UMA.has(nome), ...(o.atual.startsWith('Duto_') || nome === 'Duto_Sair' ? { transicao: 0 } : {}) });
+  tocarEm(o, nome, { ritmo, umaVez: UMA.has(nome), ...(o.atual.startsWith('Duto_') || nome === 'Duto_Sair' ? { transicao: 0 } : nome === GESTO ? { transicao: LENDAS[lendaDe(o)]?.transicao } : {}) });
 }
 // cor única: quem chegou primeiro fica com ela
 const pessoas = () => [...outros.values()].filter((o) => !o.bot);
@@ -2022,6 +2024,25 @@ function moverLanternas() {
   [usa.has(jogador) ? jogador : null, perto_].forEach((o, i) => { const l = refletores[i]; l.intensity = o ? 7 + 15 * visao : 0; if (!o) return; const m = lanternas.get(o).position, s = Math.sin(o.rumo), c = Math.cos(o.rumo); l.position.set(m.x + s * .25, m.y + .15, m.z + c * .25); l.target.position.set(m.x + s * 6, m.y - .35, m.z + c * 6); });
 }
 
+// ---------- Lendários: animação de quem fica parado, o gesto do botão e o que aparece junto
+const lendaDe = (o) => (o.clipes?.some((c) => c.name === GESTO) ? o.corpo?.getObjectByProperty('isSkinnedMesh', true)?.name : ''), lendas = criarLendas({
+  cena, som: (n, o, f) => { if (o === jogador) return menu ? 0 : Som.magia(n, f * .5); const [v, l] = chegada_(o.pos, 13); Som.magia(n, v * f * .6, l); },
+  teto(o) { const p = o.pos, a = N.andarDe(p.y), e = N.espacoEm(p.x, p.z, a, .6); return !e || e.fora ? null : { y: N.yDo(a) + N.ALTURA, x0: e.x0, x1: e.x1, z0: e.z0, z1: e.z1 }; },
+});
+let gestoEm = 0, mexeuEm = performance.now();
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { mexeuEm = performance.now(); if (jogador.gesto === OCIOSO) jogador.gesto = ''; }, true);
+const podeGesto = () => { const j = jogador; return !menu && !j.ocupado && !travado() && !fantasma() && !preso() && !falando && !j.sobe && !j.duto && !j.caixa && !j.armario && !j.passageiro && !j.tombo && !j.ir && !tarefaAberta && j.andar !== N.NO_DUTO && carro.q !== eu() && R.maosLivres(J, eu()) && R.caixaDe(J, eu()) < 0 && !semPeso(eu(), j.pos) && !N.naCabine(j.pos.x, j.pos.z); };
+$('btLenda').addEventListener('click', () => { const l = LENDAS[lendaDe(jogador)]; if (!l || !podeGesto() || agoraS() < gestoEm) return; gestoEm = agoraS() + ESPERA_GESTO; jogador.gesto = GESTO; tocar(GESTO, { umaVez: true, ritmo: l.ritmo, transicao: l.transicao }); });
+function moverLendas(dt) {
+  const j = jogador, n = lendaDe(j), l = LENDAS[n], b = $('btLenda'), v = !!l && !menu && !fantasma() && !preso() && !travado() && !j.armario && j.andar !== N.NO_DUTO; if (b.hidden === v) b.hidden = !v;
+  if (v) { const f = Math.ceil(gestoEm - agoraS()), t = f > 0 ? String(f) : l.botao, s = b.lastElementChild; if (s.textContent !== t) s.textContent = t; b.disabled = f > 0; }
+  if (l) {
+    const a = j.acoes[j.atual], h = performance.now(); if (j.gesto === GESTO || j.gesto === OCIOSO) { mexeuEm = h; if (j.atual !== j.gesto || a && a.time >= a.getClip().duration - .06) j.gesto = ''; }
+    else if (!/^(Lanterna_)?Parado$/.test(j.atual)) mexeuEm = h; else if (h - mexeuEm > (menu ? 12 : PARADO_DEMAIS) * 1000 && (menu || podeGesto())) { j.gesto = OCIOSO; tocar(OCIOSO, { umaVez: true, transicao: .35 }); }
+  }
+  lendas.passo(j, dt); for (const o of outros.values()) lendas.passo(o, dt); lendas.fim(dt);
+}
+
 // a faca só aparece na mão durante o golpe
 let facaModelo = null;
 baixar('Faca').then((g) => { facaModelo = g.scene; comSombra(facaModelo); }).catch((e) => console.warn('faca não carregou', e));
@@ -2452,7 +2473,7 @@ function passo(dt) {
   if (j.passageiro && J.pg !== eu()) { j.passageiro = false; if (!travado() && !preso() && !alma) { const p = { x: carro.x + Math.cos(carro.rumo) * 1.45, z: carro.z - Math.sin(carro.rumo) * 1.45 }; N.colidir(p, RAIO, j.andar); j.pos.x = p.x; j.pos.z = p.z; } tocar('Parado', { transicao: .25 }); }
   j.grupo.position.copy(j.pos); j.grupo.rotation.y = j.rumo; erguer(j, eu(), dt);
   j.mix?.update(dt); tentaculos(j); if (alma) j.fasePe = null; else passos(j, true); for (const c of corpos.values()) c.mix?.update(dt);
-  moverElevador(dt); rodarPartida(dt); moverRobos(dt); moverSacos(); moverFogo(dt); moverExtintores(); moverArmarios(); moverRadios(); moverCaixas(); moverOutros(dt); transmitir(dt); sonsDeFala();
+  moverElevador(dt); rodarPartida(dt); moverRobos(dt); moverSacos(); moverFogo(dt); moverExtintores(); moverArmarios(); moverRadios(); moverCaixas(); moverOutros(dt); moverLendas(dt); transmitir(dt); sonsDeFala();
   const mexendo = [...outros.values()].filter((o) => o.corpo && /^Duto_/.test(o.atual)).map((o) => ({ x: o.pos.x, z: o.pos.z, andar: N.andarDe(o.pos.y) }));
   if (j.duto && (j.duto.sai || j.duto.t > .9)) mexendo.push({ x: j.pos.x, z: j.pos.z, andar: j.andar });
   nave.mexerGrades(mexendo); if (souDono && !online && N.comportas()) enviado = '';

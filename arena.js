@@ -1,9 +1,10 @@
 // Pega a bandeira no celular: desenha a arena, os poderes e os botões. As regras ficam em bandeira.js.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227222841';
-import * as T from './bandeira.js?v=261227222841';
-import { trocarPeca } from './pecas3d.js?v=261227222841';
-import { criarCampo, CORES_EQUIPE } from './campo.js?v=261227222841';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227231050';
+import * as T from './bandeira.js?v=261227231050';
+import { trocarPeca } from './pecas3d.js?v=261227231050';
+import { GIRO } from './lendas.js?v=261227231050';
+import { criarCampo, CORES_EQUIPE } from './campo.js?v=261227231050';
 const PI = Math.PI, EL = T.ELEMENTOS, sorteador = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), TIMES = ['Vermelho', 'Azul'], DOTIME = ['do vermelho', 'do azul'];
 const ICONE = { bola: '<circle cx="14.5" cy="12" r="6"/><path d="M8 7.5H3M7 12H1.5M8 16.5H3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>', escudo: '<path d="M12 2l8 3v6c0 5.2-3.300 9-8 11-4.700-2-8-5.800-8-11V5z"/>', impulso: '<path d="M4 4l8 8-8 8V4zM12 4l8 8-8 8V4z"/>', onda: '<circle cx="12" cy="12" r="3.600"/><g fill="none" stroke="currentColor" stroke-width="2.200"><circle cx="12" cy="12" r="6.800"/><circle cx="12" cy="12" r="10.200" opacity=".55"/></g>',
   fogo: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.500-4.500 2.500-6 .5 1.500 1 2.500 2 3C11 8 10.500 5 12 2z"/>', gelo: '<g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 2v20M3.300 7l17.400 10M3.300 17L20.700 7M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500"/></g>', raio: '<path d="M14 1L4 14h6l-2 9 11-14h-7z"/>', vento: '<g fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"><path d="M2 8h11a3 3 0 1 0-3-3M2 12h16a3 3 0 1 1-3 3M2 16h8a3 3 0 1 1-3 3"/></g>' }, svg = (k) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONE[k]}</svg>`;
@@ -138,7 +139,7 @@ function ganchos(c) {
     fase() { escolha.hidden = c.G.f !== 'escolha' && c.G.f !== 'espera'; if (c.G.f === 'jogo') { cam.giro = eu().rumo + PI; cam.dist = 6; } }, textoFase: () => '', dentro: () => null, fazendo: () => [0, ''],
     animar(o, vel, h, toca) {
       if (o.st === 'voa') { toca(o, 'Cair_no_Ar', { transicao: .1 }); return true; } if (o.st === 'gelo') return true; if (o.st !== 'livre' && o.st !== 'fora') return false; if (h < festa && o.eq === festaEq && vel < .4 && !o.bd) { toca(o, 'Gesticular_Digitando', { ritmo: 2 }); o.pula = 1; return true; } o.pula = 0;
-      const t = h < (o.ondaAte ?? 0) ? 'Onda_' : h < (o.magiaAte ?? 0) || o.bd ? 'Magia_' : '', v = o === c.eu ? vel : vel * 1.02; if (!t && o.eq === undefined) return false; if (v > 2.4) toca(o, t ? `${t}Correndo` : 'Correr', { ritmo: 1.38 * Math.min(1.5, v / 3.6), transicao: t ? .08 : .16 }); else if (v > .25) toca(o, t ? `${t}Andando` : 'Andar', { ritmo: v / .75, transicao: .12 }); else toca(o, t ? `${t}Parado` : 'Parado', { transicao: .12 }); return true;
+      const t = h < (o.ondaAte ?? 0) ? 'Onda_' : h < (o.magiaAte ?? 0) || o.bd ? 'Magia_' : '', v = o === c.eu ? vel : vel * 1.02; if (!t && o.eq === undefined) return false; if (o.esc && h >= (o.ondaAte ?? 0) && h >= (o.magiaAte ?? 0) && o.clipes.some((x) => x.name === GIRO)) { toca(o, GIRO, { ritmo: 1.15, transicao: .12 }); return true; } if (v > 2.4) toca(o, t ? `${t}Correndo` : 'Correr', { ritmo: 1.38 * Math.min(1.5, v / 3.6), transicao: t ? .08 : .16 }); else if (v > .25) toca(o, t ? `${t}Andando` : 'Andar', { ritmo: v / .75, transicao: .12 }); else toca(o, t ? `${t}Parado` : 'Parado', { transicao: .12 }); return true;
     },
     ferramenta(o) {
       const h = performance.now(), k = el_(o), on = c.jogando() && o.st !== 'fora'; for (const g of o.luvas ?? []) { g.visible = true; g.luz.visible = k >= 0; if (k >= 0) { g.luz.material.color.copy(COR3[k]); g.luz.scale.setScalar(.5 + Math.sin(h / 160) * .05 + (h < (o.magiaAte ?? 0) || h < (o.ondaAte ?? 0) ? .55 : 0)); } }

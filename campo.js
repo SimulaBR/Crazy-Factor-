@@ -1,6 +1,7 @@
 // O que os eventos ao ar livre têm em comum: gente, equipes, nave, taco, câmera, mapa e placar. Cada evento entra com o seu mundo e os seus ganchos.
 import * as THREE from 'three';
-import { trocarPeca } from './pecas3d.js?v=261227222841';
+import { criarLendas, OCIOSO, PARADO_DEMAIS } from './lendas.js?v=261227231050';
+import { trocarPeca } from './pecas3d.js?v=261227231050';
 const PI = Math.PI, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const CORES_EQUIPE = ['#ff5a3c', '#2f8fff', '#35c46a', '#ffc21a', '#c05cff', '#ff7ac0', '#18c9c9', '#ff9a3a', '#9ad33a', '#8a6bff', '#d9d9d9', '#b5774a', '#ff4a7a', '#58a8a0', '#e8e05a', '#6f7dff'];
 const NOME_EQUIPE = ['Vermelha', 'Azul', 'Verde', 'Amarela', 'Roxa', 'Rosa', 'Ciano', 'Laranja', 'Limão', 'Violeta', 'Branca', 'Marrom', 'Carmim', 'Jade', 'Dourada', 'Anil'];
@@ -41,7 +42,9 @@ export function criarCampo(ligacao, aj, modo) {
   const novo = (id, q) => { const o = { id, ...q, grupo: new THREE.Group(), pos: new THREE.Vector3(), quer: null, rumo: 0, alto: 0, st: 'livre', bau: -1, go: null, acoes: {}, atual: '', anel: null, m0: 0 }; grupo.add(o.grupo); const a = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 28), new THREE.MeshBasicMaterial({ color: CORES_EQUIPE[q.eq % 16], transparent: true, opacity: .85, depthWrite: false })); a.rotation.x = -PI / 2; a.position.y = .05; o.anel = a; o.grupo.add(a); vestir(o); return o; };
   async function vestir(o) { try { const p = await boneco(o.an); if (acaboue) return largar(p.corpo); Object.assign(o, p, { acoes: {}, atual: '' }); modo.clipes?.(o); trocarCor(o.corpo, CORES[modo.corDe?.(o) ?? o.c] ?? CORES.branco); o.grupo.add(o.corpo); if (modo.maos) { o.grupo.updateWorldMatrix(true, true); return modo.maos(o, I); } const mao = o.corpo.getObjectByName('mixamorigRightHand'); if (mao) { o.taco = I.taco(); o.pa = I.pa(); o.pedra = I.pedra?.(); const e = new THREE.Vector3(); o.grupo.updateWorldMatrix(true, true); mao.getWorldScale(e); for (const f of [o.taco, o.pa, o.pedra]) { if (!f) continue; f.visible = false; f.scale.setScalar(1 / e.x); f.position.set(0, .1 / e.x, .03 / e.x); mao.add(f); } o.pa.rotation.x = PI; o.pa.scale.multiplyScalar(1.25); } } catch (e) { console.warn('boneco', e); } }
   const eu_ = novo(eu, { n: ligacao.eu.nome, an: ligacao.eu.animal, c: ligacao.eu.cor, eq: 0 });
-  const toca = (o, nome, op = {}) => { if (o.corpo) tocarEm(o, nome, op); }, chao = (x, z) => Math.max(-.62, T.altura(x, z));
+  // Lendário parado por muito tempo faz a animação dele; cada aparelho conta sozinho
+  const lendas = criarLendas({ cena: grupo, teto: () => null, som: (n, o, f) => Som.magia(n, perto(o.pos, 14) * f * .45) }), lendario = (o) => (o.lendC === o.clipes ? o.lendV : ((o.lendC = o.clipes), (o.lendV = !!o.clipes?.some((c) => c.name === OCIOSO))));
+  const toca = (o, nome, op = {}) => { if (!o.corpo) return; if (lendario(o)) { const h = performance.now(); if (nome !== 'Parado') o.quieto = h; else { o.quieto ??= h; const a = o.acoes[OCIOSO], s = h - o.quieto; if (s > PARADO_DEMAIS * 1000) { if (o.atual !== OCIOSO) return void tocarEm(o, OCIOSO, { umaVez: true, transicao: .35 }); if (a && a.time < a.getClip().duration - .06) return; o.quieto = h; } } } tocarEm(o, nome, op); }, chao = (x, z) => Math.max(-.62, T.altura(x, z));
   const qw = new THREE.Quaternion();
   function ferramenta(o) { if (modo.maos) return X.ferramenta(o); if (!o.taco) return; const cava = o.st === 'cava'; o.pa.visible = cava && !modo.semPa; if (o.pedra) { o.pedra.visible = o.st === 'sai'; o.pedra.luz.scale.setScalar(1 + Math.sin(performance.now() / 180) * .22); } o.taco.visible = !cava && !X.maosCheias(o) && (performance.now() < (o.bateAte ?? 0) || o.st === 'livre') && G.f !== 'descida'; }
   function animar(o, dt, vel) {
@@ -89,7 +92,7 @@ export function criarCampo(ligacao, aj, modo) {
     const b = el('div', 'i-botoes'); b.append(bt('', 'Sair', () => sair())); b.append(bt('forte', ligacao.local ? 'Treinar de novo' : 'Jogar outra', () => sair(true))); fim.replaceChildren(el('h2', '', eu2?.saiu ? 'Você escapou!' : modo.ficou), fim.moedas, t, b); fim.hidden = false; mapa.hidden = falas.hidden = confirma.hidden = true;
   }
   let ganho = '';
-  function sair(outra = false, calado = false) { if (acaboue) return; acaboue = true; tela.remove(); cena.remove(grupo); for (const o of [eu_, ...gente.values()]) if (o.corpo) { o.mix?.stopAllAction(); largar(o.corpo); } for (const n of I.naves) n.g.visible = false; X.limpar(); aj.acabou(ligacao, outra, calado, G.f); }
+  function sair(outra = false, calado = false) { if (acaboue) return; acaboue = true; lendas.acabar(); tela.remove(); cena.remove(grupo); for (const o of [eu_, ...gente.values()]) if (o.corpo) { o.mix?.stopAllAction(); largar(o.corpo); } for (const n of I.naves) n.g.visible = false; X.limpar(); aj.acabou(ligacao, outra, calado, G.f); }
   // ---------- a cada quadro
   let mandaEm = 0, camY = 3;
   function mover(dt) {
@@ -113,7 +116,7 @@ export function criarCampo(ligacao, aj, modo) {
     if (acaboue) return; const h = performance.now(); if (motor) { motor.passo(dt); if ((passo.n = (passo.n ?? 0) + 1) % 4 === 0) { const q = motor.pacote('p0'); if (q) { if (q.l) for (const [id, x] of q.l) dados.set(id, { ...dados.get(id), ...x }); receber(q, dados); } } if (motor.encerrado) motor = null; }
     if (acaboue) return; mover(dt); eu_.alto = altos(eu_); cair(eu_, dt); animar(eu_, dt, eu_.vel); eu_.grupo.visible = meu.st !== 'fora'; eu_.grupo.position.set(eu_.pos.x, eu_.pos.y + eu_.alto, eu_.pos.z); eu_.grupo.rotation.y = eu_.rumo; eu_.anel.position.y = .05 - eu_.alto; ferramenta(eu_);
     for (const o of gente.values()) { const v = !o.oc && o.st !== 'fora' && !!o.quer; o.grupo.visible = v; if (!v) { o.rot.hidden = true; continue; } const x = o.pos.x, z = o.pos.z, k = 1 - Math.exp(-dt * 11); o.pos.x += (o.quer[0] - x) * k; o.pos.z += (o.quer[1] - z) * k; o.vel = (o.vel ?? 0) + (Math.hypot(o.pos.x - x, o.pos.z - z) / Math.max(dt, 1e-4) - (o.vel ?? 0)) * Math.min(1, dt * 8); o.rumo += dif(o.rumo, o.quer[2]) * k; cair(o, dt); o.alto = altos(o); animar(o, dt, o.vel); o.grupo.position.set(o.pos.x, o.pos.y + o.alto, o.pos.z); o.grupo.rotation.y = o.rumo; o.anel.position.y = .05 - o.alto; ferramenta(o); }
-    X.quadro(h, dt);
+    for (const o of [eu_, ...gente.values()]) lendas.passo(o, dt); lendas.fim(dt); X.quadro(h, dt);
     // naves: na chegada, uma por equipe por perto; na saída, uma por pessoa
     { const l = []; if (G.f === 'descida') { const e = new Map(); for (const o of [eu_, ...gente.values()]) if (o.grupo.visible) { const q = e.get(o.eq) ?? [0, 0, 0]; q[0] += o.pos.x; q[1] += o.pos.z; q[2]++; e.set(o.eq, q); } for (const q of e.values()) l.push([q[0] / q[2], q[1] / q[2], Math.max(0, 3 - falta()) ** 2 * 3]); } else for (const o of [eu_, ...gente.values()]) if (o.st === 'sai' && o.grupo.visible) l.push([o.pos.x, o.pos.z, Math.max(0, 1 - (h - (o.saiEm ?? h)) / 1500) * 22]);
       I.naves.forEach((n, i) => { const q = l[i]; n.g.visible = !!q; if (!q) return; const c = T.altura(q[0], q[1]), y = c + 12.5 + q[2]; n.g.position.set(q[0], y, q[1]); n.g.rotation.y = h / 900; n.f.visible = q[2] < 2.5; n.f.scale.y = y - c; n.f.position.y = -(y - c) / 2; }); }
