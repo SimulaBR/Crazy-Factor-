@@ -1,6 +1,6 @@
 // Base lunar: texturas, móveis e o lado de fora (chão, pedras, céu e a Terra). As salas e portas vêm do mapa.js.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227194930';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227214657';
 const PI = Math.PI, sorteador = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 export function texturasLunares(pintar) {
@@ -78,8 +78,8 @@ export function mobiliaLunar({ N, M, T, LUA, pad, porId, por, bloco, rolo, plano
   const pedra = (e, x, z, r, solida = true) => { const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position, s = sorteador(Math.round(Math.abs(x * 97 + z * 31) * 10) + 3), m = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(); if (!m.has(k)) m.set(k, .78 + s() * .4); p.setXYZ(i, p.getX(i) * m.get(k), p.getY(i) * m.get(k) * .75, p.getZ(i) * m.get(k)); } g.computeVertexNormals(); por(e, g, LUA.pedra, x, r * .32, z, 0, s() * 6); if (solida) redondo(0, x, z, r * .92); };
   const buraco = (e, x, z, r) => { const g = new THREE.TorusGeometry(r, r * .13, 7, 40); g.scale(1, 1, .7); por(e, g, LUA.pedra, x, .01, z, PI / 2); por(e, new THREE.CircleGeometry(r * .98, 36), pad(0x7f7b74, { roughness: 1 }), x, .02, z, -PI / 2); por(e, new THREE.CircleGeometry(r * .62, 30), pad(0x6b6862, { roughness: 1 }), x, .03, z, -PI / 2); };
   { const e = S.pat, x = -18, z = 2.9; // antena parabólica
-    rolo(e, M.cinza, 1.3, .3, x, .15, z); rolo(e, prata, .28, 2.8, x, 1.5, z); bloco(e, M.escuro, .9, .7, .5, x, .8, z - .8); plano(e, T.pulso, .7, .42, x, .92, z - 1.06, 0, PI);
-    const t = .7, sobe = Math.cos(t), vai = -Math.sin(t), y0 = 2.9, pto = (d) => [x, y0 + sobe * d, z + vai * d]; por(e, new THREE.SphereGeometry(2.3, 30, 12, 0, PI * 2, 0, .95), new THREE.MeshStandardMaterial({ color: 0xf3f1ec, roughness: .4, side: THREE.DoubleSide }), ...pto(2.3), PI - t); rolo(e, M.azul, .05, 1.8, ...pto(.9), -t); por(e, new THREE.SphereGeometry(.17, 12, 8), M.fogo, ...pto(1.85)); redondo(0, x, z, 1.35);
+    bloco(e, M.escuro, .9, 1.2, .3, x, .6, z - 1.3); plano(e, T.pulso, .7, .42, x, .92, z - 1.46, 0, PI); // a antena e o jipe são modelos e entram pela lista de móveis
+    redondo(0, x, z, 1.35);
     poste(e, -13, -6.8); poste(e, -22.4, -6.4); pedra(e, -21.6, 5.2, .8); pedra(e, -13.1, 5.7, .55); buraco(e, -15, -3.6, 1.1); buraco(e, -21.4, -3.9, .7); }
   { const e = S.sol; for (const z of [-5.6, -2.6]) for (const x of [15.2, 20.4]) { bloco(e, placaSol, 3.6, .07, 1.7, x, 1.35, z, 0, .55); for (let i = -2; i <= 2; i++) bloco(e, prata, .04, .09, 1.7, x + i * .72, 1.36, z, 0, .55); bloco(e, prata, 3.7, .06, .07, x, .92, z + .73); bloco(e, prata, 3.7, .06, .07, x, 1.8, z - .73); for (const k of [-1.3, 1.3]) rolo(e, M.cinza, .06, 1.3, x + k, .65, z); caixa(0, x, z, 3.7, 1.2); }
     bloco(e, M.branco, 2.2, 1.1, .9, 18, .55, 3.7); bloco(e, M.aviso, 2.24, .12, .94, 18, .9, 3.7); for (let i = 0; i < 4; i++) bloco(e, i % 3 ? M.verde : M.fogo, .3, .4, .04, 17.25 + i * .5, .5, 3.24); caixa(0, 18, 3.7, 2.3, 1); rolo(e, M.escuro, .05, 4, 18, .05, 1.2, PI / 2);
@@ -89,8 +89,7 @@ export function mobiliaLunar({ N, M, T, LUA, pad, porId, por, bloco, rolo, plano
     for (const [a, b] of [[-10.6, -22.8], [-10, -22.1], [-10.9, -21.9]]) por(e, new THREE.IcosahedronGeometry(.32, 0), ouro, a, .2, b); redondo(0, -10.5, -22.3, .7); }
   { const e = S.gar, x = 17.5, z = -21.4; // garagem aberta com o jipe
     for (const [a, b] of [[13.6, -24.6], [21.4, -24.6], [13.6, -18.4], [21.4, -18.4]]) { rolo(e, M.cinza, .13, 3.4, a, 1.7, b); redondo(0, a, b, .2); } bloco(e, M.branco, 8.4, .16, 6.9, x, 3.45, z - .1); bloco(e, M.azul, 8.5, .2, .2, x, 3.4, -18.05); for (const d of [-2, 2]) plano(e, M.luz, 2, .3, x + d, 3.36, z, PI / 2);
-    bloco(e, M.branco, 1.7, .4, 3.4, x, .95, z); bloco(e, M.azul, 1.74, .12, 3.44, x, .8, z); for (const k of [-.45, .45]) { bloco(e, M.escuro, .6, .14, .6, x + k, 1.25, z + .2); bloco(e, M.escuro, .6, .7, .12, x + k, 1.6, z - .15, 0, -.12); } bloco(e, M.escuro, 1.3, .3, .2, x, 1.3, z + 1.1, 0, -.4); for (const k of [-.8, .8]) for (const d of [-.7, 1.3]) rolo(e, prata, .035, 1.4, x + k, 1.85, z + d - .2); bloco(e, prata, 1.7, .05, 2.2, x, 2.55, z + .1); rolo(e, prata, .03, 1.2, x + .7, 2.9, z - 1.4); por(e, new THREE.SphereGeometry(.4, 16, 8, 0, 7, 0, 1), prata, x + .7, 3.1, z - 1.4, 2.6);
-    for (const a of [-1.05, 1.05]) for (const b of [-1.35, 0, 1.35]) { rolo(e, M.escuro, .48, .34, x + a, .48, z + b, 0, PI / 2); rolo(e, prata, .26, .36, x + a, .48, z + b, 0, PI / 2); } for (const k of [-.55, .55]) por(e, new THREE.SphereGeometry(.11, 10, 8), M.luz, x + k, 1, z + 1.72); caixa(0, x, z, 2.7, 3.9);
+    caixa(0, x, z, 2.7, 3.9);
     console_('gar', 14.4, -21.4, PI / 2, 2, ['mapa'], M.aviso); poste(e, 4, -18.2); poste(e, 23.8, -24.4); pedra(e, 5.4, -24.2, .9); pedra(e, 24, -19, .7); buraco(e, 7.4, -21.4, 1.5); for (const b of [-22.6, -20.2]) for (let i = 0; i < 5; i++) bloco(e, pad(0x86827a, { roughness: 1 }), .5, .012, .34, 11.6 - i * 1.1, .012, b + (b < -21 ? 1.5 : -.1)); } // marcas de pneu
   buraco(S.fw, -10, -12.4, .8); buraco(S.fe, 10, -6.4, .75); poste(S.fw, -8.7, -16.2); poste(S.fe, 8.7, -16.2); pedra(S.fw, -8.9, -3.2, .5); pedra(S.fe, 8.9, -3.2, .5);
   // pedras fechando o fim do mapa

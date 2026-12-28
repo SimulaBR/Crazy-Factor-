@@ -15,9 +15,8 @@ export function mobiliaGrande({ N, M, T, pad, porId, por, bloco, rolo, plano, ja
   // ---------- ponte de comando: cadeira do capitão no meio, pilotos na frente e postos em volta
   { const e = S.pon;
     anel(e, M.brilho, 4.9, 5, 0, -11.5); anel(e, marinho, 2.15, 4.9, 0, -11.5, .009); anel(e, M.brilho, 2.05, 2.15, 0, -11.5);
-    rolo(e, M.cinza, 1.35, .1, 0, .05, -11.5); rolo(e, M.aviso, 1.4, .05, 0, .03, -11.5); rolo(e, M.escuro, .26, .5, 0, .3, -11.5);
-    bloco(e, couro, 1.05, .2, .95, 0, .62, -11.5); bloco(e, couro, .95, 1.15, .2, 0, 1.2, -11.02, 0, .14); bloco(e, creme, .62, .3, .1, 0, 1.68, -11.02, 0, .14); // encosto atrás: ela olha para a janela
-    for (const k of [-.66, .66]) { bloco(e, M.cinza, .24, .5, .95, k, .75, -11.5); bloco(e, M.aviso, .26, .06, .98, k, 1.02, -11.5); bloco(e, M.ciano, .14, .03, .3, k, 1.06, -11.8); }
+    rolo(e, M.cinza, 1.35, .1, 0, .05, -11.5); rolo(e, M.aviso, 1.4, .05, 0, .03, -11.5);
+    // a cadeira do capitão é um modelo e entra pela lista de móveis
     redondo(2, 0, -11.5, 1);
     console_('pon', -2.9, -16.4, 0, 3, ['mapa', 'barras'], M.azul); console_('pon', 2.9, -16.4, 0, 3, ['pulso', 'mapa'], M.azul); banco('pon', -2.9, -15.1); banco('pon', 2.9, -15.1);
     console_('pon', -7.4, -20.8, 0, 5, ['barras', 'mapa', 'pulso', 'barras'], M.aviso); console_('pon', 7.4, -20.8, 0, 5, ['mapa', 'camera', 'barras', 'pulso'], M.aviso);

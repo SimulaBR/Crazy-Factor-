@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227194930';
-import { trocarCor, CORES } from './trocaCor.js?v=261227194930';
-import { montarNave } from './nave.js?v=261227194930';
-import * as N from './mapa.js?v=261227194930';
-import { clone } from './lib/SkeletonUtils.js?v=261227194930';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227194930';
-import { Rede, LIMITE } from './rede.js?v=261227194930';
-import * as R from './partida.js?v=261227194930';
-import { MUSICAS } from './radio.js?v=261227194930';
-import * as Som from './audio.js?v=261227194930';
-import { Voz } from './voz.js?v=261227194930';
-import { criarIlha } from './ilha.js?v=261227194930';
-import { criarPlaneta } from './planeta.js?v=261227194930';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227194930';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261227214657';
+import { trocarCor, CORES } from './trocaCor.js?v=261227214657';
+import { montarNave } from './nave.js?v=261227214657';
+import * as N from './mapa.js?v=261227214657';
+import { clone } from './lib/SkeletonUtils.js?v=261227214657';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227214657';
+import { Rede, LIMITE } from './rede.js?v=261227214657';
+import * as R from './partida.js?v=261227214657';
+import { MUSICAS } from './radio.js?v=261227214657';
+import * as Som from './audio.js?v=261227214657';
+import { Voz } from './voz.js?v=261227214657';
+import { criarIlha } from './ilha.js?v=261227214657';
+import { criarPlaneta } from './planeta.js?v=261227214657';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227214657';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo']];
@@ -100,6 +100,7 @@ const MOVEIS = [[
   ['Caixa', 'dep', -24.3, 0, -11.6, 0, [1.1, 1.1], 'fixa'], ['Caixa', 'dep', -24.2, .9, -11.5, .3], ['Caixa', 'dep', -24.3, 0, -3.1, 0, [1.1, 1.1]], ['Caixa', 'dep', -14.8, 0, -11.6, 1.57, [1.1, 1.1]], ['Caixa', 'dep', -22.9, 0, -3.1, .1, [1.1, 1.1]],
   ['Estacao', 'lim', 16.4, 0, 3.9, -Math.PI / 2, [2.5, 2.5]], ['Estacao', 'lim', 16.4, 0, 6.8, -Math.PI / 2, [2.5, 2.5]], ['Estacao', 'lim', 16.4, 0, 9.7, -Math.PI / 2, [2.5, 2.5]],
   ['Extintor', 'lab', 14.2, 0, -2.9, 0, 0], ['Extintor', 'seg', -14.2, 0, 2.9, 0, 0], ['Extintor', 'maq', 10.9, 0, -2.9, 0, 0], ['Extintor', 'rea', 21.4, 0, -13.2, 0, 0], ['Extintor', 'ele', -21.4, 0, -13.2, 0, 0], ['Extintor', 'tre', 24.4, 0, -2.9, 0, 0], ['Extintor', 'han', 9.4, 0, -2.9, 0, 0], ['Extintor', 'pon', 12.4, 0, -2.9, 0, 0],
+  ['Cadeira', 'pon', 0, .1, -11.5, Math.PI, 0],
 ], [ // base lunar
   ['Mesa', 'ref', 0, 0, 0, 0, 1.78], ['Extintor', 'ref', 7.5, 0, -6, 0, 0], ['Caixa', 'ref', 7.35, 0, 5.8, 0, [1.1, 1.1]], ['Caixa', 'gar', 12.8, 0, -24.3, .2, [1.1, 1.1]],
   ['Maca', 'med', 23.2, 0, 8.4, -Math.PI / 2, [2.9, 1.6]], ['Maca', 'med', 23.2, 0, 11.2, -Math.PI / 2, [2.9, 1.6]], ['Maca', 'med', 23.2, 0, 14, -Math.PI / 2, [2.9, 1.6]],
@@ -108,7 +109,8 @@ const MOVEIS = [[
   ['Caixa', 'dep', 24.3, 0, 10.6, 0, [1.1, 1.1], 'fixa'], ['Caixa', 'dep', 24.2, .9, 10.5, .3], ['Caixa', 'dep', 22.9, 0, 10.6, 0, [1.1, 1.1]], ['Caixa', 'dep', 19, 0, 10.6, 1.57, [1.1, 1.1]], ['Caixa', 'ofi', 13, 0, -8.7, .1, [1.1, 1.1]],
   ['Estacao', 'lim', 16.4, 0, 3.9, -Math.PI / 2, [2.5, 2.5]], ['Estacao', 'lim', 16.4, 0, 6.8, -Math.PI / 2, [2.5, 2.5]], ['Estacao', 'lim', 16.4, 0, 9.7, -Math.PI / 2, [2.5, 2.5]],
   ['Extintor', 'lab', -12.7, 0, -8.6, 0, 0], ['Extintor', 'seg', -13.2, 0, 15.4, 0, 0], ['Extintor', 'med', 13.2, 0, 15.4, 0, 0], ['Extintor', 'pon', 7.4, 0, -11.2, 0, 0], ['Extintor', 'maq', 19.4, 0, -2.9, 0, 0], ['Extintor', 'rec', -8.9, 0, -2.9, 0, 0], ['Extintor', 'ele', -17.4, 0, 2.9, 0, 0], ['Extintor', 'est', 7.4, 0, -2.9, 0, 0],
-]];
+  ['Antena', 'pat', -18, 0, 2.9, Math.PI, 0], ['Jipe', 'gar', 17.5, 0, -21.4, Math.PI / 2, 0],
+]]; // cadeira, antena e jipe: o lugar sólido deles está no desenho do mapa
 const ehSolta = (m) => m[0] === 'Caixa' && !m[3] && m[7] !== 'fixa', soltasDe = (k) => MOVEIS[k].filter(ehSolta).map(([, id, x, , z, r], i) => ({ i, x, z, r, andar: N.porId[id].andar })), extintoresDe = (k) => MOVEIS[k].filter((m) => m[0] === 'Extintor').map(([, id, x, , z], i) => ({ i, x, z, andar: N.porId[id].andar }));
 const CAIXAS = soltasDe(0).map((c) => ({ ...c, m: null })), EXTINTORES = extintoresDe(0).map((c) => ({ ...c, m: null })); // o lugar de casa muda com o mapa
 const VAGAS = [3.9, 6.8, 9.7]; // base de cada robô no quarto de limpeza
@@ -1636,7 +1638,7 @@ let navePor = 4;
 const LUGAR_QUADRO = [[6.95, -4.2], [8.95, -2.6], [7.95, -4.2]];
 function trocarNave(k) {
   if (nave.mapa === k) return; nave.ligar(false); vista.ligada = false; nave.janela(-1, null); N.usarMapa(k); usarTarefas(k); const nova = !naves[k];
-  if (nova) { naves[k] = montarNave(cena); solidosDosMoveis(k); for (const r of naves[k].radios) cena.add(r.g); for (const t of pecas.keys()) colocar(t, naves[k]); }
+  if (nova) { naves[k] = montarNave(cena); solidosDosMoveis(k); for (const r of naves[k].radios) cena.add(r.g); for (const t of pecas.keys()) colocar(t, naves[k]); for (const t of new Set(MOVEIS[k].map((m) => m[0]))) if (t !== 'Extintor' && !pecas.has(t)) baixar(t).then(({ scene }) => { comSombra(scene); if (pecas.has(t)) return; pecas.set(t, scene); for (const n of naves) if (n) colocar(t, n); }).catch((e) => console.warn('objeto não carregou', e)); }
   nave = naves[k]; nave.ligar(true); soltasDe(k).forEach((c, i) => Object.assign(CAIXAS[i], c)); extintoresDe(k).forEach((c, i) => Object.assign(EXTINTORES[i], c));
   marcos.forEach((m, n) => { const t = TAREFAS[n]; m.position.set(t.x, .02, t.z); nave.prender(t.sala, m); }); quadroNaParede.position.set(LUGAR_QUADRO[k][0], 1.95, LUGAR_QUADRO[k][1]); nave.prender('ref', quadroNaParede);
   luzAtual.clear(); piscas.clear(); botoesGrav(); local = N.porId.ref;

@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227194930';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227194930';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227194930';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261227194930';
-import { CORES } from './trocaCor.js?v=261227194930';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227194930';
-import * as S from './servidor.js?v=261227194930';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227194930';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227214657';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227214657';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227214657';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261227214657';
+import { CORES } from './trocaCor.js?v=261227214657';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227214657';
+import * as S from './servidor.js?v=261227214657';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227214657';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -208,7 +208,7 @@ function partidas() {
 const treinoIlha = (k) => { lobby.hidden = true; treinarNaIlha(eu.nick, { evento: k, sair: () => telaIlha(k), proxima: () => treinoIlha(k) }); };
 function telaIlha(k) {
   if (k === 'ruinas') return telaRuinas();
-  const d = el('section', 'lateral ilhinha'), q = eu.ilha ?? { frag: 0, meta: 5, premio: 5000, gente: 4 }, b = el('div', 'bussola'), pode = temSalas && lugarAberto('ilha'); for (let i = 0; i < q.meta; i++) b.append(el('i', i < q.frag ? 'tem' : '')); b.append(el('span', '', `${Math.min(q.frag, q.meta)} de ${q.meta} fragmentos da bússola`));
+  const d = el('section', 'lateral ilhinha'), q = eu.ilha ?? { frag: 0, meta: 5, premio: 5000, gente: 4 }, b = el('div', 'bussola'), pode = temSalas && lugarAberto('ilha'); const rosa = el('i'); rosa.style.setProperty('--tem', `${Math.min(1, q.frag / q.meta) * 100}%`); b.append(rosa); b.append(el('span', '', `${Math.min(q.frag, q.meta)} de ${q.meta} fragmentos da bússola`));
   d.append(el('p', '', 'Ache os baús escondidos na ilha, defenda com o taco e saia com a pedra do retorno. Só vale o que sair da ilha!'), b, el('p', 'miudo', `${q.meta} fragmentos viram um cartão de ${moeda(q.premio)} moedas, no máximo um por semana.${q.proximo ? ` O próximo sai a partir de ${diaDe(q.proximo)}.` : ''} Fragmento só com ${q.gente} pessoas ou mais, sem contar bonecos; com menos, vale metade das moedas.`));
   if (pode) d.append(botao('Procurar partida', 'forte', () => { modo = 'ilha'; classico({ modo: 'ilha' }); })); d.append(botao('Treinar com bonecos', 'claro', () => { if (!ultimaCarga) treinoIlha('ilha'); })); mostrar('loja', .24, [topo('Caça ao tesouro', partidas), d]);
 }
