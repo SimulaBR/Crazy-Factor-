@@ -1,5 +1,5 @@
 // Bandeira cósmica: guerreiros com rifle e machado no campo de três pisos. O celular e o servidor usam este mesmo arquivo.
-import { LX, LZ, BASES, AGUA, altura, solidoEm, cabe, naAgua, beirada, teto, tapaEm, vista, andar, caminho } from './estacao.js?v=261228132711';
+import { LX, LZ, BASES, AGUA, altura, solidoEm, cabe, naAgua, beirada, teto, tapaEm, vista, andar, caminho } from './estacao.js?v=261228132947';
 export { LX, LZ, BASES, AGUA, altura, solidoEm, naAgua, beirada, teto, tapaEm, vista, andar };
 export const CORRER = 5.2, COM_BAND = 4.9, NADAR = .5, SUBIR = .95, PESO = 20, RAIO = .45, TONTO = 4, VOLTA = 15, IMUNE = 2.5, TEMPO = 480, OURO = 60, FINAL = 60, ESCOLHA = 20, FIM = 40, PONTOS = 3, VIDA = 100, SARA = 6, VOLTA_SO = 20, MIRA = 32, CONE = .5, SAIDA = 1, ALCANCE_TACO = 0, ESPERA_TACO = 1, MIN_TIME = 4;
 export const FRASES = ['Eu ataco!', 'Eu defendo!', 'Peguei a bandeira!', 'Me protege!', 'Recuperem a nossa!', 'Cuidado!', 'Boa!', 'Obrigado'];
