@@ -1,6 +1,6 @@
 // Som dos animais, com distância e lado. O navegador só libera áudio depois de um toque: iniciar() vem do botão de entrar.
-import { SONS, VOLTA_CARRINHO } from './sons.js?v=261227215307';
-import { criarRadio } from './radio.js?v=261227215307';
+import { SONS, VOLTA_CARRINHO } from './sons.js?v=261227222841';
+import { criarRadio } from './radio.js?v=261227222841';
 
 let ctx = null, saida = null, ligado = true;
 const prontos = new Map();
@@ -99,4 +99,14 @@ export function chiado(nome, volume, lado = 0) {
     const f = ctx.createBufferSource(), g = ctx.createGain(), q = ctx.createBiquadFilter(), p = ctx.createStereoPanner?.(); f.buffer = b; f.loop = true; q.type = nome === 'fogo' ? 'lowpass' : 'bandpass'; q.frequency.value = nome === 'fogo' ? 1500 : 3200; g.gain.value = 0; f.connect(q); q.connect(g); if (p) { g.connect(p); p.connect(saida); } else g.connect(saida); f.start(); c = chiados[nome] = { g, p };
   }
   c.g.gain.setTargetAtTime(volume, ctx.currentTime, .07); c.p?.pan.setTargetAtTime(Math.max(-.8, Math.min(.8, lado)), ctx.currentTime, .07);
+}
+
+// magia da arena: bola de cada elemento, acerto, escudo, onda, ponto e torcida, tudo feito na hora
+let areia = null;
+const VOZ = { bola0: [['sawtooth', 420, 120, .28, .1], ['ar', 900, 300, .3, .5]], bola1: [['triangle', 1500, 700, .22, .16], ['ar', 4200, 2600, .16, .25]], bola2: [['square', 1900, 240, .13, .07], ['ar', 6000, 3000, .09, .35]], bola3: [['ar', 700, 1900, .3, .7]], acerto: [['square', 240, 70, .13, .12], ['ar', 1800, 500, .12, .5]], parede: [['ar', 1400, 400, .1, .3]], escudo: [['sine', 330, 760, .3, .22], ['triangle', 660, 990, .3, .08]], impulso: [['ar', 500, 2600, .34, .7], ['sine', 260, 620, .26, .12]], onda: [['sine', 170, 42, .6, .42], ['ar', 1100, 180, .5, .8]], pegou: [['triangle', 660, 660, .1, .2], ['triangle', 990, 990, .22, .2, .1]], ponto: [['triangle', 523, 523, .12, .22], ['triangle', 659, 659, .12, .22, .12], ['triangle', 784, 784, .4, .24, .24]], torcida: [['ar', 900, 1500, 1.9, .55], ['ar', 1700, 1100, 1.5, .3, .15]] };
+export function magia(nome, volume, lado = 0) {
+  if (!ctx || !ligado || ctx.state !== 'running' || volume < .02 || !VOZ[nome]) return;
+  if (!areia) { const n = ctx.sampleRate * 2, d = (areia = ctx.createBuffer(1, n, ctx.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  const sai = ctx.createStereoPanner?.() ?? ctx.createGain(); if (sai.pan) sai.pan.value = Math.max(-.8, Math.min(.8, lado)); sai.connect(saida);
+  for (const [tipo, f0, f1, dura_, v, d = 0] of VOZ[nome]) { const t = ctx.currentTime + d, g = ctx.createGain(); let o; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volume * v, t + Math.min(.02, dura_ * .1) + (nome === 'torcida' ? .25 : 0)); g.gain.exponentialRampToValueAtTime(.0008, t + dura_); if (tipo === 'ar') { o = ctx.createBufferSource(); o.buffer = areia; const q = ctx.createBiquadFilter(); q.type = 'bandpass'; q.Q.value = .9; q.frequency.setValueAtTime(f0, t); q.frequency.exponentialRampToValueAtTime(f1, t + dura_); o.connect(q); q.connect(g); } else { o = ctx.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dura_); o.connect(g); } g.connect(sai); o.start(t); o.stop(t + dura_ + .03); }
 }
