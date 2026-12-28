@@ -1,5 +1,5 @@
 // Conversa com o Supabase: login, sessão guardada e as funções do banco.
-import { ENDERECO, CHAVE } from './config.js?v=261228132947';
+import { ENDERECO, CHAVE } from './config.js?v=261228134144';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim(), GUARDA = 'nave-sessao';
 export const pronto = /^https?:\/\//.test(base) && !!chave;
 export class Falha extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } }
@@ -78,6 +78,7 @@ export const cartoesAPedir = () => rpc('cartoes_a_pedir'), pedirCartao = (q) => 
 export const aprovarPedido = (id, x) => rpc('aprovar_pedido', { p_id: id, p_pagador: x?.nome ?? '', p_pix: x?.pix ?? '', p_pago: x?.pago ?? null }), recusarPedido = (id) => rpc('recusar_pedido', { p_id: id }), pedidoDevolvido = (id) => rpc('pedido_devolvido', { p_id: id });
 export const devolverPedido = (id, usado, x) => rpc('devolver_pedido', { p_id: id, p_mesmo_usado: usado, p_pagador: x?.nome ?? '', p_pix: x?.pix ?? '', p_pago: x?.pago ?? null });
 export const adminVenda = () => rpc('admin_venda'), guardarVenda = (v) => rpc('guardar_venda', { p_ligada: v.ligada, p_chave: v.chave, p_nome: v.nome, p_cidade: v.cidade, p_precos: v.precos });
+export const adminCosmica = () => rpc('admin_cosmica'), abrirCosmica = (dias, gente) => rpc('abrir_cosmica', { p_dias: dias, p_gente: gente }), comprarVisual = (id) => pedir('/rest/v1/rpc/comprar_visual', { p_id: id }, { dono: true });
 export const comprar = (id) => pedir('/rest/v1/rpc/comprar_personagem', { p_id: id }, { dono: true });
 export const meuRank = () => pedir('/rest/v1/rpc/meu_rank', {}, { dono: true });
 export const melhores = () => pedir('/rest/v1/rpc/melhores', {}, { dono: true });

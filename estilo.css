@@ -335,3 +335,4 @@ input:focus{outline:0;border-color:#12a3a8}
 .reticulo.acertou{--m:#ffd23f;--v:13px}
 .g-escolha .cartas{grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}.g-escolha .carta>b{font-size:16px}.g-escolha .carta em{font-size:11.5px;line-height:1.1}.g-escolha .carta small{font-size:11.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g-escolha .carta em{min-height:2.2em}
+.g-escolha .carta.trancada img{filter:grayscale(.75) brightness(.55)}.g-escolha .carta.trancada{position:relative}.g-escolha .carta.trancada::before{content:"";position:absolute;left:50%;top:32%;width:1.7em;height:1.35em;margin-left:-.85em;background:#ffd24a;border-radius:.3em;z-index:1}.g-escolha .carta.trancada::after{content:"";position:absolute;left:50%;top:32%;width:1.1em;height:1em;margin:-.85em 0 0 -.55em;border:.2em solid #ffd24a;border-bottom:0;border-radius:.6em .6em 0 0;box-sizing:border-box}

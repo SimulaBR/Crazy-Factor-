@@ -35,7 +35,12 @@ const MODOS = {
     { f: 'i2', t: 'Faça as tarefas', x: ['Cada tarefa vale 10 pontos. O time que terminar todas vence na hora.', 'No centro aparece uma tarefa neutra, que vale 25 para quem chegar primeiro.'] },
     { f: 'i3', t: 'Junte 3 provas', x: ['Para prender alguém, a sua ala precisa de 3 provas. Elas aparecem no painel da esquerda.', 'Leve o corpo caído até a Enfermaria e examine, siga as pegadas e use o Aparelho de provas.', 'Todos usam o mesmo uniforme. Olhe o número de cada um!'] },
     { f: 'i5', t: 'A reunião', x: ['Achou um corpo ou tem provas? Chame a reunião na mesa do centro.', 'Cada ala vota só na própria gente, e precisa de mais da metade dos votos.', 'Prender o espião dá 100 pontos. Prender um inocente tira 50.'] },
-    { f: 'i4', t: 'Se você for o espião', x: ['Finja que trabalha e espere alguém ficar sozinho. Cada eliminação vale 20 pontos.', 'Você pode sabotar, usar dutos e se disfarçar com o número de outro.', 'Se sobrar só um tripulante na ala, o seu time ganha 50 pontos e a partida acaba.'] }]] };
+    { f: 'i4', t: 'Se você for o espião', x: ['Finja que trabalha e espere alguém ficar sozinho. Cada eliminação vale 20 pontos.', 'Você pode sabotar, usar dutos e se disfarçar com o número de outro.', 'Se sobrar só um tripulante na ala, o seu time ganha 50 pontos e a partida acaba.'] }]],
+  cosmica: ['Bandeira cósmica', [
+    { f: 'k1', t: 'O objetivo', x: ['Pegue a bandeira do outro time e traga para a sua base.', 'Ganha quem fizer 3 pontos primeiro, ou quem tiver mais pontos em 8 minutos.', 'O visual não muda nada na força: todos têm as mesmas armas e a mesma vida.'] },
+    { f: 'k2', t: 'Rifle e machado', x: ['Segure o botão grande para atirar. O botão pequeno troca para o machado.', 'Giro: gira com o machado, acerta quem está em volta e recupera a sua vida.', 'Escudo: a poeira galática segura os golpes por pouco tempo.'] },
+    { f: 'k3', t: 'O chute e a água', x: ['O chute joga a pessoa longe. Use nas pontes e na beira do tanque!', 'Na água não dá para atacar. Empurre contra a beirada para sair.', 'Quem cai na água com a bandeira perde ela.'] },
+    { f: 'k4', t: 'Três pisos', x: ['Suba pelas rampas. As pontes de cima são o caminho mais curto, mas não têm proteção.', 'Dá para pular de qualquer piso sem perder vida.', 'Quem é eliminado volta em 15 segundos na própria bandeira.'] }]] };
 const guarda = (k) => `nave-aprendi-${k}`;
 export const jaAprendeu = (k) => { try { return localStorage.getItem(guarda(k)) === '1'; } catch { return false; } };
 const aprendeu = (k) => { try { localStorage.setItem(guarda(k), '1'); } catch { /* sem armazenamento */ } };
