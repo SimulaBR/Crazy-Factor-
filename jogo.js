@@ -1,20 +1,20 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261227231731';
-import { trocarCor, CORES } from './trocaCor.js?v=261227231731';
-import { montarNave } from './nave.js?v=261227231731';
-import * as N from './mapa.js?v=261227231731';
-import { clone } from './lib/SkeletonUtils.js?v=261227231731';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261227231731';
-import { Rede, LIMITE } from './rede.js?v=261227231731';
-import * as R from './partida.js?v=261227231731';
-import { MUSICAS } from './radio.js?v=261227231731';
-import * as Som from './audio.js?v=261227231731';
-import { Voz } from './voz.js?v=261227231731';
-import { criarIlha } from './ilha.js?v=261227231731';
-import { criarPlaneta } from './planeta.js?v=261227231731';
-import { criarArena } from './arena.js?v=261227231731';
-import { criarLendas, LENDAS, OCIOSO, GESTO, PARADO_DEMAIS, ESPERA_GESTO } from './lendas.js?v=261227231731';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261227231731';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261228072100';
+import { trocarCor, CORES } from './trocaCor.js?v=261228072100';
+import { montarNave } from './nave.js?v=261228072100';
+import * as N from './mapa.js?v=261228072100';
+import { clone } from './lib/SkeletonUtils.js?v=261228072100';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261228072100';
+import { Rede, LIMITE } from './rede.js?v=261228072100';
+import * as R from './partida.js?v=261228072100';
+import { MUSICAS } from './radio.js?v=261228072100';
+import * as Som from './audio.js?v=261228072100';
+import { Voz } from './voz.js?v=261228072100';
+import { criarIlha } from './ilha.js?v=261228072100';
+import { criarPlaneta } from './planeta.js?v=261228072100';
+import { criarArena } from './arena.js?v=261228072100';
+import { criarLendas, LENDAS, OCIOSO, GESTO, PARADO_DEMAIS, ESPERA_GESTO } from './lendas.js?v=261228072100';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261228072100';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo'], ['Mago', 'Mago'], ['Gorila', 'Gorila'], ['Samurai', 'Samurai']];
@@ -345,6 +345,23 @@ function desenharVista() {
   sol.position.copy(sp); sol.target.position.copy(st); [ceu.intensity, sol.intensity] = li;
   for (const [o, v] of antes) o.visible = v;
   nave.mostrar(jogador.pos, jogador.andar, null, camera.position, true);
+}
+
+// ---------- vários dedos ao mesmo tempo
+// O navegador só faz "clique" quando há um dedo na tela. Com outro dedo no joystick, quem aperta o botão somos nós.
+{
+  const pressos = new Map(), feito = new WeakMap(); let dedosNaTela = 0; const vivos = new Set();
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return; vivos.add(e.pointerId); dedosNaTela = vivos.size; if (dedosNaTela > 1) for (const q of pressos.values()) q.junto = true;
+    const b = e.target.closest?.('button,a[href],label,summary,[role=button]'); if (b) pressos.set(e.pointerId, { b, x: e.clientX, y: e.clientY, junto: dedosNaTela > 1 });
+  }, true);
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
+    vivos.delete(e.pointerId); const q = pressos.get(e.pointerId); pressos.delete(e.pointerId); if (!q?.junto || n === 'pointercancel' || Math.hypot(e.clientX - q.x, e.clientY - q.y) > 40) return;
+    if (!q.b.isConnected || !q.b.contains(document.elementFromPoint(e.clientX, e.clientY))) return; feito.set(q.b, performance.now()); setTimeout(() => q.b.click(), 0);
+  }, true);
+  addEventListener('blur', () => { vivos.clear(); pressos.clear(); });
+  // se o aparelho também mandar o clique dele, vale um só
+  addEventListener('click', (e) => { if (!e.isTrusted) return; const b = e.target.closest?.('button,a[href],label,summary,[role=button]'); if (b && performance.now() - (feito.get(b) ?? -1e9) < 450) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }
 
 // ---------- controles
@@ -2427,7 +2444,7 @@ export function entrarIlha(ligacao) {
   Som.iniciar(); redeLocal.sair(); for (const o of [...outros.values()]) tirarOutro(o); salaAtual = ''; esquecerPartida();
   if (TOQUE) (async () => { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* segue girando a página */ } })();
   fecharVitrine(); abrirMenu(false); $('hud').classList.add('naIlha'); $('rotulos').hidden = true; cam.modo = 'atras'; cam.dist = 5.4; cam.alt = .3;
-  ilha = ({ ruinas: criarPlaneta, bandeira: criarArena }[ligacao.evento] ?? criarIlha)(ligacao, { boneco, trocarCor, CORES, tocarEm, Som, camera, cam, vontade, avisar, largar, PC, tamanho: () => [LARG, ALT], acabou(l, outra, calado, fase) { ilha = null; $('hud').classList.remove('naIlha'); $('rotulos').hidden = false; abrirMenu(true); if (calado) return; if (outra) l.proxima?.(); else l.sair?.(fase); } });
+  ilha = ({ ruinas: criarPlaneta, bandeira: criarArena }[ligacao.evento] ?? criarIlha)(ligacao, { boneco, trocarCor, CORES, tocarEm, Som, camera, cam, vontade, avisar, largar, PC, tamanho: () => [LARG, ALT], giraToque: (x, y) => (girado ? [y, -x] : [x, y]), acabou(l, outra, calado, fase) { ilha = null; $('hud').classList.remove('naIlha'); $('rotulos').hidden = false; abrirMenu(true); if (calado) return; if (outra) l.proxima?.(); else l.sair?.(fase); } });
 }
 export const moedasDaIlha = (t) => ilha?.moedas(t);
 const BONECOS_ILHA = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete'];

@@ -1,10 +1,10 @@
 // Pega a bandeira no celular: desenha a arena, os poderes e os botões. As regras ficam em bandeira.js.
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261227231731';
-import * as T from './bandeira.js?v=261227231731';
-import { trocarPeca } from './pecas3d.js?v=261227231731';
-import { GIRO } from './lendas.js?v=261227231731';
-import { criarCampo, CORES_EQUIPE } from './campo.js?v=261227231731';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228072100';
+import * as T from './bandeira.js?v=261228072100';
+import { trocarPeca } from './pecas3d.js?v=261228072100';
+import { GIRO } from './lendas.js?v=261228072100';
+import { criarCampo, CORES_EQUIPE } from './campo.js?v=261228072100';
 const PI = Math.PI, EL = T.ELEMENTOS, sorteador = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), TIMES = ['Vermelho', 'Azul'], DOTIME = ['do vermelho', 'do azul'];
 const ICONE = { bola: '<circle cx="14.5" cy="12" r="6"/><path d="M8 7.5H3M7 12H1.5M8 16.5H3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>', escudo: '<path d="M12 2l8 3v6c0 5.2-3.300 9-8 11-4.700-2-8-5.800-8-11V5z"/>', impulso: '<path d="M4 4l8 8-8 8V4zM12 4l8 8-8 8V4z"/>', onda: '<circle cx="12" cy="12" r="3.600"/><g fill="none" stroke="currentColor" stroke-width="2.200"><circle cx="12" cy="12" r="6.800"/><circle cx="12" cy="12" r="10.200" opacity=".55"/></g>',
   fogo: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.500-4.500 2.500-6 .5 1.500 1 2.500 2 3C11 8 10.500 5 12 2z"/>', gelo: '<g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 2v20M3.300 7l17.400 10M3.300 17L20.700 7M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500"/></g>', raio: '<path d="M14 1L4 14h6l-2 9 11-14h-7z"/>', vento: '<g fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"><path d="M2 8h11a3 3 0 1 0-3-3M2 12h16a3 3 0 1 1-3 3M2 16h8a3 3 0 1 1-3 3"/></g>' }, svg = (k) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONE[k]}</svg>`;
@@ -80,10 +80,12 @@ function ganchos(c) {
   let segura = false, pd = [0, 0, 0, 0], ultima = 0, minhas = [], impAte = 0, impA = 0, puxa = null, primeiroEl = false, placaS = '', tremor = 0; const voo = new Map(), pretas = [];
   // ---------- botões dos poderes, com o tempo de espera em volta
   const NOMES = ['Bola', 'Escudo', 'Impulso', 'Onda'], botoes = T.PODERES.map((k, i) => { const b = bt(`a-poder a-${k}`, '', () => { if (i) usar(i); }, ['E', 'Q', 'R', 'F'][i]); b.innerHTML = `${svg(k)}<span>${NOMES[i]}</span>`; b.setAttribute('aria-label', NOMES[i]); c.tela.insertBefore(b, c.mapa); return b; });
-  botoes[0].addEventListener('pointerdown', (e) => { segura = true; botoes[0].setPointerCapture?.(e.pointerId); usar(0); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) botoes[0].addEventListener(n, () => { segura = false; });
+  let arrasta = null; botoes[0].addEventListener('pointerdown', (e) => { segura = true; arrasta = { id: e.pointerId, x: e.clientX, y: e.clientY }; botoes[0].setPointerCapture?.(e.pointerId); usar(0); });
+  // arrastar o dedo em cima do botão da bola vira a mira sem parar de atirar
+  botoes[0].addEventListener('pointermove', (e) => { if (!segura || arrasta?.id !== e.pointerId) return; const [dx, dy] = c.giraToque(e.clientX - arrasta.x, e.clientY - arrasta.y); arrasta.x = e.clientX; arrasta.y = e.clientY; cam.giro -= dx * .0065; cam.alt = Math.max(-.12, Math.min(1.15, cam.alt + dy * .005)); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) botoes[0].addEventListener(n, () => { segura = false; });
   const vida = el('div', 'a-vida'), vB = el('i'), vT = el('span'); vida.append(vB, vT); c.tela.insertBefore(vida, c.mapa);
   const placa = el('div', 'a-placar'), lados = [0, 1].map((eq) => { const d = el('div', `t${eq}`), n = el('b', '', '0'), s = el('span'); d.append(...(eq ? [n, s] : [s, n])); return { d, n, s }; }), hora = el('em'); placa.append(lados[0].d, hora, lados[1].d); c.tela.insertBefore(placa, c.mapa);
-  const marcas = [0, 1].map((eq) => { const d = el('div', `a-marca t${eq}`), t = el('span'), i = el('i'); d.append(t, i); d.t = t; d.hidden = true; c.tela.querySelector('.i-rotulos').append(d); return d; }), alvoM = el('div', 'a-alvo'); alvoM.hidden = true; c.tela.querySelector('.i-rotulos').append(alvoM);
+  const marcas = [0, 1].map((eq) => { const d = el('div', `a-marca t${eq}`), t = el('span'), i = el('i'); d.append(t, i); d.t = t; d.hidden = true; c.tela.querySelector('.i-rotulos').append(d); return d; }), alvoM = el('div', 'reticulo'); alvoM.hidden = true; alvoM.innerHTML = '<i></i><i></i><i></i><i></i><b></b>'; c.tela.querySelector('.i-rotulos').append(alvoM);
   // ---------- escolha do elemento
   const escolha = el('section', 'a-escolha'), eHora = el('b', 'hora'), eDiz = el('p'), cartas = EL.map((e, i) => { const b = bt('carta', '', () => pedir('elemento', i)); b.style.setProperty('--cor', e.cor); b.innerHTML = `${svg(e.k)}<b>${e.nome}</b><em>${e.jeito}</em><ul>${e.diz.map((t) => `<li>${t.replace(/^(\S+:)/, '<strong>$1</strong>')}</li>`).join('')}</ul><small></small>`; return b; }); { const l = el('div', 'cartas'), h = el('header'); l.append(...cartas); h.append(el('h2', '', 'Escolha o seu elemento'), eHora); escolha.append(h, l, eDiz); escolha.hidden = true; c.tela.append(escolha); }
   let eS = '', cheioV = 0;
@@ -105,6 +107,14 @@ function ganchos(c) {
     pedir(T.PODERES[k], Math.round(dif(0, a) * 1000));
   }
   let antesP = null; const movendo = () => (antesP && eu().vel > .6 ? antesP : null);
+  // a mira fica onde a bola vai chegar: no inimigo travado, ou no que estiver na frente
+  const ondeMira = new THREE.Vector3(); let miraEm = 0;
+  function pintarMira(v, h) {
+    alvoM.hidden = !v; if (!v) { miraEm = 0; return; } const p = eu().pos, m = mirar(), y = p.y + 1.15; let d = 20;
+    if (m) v3.set(m.pos.x, m.pos.y + 1, m.pos.z); else { const a = frente(), s = Math.sin(a), k = Math.cos(a); for (d = 1; d < 20 && !T.tapaEm(p.x + s * d, p.z + k * d, y); d += .4); v3.set(p.x + s * d, y, p.z + k * d); }
+    if (!miraEm || ondeMira.distanceTo(v3) > 30) ondeMira.copy(v3); else ondeMira.lerp(v3, 1 - Math.exp(-(h - miraEm) / (m ? 38 : 60))); miraEm = h; v3.copy(ondeMira).project(camera); if (v3.z > 1) { alvoM.hidden = true; return; } const [W, H] = c.tamanho(); alvoM.style.transform = `translate(${(v3.x * .5 + .5) * W}px,${(-v3.y * .5 + .5) * H}px) translate(-50%,-50%)`;
+    alvoM.classList.toggle('travou', !!m); alvoM.classList.toggle('parede', !m && d < 5); alvoM.classList.toggle('atirou', h < (eu().magiaAte ?? 0) - 180);
+  }
   function golpear(o) { o.magiaAte = performance.now() + 360; }
   // ---------- efeitos
   const novoDe = (l) => l.find((o) => !o.visible) ?? l.reduce((a, b) => ((a.em ?? 0) < (b.em ?? 0) ? a : b));
@@ -136,7 +146,7 @@ function ganchos(c) {
     acao: () => usar(0), teclaQ: () => usar(1), teclaR: () => usar(2), teclaF: () => usar(3), outroMudou(o, q) { o.bd = q.oc ? 0 : q.bd ?? 0; o.el = q.el ?? -1; o.vi = q.vi ?? 10; o.esc = q.esc; o.im = q.im; }, chegou: pintarPlaca,
     meMudou(a, meu) { const o = c.eu; Object.assign(o, { bd: meu.bd, el: meu.el, esc: meu.esc, im: meu.im }); if (meu.pd) { const h = performance.now(); meu.pd.forEach((t, i) => { const f = h + t * 1000; if (f > pd[i] || (i && t === 0 && pd[i] - h > 900 && h - ultima > 900)) pd[i] = f; }); ultima = h; } if (c.jogando()) { if (meu.vi < a.vi && meu.st !== 'tonto') { vida.classList.remove('doi'); void vida.offsetWidth; vida.classList.add('doi'); navigator.vibrate?.(40); } if (!a.mu && meu.mu) avisar('Seus poderes foram desligados!', 1800); if (a.st !== 'gelo' && meu.st === 'gelo') avisar('Congelado!', 1200); } if (meu.st !== 'livre') impAte = 0; },
     anuncio(e) { const [q, n] = String(e.x).split(','), eq = Number(q), meu = eq === c.meu.eq; if (e.t === 'comecou') { avisar('Pegue a bandeira do outro time e traga para a sua base!', 4200); som('torcida', null, .4); } if (e.t === 'pegou') { som('pegou', null, .5); avisar(n === c.eu.n && !meu ? 'Você pegou a bandeira! Volte para a sua base!' : meu ? `${n} pegou a nossa bandeira!` : `${n} pegou a bandeira ${DOTIME[eq]}!`, 3200); } if (e.t === 'caiu') avisar(meu ? 'Nossa bandeira caiu! Encoste nela para devolver.' : `A bandeira ${DOTIME[eq]} caiu! Pegue de novo!`, 2800); if (e.t === 'voltou') avisar(meu ? 'Nossa bandeira voltou para a base.' : `A bandeira ${DOTIME[eq]} voltou para a base.`, 2400); if (e.t === 'ponto') avisar(`Ponto do ${TIMES[eq].toLowerCase()}! ${n} trouxe a bandeira.`, 3600); if (e.t === 'final') avisar('Último minuto!', 2600); if (e.t === 'ouro') avisar('Empate! Quem fizer o próximo ponto ganha!', 4200); },
-    fase() { escolha.hidden = c.G.f !== 'escolha' && c.G.f !== 'espera'; if (c.G.f === 'jogo') { cam.giro = eu().rumo + PI; cam.dist = 6; } }, textoFase: () => '', dentro: () => null, fazendo: () => [0, ''],
+    fase() { escolha.hidden = c.G.f !== 'escolha' && c.G.f !== 'espera'; if (c.G.f === 'jogo') { cam.giro = eu().rumo + PI; cam.dist = 6; } }, textoFase: () => '', dentro: () => null, ombro: () => .8, fazendo: () => [0, ''],
     animar(o, vel, h, toca) {
       if (o.st === 'voa') { toca(o, 'Cair_no_Ar', { transicao: .1 }); return true; } if (o.st === 'gelo') return true; if (o.st !== 'livre' && o.st !== 'fora') return false; if (h < festa && o.eq === festaEq && vel < .4 && !o.bd) { toca(o, 'Gesticular_Digitando', { ritmo: 2 }); o.pula = 1; return true; } o.pula = 0;
       const t = h < (o.ondaAte ?? 0) ? 'Onda_' : h < (o.magiaAte ?? 0) || o.bd ? 'Magia_' : '', v = o === c.eu ? vel : vel * 1.02; if (!t && o.eq === undefined) return false; if (o.esc && h >= (o.ondaAte ?? 0) && h >= (o.magiaAte ?? 0) && o.clipes.some((x) => x.name === GIRO)) { toca(o, GIRO, { ritmo: 1.15, transicao: .12 }); return true; } if (v > 2.4) toca(o, t ? `${t}Correndo` : 'Correr', { ritmo: 1.38 * Math.min(1.5, v / 3.6), transicao: t ? .08 : .16 }); else if (v > .25) toca(o, t ? `${t}Andando` : 'Andar', { ritmo: v / .75, transicao: .12 }); else toca(o, t ? `${t}Parado` : 'Parado', { transicao: .12 }); return true;
@@ -172,7 +182,7 @@ function ganchos(c) {
       vida.hidden = !j; if (j) { vB.style.width = `${m.vi}%`; vB.style.background = m.vi > 50 ? '#35d07a' : m.vi > 25 ? '#ffc21a' : '#ff4b30'; tx(vT, m.st === 'tonto' ? `Levanta em ${Math.max(1, Math.ceil(m.t - (h - meuT) / 1000))}` : `${m.vi}`); if (m.st !== stV) { stV = m.st; meuT = h; } }
       placa.hidden = !c.jogando(); if (!placa.hidden) { const s = Math.ceil(c.falta()); tx(hora, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); placa.classList.toggle('pressa', c.G.f === 'final'); }
       const p = eu().pos; marcas.forEach((b, eq) => { const q = c.G.b[eq], o = q[0] === 'mao' ? deQuem(q[1]) : null, base = m.bd && eq === m.eq; let x, z, y; if (base) ({ x, z } = T.BASES[eq]); else if (o) ({ x, z } = o.pos); else [, x, z] = q; y = T.altura(x, z) + (o && !base ? 3.4 : 4.2); b.hidden = !j || o === c.eu; b.classList.toggle('casa', !!base); if (!b.hidden) texto(b, x, y, z, Math.hypot(x - p.x, z - p.z)); });
-      const a = j && m.st === 'livre' && !m.bd && !m.mu ? mirar() : null; alvoM.hidden = !a; if (a) texto(alvoM, a.pos.x, a.pos.y + 1, a.pos.z, 0);
+      pintarMira(j && m.st === 'livre' && !m.bd && !m.mu && !!e, h);
     },
   };
   function pintarPlaca() { const { pt, b } = c.G, s = JSON.stringify([pt, b.map((q) => q[0])]); if (s === placaS) return; placaS = s; for (const eq of [0, 1]) { lados[eq].n.textContent = pt[eq]; lados[eq].s.textContent = { base: 'Na base', mao: 'Roubada', chao: 'No chão' }[b[eq][0]]; lados[eq].d.dataset.st = b[eq][0]; } I.placar(pt[0], pt[1], c.G.o ? 'PONTO DE OURO' : 'PEGA A BANDEIRA'); }
