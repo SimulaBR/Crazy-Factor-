@@ -1,7 +1,7 @@
 // O que os eventos ao ar livre têm em comum: gente, equipes, nave, taco, câmera, mapa e placar. Cada evento entra com o seu mundo e os seus ganchos.
 import * as THREE from 'three';
-import { criarLendas, OCIOSO, PARADO_DEMAIS } from './lendas.js?v=261227231050';
-import { trocarPeca } from './pecas3d.js?v=261227231050';
+import { criarLendas, OCIOSO, PARADO_DEMAIS } from './lendas.js?v=261227231731';
+import { trocarPeca } from './pecas3d.js?v=261227231731';
 const PI = Math.PI, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const CORES_EQUIPE = ['#ff5a3c', '#2f8fff', '#35c46a', '#ffc21a', '#c05cff', '#ff7ac0', '#18c9c9', '#ff9a3a', '#9ad33a', '#8a6bff', '#d9d9d9', '#b5774a', '#ff4a7a', '#58a8a0', '#e8e05a', '#6f7dff'];
 const NOME_EQUIPE = ['Vermelha', 'Azul', 'Verde', 'Amarela', 'Roxa', 'Rosa', 'Ciano', 'Laranja', 'Limão', 'Violeta', 'Branca', 'Marrom', 'Carmim', 'Jade', 'Dourada', 'Anil'];

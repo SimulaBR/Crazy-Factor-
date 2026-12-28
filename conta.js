@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227231050';
-import { medalha, oficial, NIVEL } from './selos.js?v=261227231050';
-import { Voz, abrir as abrirSom } from './voz.js?v=261227231050';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261227231050';
-import { CORES } from './trocaCor.js?v=261227231050';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227231050';
-import * as S from './servidor.js?v=261227231050';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227231050';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261227231731';
+import { medalha, oficial, NIVEL } from './selos.js?v=261227231731';
+import { Voz, abrir as abrirSom } from './voz.js?v=261227231731';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261227231731';
+import { CORES } from './trocaCor.js?v=261227231731';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261227231731';
+import * as S from './servidor.js?v=261227231731';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261227231731';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
