@@ -1,20 +1,21 @@
 import * as THREE from 'three';
-import { GLTFLoader } from './lib/GLTFLoader.js?v=261228072100';
-import { trocarCor, CORES } from './trocaCor.js?v=261228072100';
-import { montarNave } from './nave.js?v=261228072100';
-import * as N from './mapa.js?v=261228072100';
-import { clone } from './lib/SkeletonUtils.js?v=261228072100';
-import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261228072100';
-import { Rede, LIMITE } from './rede.js?v=261228072100';
-import * as R from './partida.js?v=261228072100';
-import { MUSICAS } from './radio.js?v=261228072100';
-import * as Som from './audio.js?v=261228072100';
-import { Voz } from './voz.js?v=261228072100';
-import { criarIlha } from './ilha.js?v=261228072100';
-import { criarPlaneta } from './planeta.js?v=261228072100';
-import { criarArena } from './arena.js?v=261228072100';
-import { criarLendas, LENDAS, OCIOSO, GESTO, PARADO_DEMAIS, ESPERA_GESTO } from './lendas.js?v=261228072100';
-import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261228072100';
+import { GLTFLoader } from './lib/GLTFLoader.js?v=261228084014';
+import { trocarCor, CORES } from './trocaCor.js?v=261228084014';
+import { montarNave } from './nave.js?v=261228084014';
+import * as N from './mapa.js?v=261228084014';
+import { clone } from './lib/SkeletonUtils.js?v=261228084014';
+import { luzes as luzPorSala, semSalas } from './luzSala.js?v=261228084014';
+import { Rede, LIMITE } from './rede.js?v=261228084014';
+import * as R from './partida.js?v=261228084014';
+import { MUSICAS } from './radio.js?v=261228084014';
+import * as Som from './audio.js?v=261228084014';
+import { Voz } from './voz.js?v=261228084014';
+import { criarIlha } from './ilha.js?v=261228084014';
+import { criarPlaneta } from './planeta.js?v=261228084014';
+import { criarArena } from './arena.js?v=261228084014';
+import { criarInfiltra } from './infiltra.js?v=261228084014';
+import { criarLendas, LENDAS, OCIOSO, GESTO, PARADO_DEMAIS, ESPERA_GESTO } from './lendas.js?v=261228084014';
+import { TAREFAS, LABORATORIO, PISTAS, JOGOS, CONSERTOS, objetoPista, usarTarefas } from './tarefas.js?v=261228084014';
 
 const $ = (id) => document.getElementById(id);
 const ANIMAIS = [['Guaxinim', 'Guaxinim'], ['Pinguim', 'Pinguim'], ['Lemure', 'Lêmure'], ['Castor', 'Castor'], ['Ornitorrinco', 'Ornitorrinco'], ['Furao', 'Furão'], ['Tartaruga', 'Tartaruga'], ['Quati', 'Quati'], ['Lula', 'Polvo'], ['Texugo', 'Texugo'], ['Raposa', 'Raposa'], ['Tatu', 'Tatu'], ['Jacare', 'Crocodilo'], ['Macaco', 'Macaco'], ['Gremlin', 'Monstro Azul'], ['Goblin', 'Gato Alienígena'], ['Gosma', 'Gosma'], ['Coruja', 'Coruja'], ['Ciclope', 'B32'], ['Ferrugem', 'B52'], ['Anubis', 'Anúbis'], ['Soldado', 'Caçador Galáctico'], ['Ninja', 'Ninja'], ['Gnomo', 'Gnomo'], ['Mago', 'Mago'], ['Gorila', 'Gorila'], ['Samurai', 'Samurai']];
@@ -2444,13 +2445,13 @@ export function entrarIlha(ligacao) {
   Som.iniciar(); redeLocal.sair(); for (const o of [...outros.values()]) tirarOutro(o); salaAtual = ''; esquecerPartida();
   if (TOQUE) (async () => { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* segue girando a página */ } })();
   fecharVitrine(); abrirMenu(false); $('hud').classList.add('naIlha'); $('rotulos').hidden = true; cam.modo = 'atras'; cam.dist = 5.4; cam.alt = .3;
-  ilha = ({ ruinas: criarPlaneta, bandeira: criarArena }[ligacao.evento] ?? criarIlha)(ligacao, { boneco, trocarCor, CORES, tocarEm, Som, camera, cam, vontade, avisar, largar, PC, tamanho: () => [LARG, ALT], giraToque: (x, y) => (girado ? [y, -x] : [x, y]), acabou(l, outra, calado, fase) { ilha = null; $('hud').classList.remove('naIlha'); $('rotulos').hidden = false; abrirMenu(true); if (calado) return; if (outra) l.proxima?.(); else l.sair?.(fase); } });
+  ilha = ({ ruinas: criarPlaneta, bandeira: criarArena, infiltracao: criarInfiltra }[ligacao.evento] ?? criarIlha)(ligacao, { boneco, trocarCor, CORES, tocarEm, Som, camera, cam, vontade, avisar, largar, PC, tamanho: () => [LARG, ALT], giraToque: (x, y) => (girado ? [y, -x] : [x, y]), acabou(l, outra, calado, fase) { ilha = null; $('hud').classList.remove('naIlha'); $('rotulos').hidden = false; abrirMenu(true); if (calado) return; if (outra) l.proxima?.(); else l.sair?.(fase); } });
 }
 export const moedasDaIlha = (t) => ilha?.moedas(t);
 const BONECOS_ILHA = ['Pipoca', 'Faísca', 'Cometa', 'Bolacha', 'Parafuso', 'Biscoito', 'Sucata', 'Foguete'];
 export function treinarNaIlha(nome, faz) { // faz.evento: 'ilha' ou 'ruinas'
   // sozinho contra equipes de bonecos, sem servidor
-  const cs = Object.keys(CORES).filter((c) => c !== cor), as = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao']; entrarIlha({ local: true, eu: { id: 'p0', nome, animal: escolhido, cor }, bonecos: BONECOS_ILHA.slice(0, 7).map((n, i) => ({ nome: n, animal: as[i % 6], cor: cs[i % cs.length], eq: 1 + (i >> 1) })), ...faz });
+  const cs = Object.keys(CORES).filter((c) => c !== cor), as = ['Guaxinim', 'Pinguim', 'Lemure', 'Castor', 'Ornitorrinco', 'Furao'], cinco = faz?.evento === 'infiltracao'; entrarIlha({ local: true, eu: { id: 'p0', nome, animal: escolhido, cor }, bonecos: (cinco ? [...BONECOS_ILHA, 'Turbina'] : BONECOS_ILHA.slice(0, 7)).map((n, i) => ({ nome: n, animal: as[i % 6], cor: cs[i % cs.length], eq: cinco ? (i < 4 ? 0 : 1) : 1 + (i >> 1) })), ...faz });
 }
 // ---------- laço
 function passo(dt) {

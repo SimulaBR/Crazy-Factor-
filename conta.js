@@ -1,12 +1,12 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228072100';
-import { medalha, oficial, NIVEL } from './selos.js?v=261228072100';
-import { Voz, abrir as abrirSom } from './voz.js?v=261228072100';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228072100';
-import { CORES } from './trocaCor.js?v=261228072100';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228072100';
-import * as S from './servidor.js?v=261228072100';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228072100';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228084014';
+import { medalha, oficial, NIVEL } from './selos.js?v=261228084014';
+import { Voz, abrir as abrirSom } from './voz.js?v=261228084014';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228084014';
+import { CORES } from './trocaCor.js?v=261228084014';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228084014';
+import * as S from './servidor.js?v=261228084014';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228084014';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -201,7 +201,8 @@ const LUGAR = {
   ruinas: { nome: 'Ruínas do planeta', aberto: 'Ruínas do planeta abertas!', abre: 'Abrir as ruínas do planeta', sql: 'ruinas.sql', cartoes: 'Cartões da relíquia', vale: 'Pessoas para valer cartão', ler: () => S.adminRuinas(), abrir: (d, n) => S.abrirRuinas(d, n), fechado: 'As ruínas do planeta estão fechadas agora.' },
   bandeira: { nome: 'Pega a bandeira', aberto: 'Pega a bandeira aberto!', abre: 'Abrir o pega a bandeira', sql: 'bandeira.sql', cartoes: 'Moedas dadas na semana', vale: 'Pessoas para valer moedas inteiras', ler: () => S.adminBandeira(), abrir: (d, n) => S.abrirBandeira(d, n), fechado: 'O pega a bandeira está fechado agora.' } };
 const dadosDo = (k) => (k === 'ilha' ? eu?.ilha : eu?.ilha?.[k]), lugarAberto = (k) => Date.parse(dadosDo(k)?.ate ?? '') > Date.now();
-const modos = () => [...Object.keys(LUGAR).filter((k) => temSalas && lugarAberto(k)).map((k) => [LUGAR[k].nome, `Evento até ${ultimoDia(dadosDo(k).ate)}. Sozinho ou em até 4`, () => telaIlha(k), 'evento']), ...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', () => classico({ modo: 'classico' })]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', () => classico({ modo: 'rank' })]] : []), ['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
+const modos = () => [...Object.keys(LUGAR).filter((k) => temSalas && lugarAberto(k)).map((k) => [LUGAR[k].nome, `Evento até ${ultimoDia(dadosDo(k).ate)}. Sozinho ou em até 4`, () => telaIlha(k), 'evento']), ...(eu?.cargo === 'administrador' ? [['Infiltração 5v5', 'Teste só seu, com bonecos. Ninguém mais vê', treino5v5, 'evento']] : []), ...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', () => classico({ modo: 'classico' })]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', () => classico({ modo: 'rank' })]] : []), ['Treino', 'Você e os bonecos, sem valer nada', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); }]];
+const treino5v5 = () => { lobby.hidden = true; treinarNaIlha(eu.nick, { evento: 'infiltracao', sair: () => partidas(), proxima: treino5v5 }); }; // por enquanto só o administrador
 function partidas() {
   const l = el('div', 'modos'); for (const [nome, t, faz, cl] of modos()) { const b = botao('', `modo ${cl ?? ''}`.trim(), () => { if (!ultimaCarga) faz(); }); if (nome === 'Rank' && imagemTemporada(rank.temporada)) b.append(figura(imagemTemporada(rank.temporada), `Temporada ${rank.temporada}`)); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
   mostrar('partidas', .24, [topo('Partidas', inicio), l, el('p', 'nota', temSalas ? (rank ? `Temporada ${rank.temporada}: até ${diaDe(rank.fim)}` : 'O Rank chega em breve.') : 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);

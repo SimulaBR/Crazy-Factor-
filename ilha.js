@@ -1,9 +1,9 @@
 // Caça ao tesouro no celular: desenha a ilha, move o jogador e fala com quem manda na partida (o servidor, ou o motor daqui mesmo no treino).
 import * as THREE from 'three';
-import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228072100';
-import * as T from './tesouro.js?v=261228072100';
-import { trocarPeca } from './pecas3d.js?v=261228072100';
-import { criarCampo, nomeEquipe, pecas } from './campo.js?v=261228072100';
+import { mergeGeometries } from './lib/BufferGeometryUtils.js?v=261228084014';
+import * as T from './tesouro.js?v=261228084014';
+import { trocarPeca } from './pecas3d.js?v=261228084014';
+import { criarCampo, nomeEquipe, pecas } from './campo.js?v=261228084014';
 const PI = Math.PI, sorteador = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 let pronta = null; // a ilha é montada uma vez só
 function montar() {

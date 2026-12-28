@@ -1,7 +1,7 @@
 // O que os eventos ao ar livre têm em comum: gente, equipes, nave, taco, câmera, mapa e placar. Cada evento entra com o seu mundo e os seus ganchos.
 import * as THREE from 'three';
-import { criarLendas, OCIOSO, PARADO_DEMAIS } from './lendas.js?v=261228072100';
-import { trocarPeca } from './pecas3d.js?v=261228072100';
+import { criarLendas, OCIOSO, PARADO_DEMAIS } from './lendas.js?v=261228084014';
+import { trocarPeca } from './pecas3d.js?v=261228084014';
 const PI = Math.PI, dif = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const CORES_EQUIPE = ['#ff5a3c', '#2f8fff', '#35c46a', '#ffc21a', '#c05cff', '#ff7ac0', '#18c9c9', '#ff9a3a', '#9ad33a', '#8a6bff', '#d9d9d9', '#b5774a', '#ff4a7a', '#58a8a0', '#e8e05a', '#6f7dff'];
 const NOME_EQUIPE = ['Vermelha', 'Azul', 'Verde', 'Amarela', 'Roxa', 'Rosa', 'Ciano', 'Laranja', 'Limão', 'Violeta', 'Branca', 'Marrom', 'Carmim', 'Jade', 'Dourada', 'Anil'];
@@ -80,9 +80,9 @@ export function criarCampo(ligacao, aj, modo) {
   function abrirMapa(v) { mapa.hidden = !v; if (v) pintarMapa(); }
   let mapaEm = 0;
   function pintarMapa() {
-    mapaEm = performance.now(); const [, H] = tamanho(), n = Math.round(Math.min(H - 84, 560)), d = Math.min(2, devicePixelRatio); if (cMapa.width !== n * d) { cMapa.width = cMapa.height = n * d; cMapa.style.width = cMapa.style.height = `${n}px`; } const g = cMapa.getContext('2d'), X_ = (x) => (x / modo.lado + .5) * n; g.setTransform(d, 0, 0, d, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(modo.mapa(), 0, 0, n, n); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "800 13px 'Baloo 2', system-ui, sans-serif"; g.lineJoin = 'round';
+    mapaEm = performance.now(); const [W, H] = tamanho(), k = modo.faixa ?? 1, n = Math.round(Math.min((H - 84) / k, k < 1 ? W * .86 : 560)), d = Math.min(2, devicePixelRatio), a_ = Math.round(n * k); if (cMapa.width !== n * d) { cMapa.width = n * d; cMapa.height = a_ * d; cMapa.style.width = `${n}px`; cMapa.style.height = `${a_}px`; } const g = cMapa.getContext('2d'), X_ = (x) => (x / modo.lado + .5) * n; g.setTransform(d, 0, 0, d, 0, -(n - a_) / 2 * d); g.imageSmoothingEnabled = true; g.drawImage(modo.mapa(), 0, 0, n, n); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "800 13px 'Baloo 2', system-ui, sans-serif"; g.lineJoin = 'round';
     const nome = (t, x, z) => { g.lineWidth = 4; g.strokeStyle = '#fffbe9d0'; g.strokeText(t, X_(x), X_(z)); g.fillStyle = '#4a3a22'; g.fillText(t, X_(x), X_(z)); }; X.noMapa(g, X_, nome);
-    for (const o of [...[...gente.values()].filter((q) => q.eq === meu.eq && q.st !== 'fora'), eu_]) { const c = CORES_EQUIPE[meu.eq % 16], x = X_(o.pos.x), z = X_(o.pos.z), a = o.rumo; g.fillStyle = o === eu_ ? '#fff' : c; g.strokeStyle = o === eu_ ? c : '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + Math.sin(a) * 10, z + Math.cos(a) * 10); g.lineTo(x + Math.sin(a + 2.4) * 8, z + Math.cos(a + 2.4) * 8); g.lineTo(x + Math.sin(a - 2.4) * 8, z + Math.cos(a - 2.4) * 8); g.closePath(); g.fill(); g.stroke(); }
+    for (const o of [...[...gente.values()].filter((q) => q.eq === meu.eq && q.st !== 'fora' && !(modo.segredo && q.oc)), eu_]) { const c = CORES_EQUIPE[meu.eq % 16], x = X_(o.pos.x), z = X_(o.pos.z), a = o.rumo; g.fillStyle = o === eu_ ? '#fff' : c; g.strokeStyle = o === eu_ ? c : '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + Math.sin(a) * 10, z + Math.cos(a) * 10); g.lineTo(x + Math.sin(a + 2.4) * 8, z + Math.cos(a + 2.4) * 8); g.lineTo(x + Math.sin(a - 2.4) * 8, z + Math.cos(a - 2.4) * 8); g.closePath(); g.fill(); g.stroke(); }
   }
   function mostrarFim() {
     if (X.fim) { mapa.hidden = falas.hidden = confirma.hidden = true; X.fim(fim, G.r ?? [], ligacao.local, sair); if (ganho) fim.moedas.textContent = ganho; fim.hidden = false; return; }
@@ -96,7 +96,7 @@ export function criarCampo(ligacao, aj, modo) {
   // ---------- a cada quadro
   let mandaEm = 0, camY = 3;
   function mover(dt) {
-    const p = eu_.pos, q = jogando() && meu.st === 'livre' && mapa.hidden ? X.forca?.() ?? vontade() : null; eu_.vel = 0; X.mover?.(dt); if (jogando() && (meu.st === 'cava' || meu.st === 'sai') && vontade() && performance.now() - meuEm > 350) { pedir('parar'); meu = { ...meu, st: 'livre' }; eu_.st = 'livre'; }
+    const p = eu_.pos; let q = jogando() && meu.st === 'livre' && mapa.hidden ? X.forca?.() ?? vontade() : null; if (q?.zero) q = null; eu_.vel = 0; X.mover?.(dt); if (jogando() && (meu.st === 'cava' || meu.st === 'sai') && vontade() && performance.now() - meuEm > 350) { pedir('parar'); meu = { ...meu, st: 'livre' }; eu_.st = 'livre'; }
     if (q) { const bate = performance.now() < (eu_.bateAte ?? 0), v = (q.corre ? X.vel() : 1.9) * (T.altura(p.x, p.z) < -.25 ? .62 : 1) * (bate ? .35 : 1), x = p.x, z = p.z; if (!bate && performance.now() > (eu_.miraAte ?? 0)) eu_.rumo += dif(eu_.rumo, q.a) * (1 - Math.exp(-dt * 11)); T.andar(p, Math.sin(q.a) * v * dt, Math.cos(q.a) * v * dt, X.passagens?.()); eu_.vel = Math.hypot(p.x - x, p.z - z) / Math.max(dt, 1e-4); }
     if (performance.now() > mandaEm) { mandaEm = performance.now() + 100; if (jogando()) mandarLugar(); }
   }
@@ -106,7 +106,7 @@ export function criarCampo(ligacao, aj, modo) {
   const CIMA = new THREE.Vector3(0, 1, 0), tamA = new THREE.Vector3(); let distA = 5, ombro = 0; const tapado = X.tapado;
   function camera_(dt) {
     let o = eu_; if (meu.st === 'fora') o = [...gente.values()].find((q) => q.eq === meu.eq && q.st !== 'fora' && !q.oc) ?? eu_; const p = o.pos, dentro = X.dentro(p), quer = Math.min(cam.dist * 1.15, dentro?.dist ?? 9), alt = Math.max(dentro?.baixo ?? -.05, Math.min(dentro?.alto ?? 1.15, cam.alt)); { const k = jogando() ? X.ombro?.() ?? 0 : 0; ombro += (k - ombro) * (1 - Math.exp(-dt * 6)); } v3.set(p.x + Math.cos(cam.giro) * ombro, p.y + o.alto * .85 + 1.5, p.z - Math.sin(cam.giro) * ombro); cam.foco.lerp(v3, 1 - Math.exp(-dt * 12)); if (cam.foco.distanceTo(v3) > 14) cam.foco.copy(v3);
-    let d0 = quer; for (; d0 > 2 && !dentro?.livre && tapado(cam.foco.x + Math.sin(cam.giro) * Math.cos(alt) * d0, cam.foco.y + Math.sin(alt) * d0, cam.foco.z + Math.cos(cam.giro) * Math.cos(alt) * d0); d0 -= .4); if (d0 <= 2) d0 = quer; distA += (d0 - distA) * (1 - Math.exp(-dt * (d0 < distA ? 14 : 3))); const dist = distA;
+    let d0 = quer; const curto = dentro?.curto; if (curto) for (d0 = curto; d0 < quer && !tapado(cam.foco.x + Math.sin(cam.giro) * Math.cos(alt) * (d0 + .3), cam.foco.y + Math.sin(alt) * d0, cam.foco.z + Math.cos(cam.giro) * Math.cos(alt) * (d0 + .3)); d0 += .2); else for (; d0 > 2 && !dentro?.livre && tapado(cam.foco.x + Math.sin(cam.giro) * Math.cos(alt) * d0, cam.foco.y + Math.sin(alt) * d0, cam.foco.z + Math.cos(cam.giro) * Math.cos(alt) * d0); d0 -= .4); if (d0 <= 2 && !curto) d0 = quer; distA += (d0 - distA) * (1 - Math.exp(-dt * (d0 < distA ? 14 : 3))); const dist = distA;
     const x = cam.foco.x + Math.sin(cam.giro) * Math.cos(alt) * dist, z = cam.foco.z + Math.cos(cam.giro) * Math.cos(alt) * dist; let y = cam.foco.y + Math.sin(alt) * dist; y = Math.max(y, T.altura(x, z) + .7, .5); if (dentro?.teto) y = Math.min(y, dentro.teto); camY += (y - camY) * (1 - Math.exp(-dt * 14)); if (Math.abs(camY - y) > 6) camY = y; camera.position.set(x, camY, z); camera.lookAt(cam.foco);
     // árvore entre a câmera e o jogador some, para não tapar a tela
     const cx = camera.position.x, cz = camera.position.z, dx = cam.foco.x - cx, dz = cam.foco.z - cz, L2 = dx * dx + dz * dz || 1;
