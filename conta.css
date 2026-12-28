@@ -152,3 +152,6 @@
 .etiquetaCla{display:inline-flex;align-items:center;gap:.35em;padding:0 .7em 0 .3em;border-radius:.8em;background:#10232c;color:#fff;font-weight:800}#lobby .etiquetaCla,#cartao .etiquetaCla{min-height:2em}#lobby .etiquetaCla svg.logocla,#cartao .etiquetaCla svg.logocla{width:1.6em;height:1.6em}
 #lobby nav .cla{position:relative}#lobby nav .bola{top:.2em;right:0}
 @container (max-aspect-ratio:235/100){#lobby nav .dar{display:none}}
+
+/* cartões dos modos com arte atrás e texto embaixo */
+#lobby .modo{overflow:hidden;align-content:end;padding-bottom:1em;background:linear-gradient(180deg,color-mix(in srgb,var(--fundo,#0b7d82) 78%,#fff),var(--fundo,#0b7d82) 45%,color-mix(in srgb,var(--fundo,#0b7d82) 35%,#060b1c));box-shadow:inset 0 0 0 .14em #ffffff2e}#lobby .modo::after{content:"";position:absolute;inset:38% 0 0;background:linear-gradient(180deg,#060b1c00,#060b1cd9 48%,#060b1cf2)}#lobby .modo>:not(.arte){position:relative;z-index:1}#lobby .modo b,#lobby .modo span{text-shadow:0 1px 3px #000a}#lobby .modo .arte{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:cover;object-position:50% 20%}#lobby .modo .arte.quem{height:78%;object-position:50% 0}#lobby .modo img:not(.arte){position:absolute;top:.5em;right:.4em;width:2.9em;height:2.9em;margin:0}

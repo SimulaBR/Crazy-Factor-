@@ -328,3 +328,10 @@ input:focus{outline:0;border-color:#12a3a8}
 #lista{top:140px;font-size:13px;line-height:1.2}#lista button{min-height:17px}.minimapa.nave{height:82px}@container (max-height:372px){#lista{top:52px;left:158px}}.i-equipe{left:158px;max-width:min(200px,calc(50cqw - 226px))}.arena .i-equipe{left:158px}.pc .minimapa{top:64px}.pc .ilha .minimapa,.pc.ilha .minimapa{top:14px}.pc #lista{top:154px;font-size:16px}
 .n-painel{top:112px;width:auto;max-width:248px;text-align:left;color:#fff;pointer-events:auto;display:grid;justify-items:start;gap:0}.n-painel ul{max-width:224px}.n-painel.fechado ul{display:none}.n-painel small::after{content:" ▴"}.n-painel.fechado small::after{content:" ▾"}
 .arena:not(.infil) .i-equipe{left:14px;top:112px;max-width:200px}.ilha>.n-painel{color:#fff;font-weight:600}
+/* bandeira cósmica */
+.ilha>.a-mini{width:58px;height:58px}.a-mini svg{width:28px;height:28px}.ilha>.a-mini[hidden]{display:none}.guerra .a-troca{right:214px;bottom:86px}.guerra .a-recarga{right:224px;bottom:18px}.guerra .a-onda{right:36px;bottom:140px}
+.g-volta{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);display:grid;justify-items:center;padding:8px 26px 12px;border-radius:22px;background:#0b1230cc;font-size:17px;font-weight:700;pointer-events:none}.g-volta[hidden]{display:none}.g-volta b{font-size:58px;line-height:1;color:#ffd23f;font-variant-numeric:tabular-nums}
+.g-escolha .carta{grid-template:1fr auto auto auto/1fr;justify-items:center;text-align:center;padding:0 8px 9px;row-gap:3px}.g-escolha .carta img{grid-row:1;width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 12%;border-radius:14px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--cor) 55%,#1a2550),#101838)}.g-escolha .carta small{grid-column:1}
+.reticulo.acertou{--m:#ffd23f;--v:13px}
+.g-escolha .cartas{grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}.g-escolha .carta>b{font-size:16px}.g-escolha .carta em{font-size:11.5px;line-height:1.1}.g-escolha .carta small{font-size:11.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-escolha .carta em{min-height:2.2em}

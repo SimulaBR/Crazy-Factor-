@@ -1,0 +1,25 @@
+// Rifle e machado da bandeira nova: encaixe na mão e nas costas, calculado no esqueleto de cada personagem.
+import * as THREE from 'three';
+const V = () => new THREE.Vector3(), osso = (c, n) => c.getObjectByName(`mixamorig${n}`);
+const base = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+// ponto do cabo em cada peça (no tamanho do jogo) e a boca do cano
+export const CABO = { Rifle: V().set(.215, -.075, 0), Machado: V().set(.03, -.3, 0) }, CANO = V().set(-.54, .02, 0), LAMINA = [V().set(-.28, .3, 0), V().set(-.2, .6, 0)];
+export function encaixar(corpo, clipes) { // devolve onde pendurar cada arma: { mao: {Rifle, Machado}, costas: {...} }
+  const mix = new THREE.AnimationMixer(corpo), pose = (n) => { mix.stopAllAction(); const c = clipes.find((q) => q.name === n); if (!c) return; mix.clipAction(c).play(); mix.setTime(.001); corpo.updateWorldMatrix(true, true); }, onde = (n) => osso(corpo, n).getWorldPosition(V()), giroC = corpo.getWorldQuaternion(new THREE.Quaternion()), inv = giroC.clone().invert();
+  const local = (b, pos, q) => { const m = new THREE.Matrix4().copy(b.matrixWorld).invert(), e = b.getWorldScale(V()).x, bq = b.getWorldQuaternion(new THREE.Quaternion()).invert(); return { osso: b, pos: pos.applyMatrix4(m), quat: bq.multiply(q), esc: 1 / e }; }, dir = (x, y, z) => V().set(x, y, z).normalize().applyQuaternion(giroC), pegada = (n, palma, q) => palma.sub(CABO[n].clone().applyQuaternion(q));
+  const mao = osso(corpo, 'RightHand'), peito = osso(corpo, 'Spine2'), r = { mao: {}, costas: {} };
+  pose('Rifle_Parado'); { const d = onde('LeftHand').sub(onde('RightHand')).applyQuaternion(inv), f = dir(d.x * .45, d.y * .3, d.z), y = dir(0, 1, 0), z = V().crossVectors(f.clone().negate(), y).normalize(), q = base(f.clone().negate(), V().crossVectors(z, f.clone().negate()), z), p = onde('RightHand').lerp(onde('RightHandMiddle1'), .8); r.mao.Rifle = local(mao, pegada('Rifle', p, q), q); }
+  pose('Machado_Parado'); { const y = onde('RightHandIndex1').sub(onde('RightHandRing1')).normalize(), k = onde('RightHandMiddle1').sub(onde('RightHand')), x = k.addScaledVector(y, -k.dot(y)).normalize().negate(), q = base(x, y, V().crossVectors(x, y)), p = onde('RightHand').lerp(onde('RightHandMiddle1'), .95); r.mao.Machado = local(mao, pegada('Machado', p, q), q); }
+  // girando, a lâmina vai para fora do corpo; correndo, o cabo passa pelas duas mãos
+  const dois = (n, y, lamina) => { const x = lamina.addScaledVector(y, -lamina.dot(y)).normalize().negate(), q = base(x, y, V().crossVectors(x, y)), p = onde('RightHand').lerp(onde('RightHandMiddle1'), .95); r.mao[n] = local(mao, pegada('Machado', p, q), q); };
+  pose('Machado_Giro'); { const c = onde('Spine1'), h = onde('RightHand'); c.y = h.y; const y = h.sub(c).normalize(), t = V().crossVectors(y, dir(0, 1, 0)); dois('Giro', y, t.negate()); }
+  pose('Machado_Correr'); { const y = onde('RightHand').sub(onde('LeftHand')).normalize().addScaledVector(dir(0, 1, 0), .55).normalize(); dois('Corre', y, dir(-.4, -.5, .8)); }
+  pose('Parado'); { const p = onde('Spine2'), tras = dir(0, 0, -1), lado = dir(1, 0, 0), cima = dir(0, 1, 0), monta = (n, ang, a, b, c, vira) => { const q = base(vira ? lado.clone().negate() : lado, cima, vira ? tras : tras.clone().negate()).multiply(new THREE.Quaternion().setFromAxisAngle(V().set(0, 0, 1), ang)); r.costas[n] = local(peito, p.clone().addScaledVector(tras, a).addScaledVector(cima, b).addScaledVector(lado, c), q); }; monta('Machado', -.5, .235, .06, .02, true); monta('Rifle', -.95, .25, .04, 0, false); }
+  mix.stopAllAction(); mix.uncacheRoot(corpo); return r;
+}
+export function pendurar(arma, lugar, k = 1) { if (arma.parent !== lugar.osso) { lugar.osso.add(arma); k = 1; } arma.position.lerp(lugar.pos, k); arma.quaternion.slerp(lugar.quat, k); arma.scale.setScalar(lugar.esc); }
+// olhos acesos: onde fica cada olho no osso da cabeça, a cor e o tamanho
+const OLHOS = { Tripulante: ['#6ff2ff', .9, [[-0.0857, 0.1669, 0.2403], [0.0833, 0.1692, 0.242]]], Ametista: ['#ff5cf4', 0.8, [[0.0139, 0.0403, 0.1137], [0.0858, 0.0408, 0.1118]]], Farao: ['#ffe06a', 1, [[-0.0683, 0.0889, 0.228], [0.0747, 0.0904, 0.2271]]], Cerbero: ['#ff5a10', 1, [[-0.1022, 0.1905, 0.1736], [0.1019, 0.1933, 0.1757]]], Felina: ['#ff6ac8', 1.1, [[-0.0847, 0.1586, 0.186], [0.0904, 0.1597, 0.1868]]], Cristal: ['#f0a8ff', 0.75, [[-0.0292, 0.0359, 0.1097], [0.0318, 0.0364, 0.1084]]], Octo: ['#ff7af0', 0.9, [[-0.0587, 0.0398, 0.1347], [0.0593, 0.0412, 0.1346]]], Lobo: ['#58f4ff', .6, [[-0.0507, 0.0108, 0.1227], [0.0414, 0.0135, 0.1302]]] };
+export function acender(corpo, quem, mapa) { // o olho já vem aceso na textura; aqui só um brilho fraco em volta
+  const e = OLHOS[quem], h = osso(corpo, 'Head'); if (!e || !h) return []; const k = 1 / h.getWorldScale(V()).x; return e[2].map((p) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mapa, color: e[0], transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.position.set(...p); s.scale.setScalar(.13 * e[1] * k); h.add(s); return s; });
+}

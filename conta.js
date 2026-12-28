@@ -1,14 +1,14 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228124915';
-import { medalha, oficial, NIVEL } from './selos.js?v=261228124915';
-import { Voz, abrir as abrirSom } from './voz.js?v=261228124915';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228124915';
-import { CORES } from './trocaCor.js?v=261228124915';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228124915';
-import { comoJogar, antesDeJogar } from './ajuda.js?v=261228124915';
-import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228124915';
-import * as S from './servidor.js?v=261228124915';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228124915';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228132711';
+import { medalha, oficial, NIVEL } from './selos.js?v=261228132711';
+import { Voz, abrir as abrirSom } from './voz.js?v=261228132711';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228132711';
+import { CORES } from './trocaCor.js?v=261228132711';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228132711';
+import { comoJogar, antesDeJogar } from './ajuda.js?v=261228132711';
+import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228132711';
+import * as S from './servidor.js?v=261228132711';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228132711';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -208,15 +208,17 @@ const LUGAR = {
   bandeira: { nome: 'Pega a bandeira', aberto: 'Pega a bandeira aberto!', abre: 'Abrir o pega a bandeira', sql: 'bandeira.sql', cartoes: 'Moedas dadas na semana', vale: 'Pessoas para valer moedas inteiras', ler: () => S.adminBandeira(), abrir: (d, n) => S.abrirBandeira(d, n), fechado: 'O pega a bandeira está fechado agora.' },
   infiltracao: { nome: 'Infiltração 5v5', aberto: 'Infiltração 5v5 aberta!', abre: 'Abrir a Infiltração 5v5', sql: 'infiltracao.sql', cartoes: 'Moedas dadas na semana', vale: 'Pessoas para valer moedas inteiras', turma: 5, ler: () => S.adminInfiltracao(), abrir: (d, n) => S.abrirInfiltracao(d, n), fechado: 'A Infiltração 5v5 está fechada agora.' } };
 const dadosDo = (k) => (k === 'ilha' ? eu?.ilha : eu?.ilha?.[k]), lugarAberto = (k) => Date.parse(dadosDo(k)?.ate ?? '') > Date.now();
-const modos = () => [...Object.keys(LUGAR).filter((k) => temSalas && lugarAberto(k)).map((k) => [LUGAR[k].nome, `Evento até ${ultimoDia(dadosDo(k).ate)}. Sozinho ou em até ${LUGAR[k].turma ?? 4}`, () => telaIlha(k), 'evento']), ...(eu?.cargo === 'administrador' && !lugarAberto('infiltracao') ? [['Infiltração 5v5', 'Só você vê, para testar com bonecos', () => telaIlha('infiltracao'), 'evento']] : []), ...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', primeira('classico', () => classico({ modo: 'classico' }))]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', primeira('rank', () => classico({ modo: 'rank' }))]] : []), ['Treino', 'Você e os bonecos, sem valer nada', primeira('classico', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); })]];
+const modos = () => [...Object.keys(LUGAR).filter((k) => temSalas && lugarAberto(k)).map((k) => [LUGAR[k].nome, `Evento até ${ultimoDia(dadosDo(k).ate)}. Sozinho ou em até ${LUGAR[k].turma ?? 4}`, () => telaIlha(k), 'evento']), ...(eu?.cargo === 'administrador' && !lugarAberto('infiltracao') ? [['Infiltração 5v5', 'Só você vê, para testar com bonecos', () => telaIlha('infiltracao'), 'evento']] : []), ...(eu?.cargo === 'administrador' ? [['Bandeira cósmica', 'Só você vê, para testar', () => telaIlha('cosmica'), 'evento']] : []), ...(temSalas ? [['Clássico', 'Com gente de verdade. Dá para chamar amigos', primeira('classico', () => classico({ modo: 'classico' }))]] : []), ...(temSalas && rank ? [['Rank', 'Vale estrelas. Sozinho ou em dupla', primeira('rank', () => classico({ modo: 'rank' }))]] : []), ['Treino', 'Você e os bonecos, sem valer nada', primeira('classico', () => { lobby.hidden = true; fecharVitrine(); entrarNaNave(); })]];
+// a arte de cada modo: enquanto a splash não chega, aparece um personagem. ARTES guarda quais já chegaram (modelos/m_<nome>.webp)
+const ARTES = new Set([]), FUNDO = { 'Caça ao tesouro': ['tesouro', 'c_Guaxinim', '#c9822e'], 'Ruínas do planeta': ['ruinas', 'c_Ornitorrinco', '#b5563a'], 'Pega a bandeira': ['bandeira', 'c_Tatu', '#2f63c9'], 'Infiltração 5v5': ['infiltracao', 'g_Tripulante', '#1f6d8c'], 'Bandeira cósmica': ['cosmica', 'g_Lobo', '#6a45c9'], 'Clássico': ['classico', 'c_Castor', '#0b7d82'], 'Rank': ['rank', 'c_Pinguim', '#a9761c'], 'Treino': ['treino', 'c_Lemure', '#2d8a58'] };
 function partidas() {
-  const l = el('div', 'modos'); for (const [nome, t, faz, cl] of modos()) { const b = botao('', `modo ${cl ?? ''}`.trim(), () => { if (!ultimaCarga) faz(); }); if (nome === 'Rank' && imagemTemporada(rank.temporada)) b.append(figura(imagemTemporada(rank.temporada), `Temporada ${rank.temporada}`)); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
+  const l = el('div', 'modos'); for (const [nome, t, faz, cl] of modos()) { const b = botao('', `modo ${cl ?? ''}`.trim(), () => { if (!ultimaCarga) faz(); }); const fu = FUNDO[nome]; if (fu) { const tem = ARTES.has(fu[0]), f = figura(`modelos/${tem ? `m_${fu[0]}` : fu[1]}.webp`, ''); f.className = tem ? 'arte' : 'arte quem'; b.style.setProperty('--fundo', fu[2]); b.append(f); } if (nome === 'Rank' && imagemTemporada(rank.temporada)) b.append(figura(imagemTemporada(rank.temporada), `Temporada ${rank.temporada}`)); b.append(el('b', '', nome), el('span', '', t)); l.append(b); }
   mostrar('partidas', .24, [topo('Partidas', inicio, () => 'classico'), l, el('p', 'nota', temSalas ? (rank ? `Temporada ${rank.temporada}: até ${diaDe(rank.fim)}` : 'O Rank chega em breve.') : 'Clássico e Rank entram aqui quando o servidor das partidas ficar pronto.')]);
 }
 // ---------- caça ao tesouro: o que é, os fragmentos da bússola e a entrada
 const treinoIlha = (k) => { lobby.hidden = true; treinarNaIlha(eu.nick, { evento: k, sair: () => telaIlha(k), proxima: () => treinoIlha(k) }); };
 function telaIlha(k) {
-  if (k === 'ruinas') return telaRuinas(); if (k === 'bandeira') return telaBandeira(); if (k === 'infiltracao') return telaInfiltracao();
+  if (k === 'ruinas') return telaRuinas(); if (k === 'bandeira') return telaBandeira(); if (k === 'infiltracao') return telaInfiltracao(); if (k === 'cosmica') return telaCosmica();
   const d = el('section', 'lateral ilhinha'), q = eu.ilha ?? { frag: 0, meta: 5, premio: 5000, gente: 4 }, b = el('div', 'bussola'), pode = temSalas && lugarAberto('ilha'); const rosa = el('i'); rosa.style.setProperty('--tem', `${Math.min(1, q.frag / q.meta) * 100}%`); b.append(rosa); b.append(el('span', '', `${Math.min(q.frag, q.meta)} de ${q.meta} fragmentos da bússola`));
   d.append(el('p', '', 'Ache os baús escondidos na ilha, defenda com o taco e saia com a pedra do retorno. Só vale o que sair da ilha!'), b, el('p', 'miudo', `${q.meta} fragmentos viram um cartão de ${moeda(q.premio)} moedas, no máximo um por semana.${q.proximo ? ` O próximo sai a partir de ${diaDe(q.proximo)}.` : ''} Fragmento só com ${q.gente} pessoas ou mais, sem contar bonecos; com menos, vale metade das moedas.`));
   if (pode) d.append(botao('Procurar partida', 'forte', primeira('ilha', () => { modo = 'ilha'; classico({ modo: 'ilha' }); }))); d.append(botao('Treinar com bonecos', 'claro', primeira('ilha', () => { if (!ultimaCarga) treinoIlha('ilha'); }))); mostrar('loja', .24, [topo('Caça ao tesouro', partidas, () => 'ilha'), d]);
@@ -232,6 +234,9 @@ function telaBandeira() {
 function telaInfiltracao() {
   const d = el('section', 'lateral ilhinha'), q = dadosDo('infiltracao') ?? { gente: 6, dia: 300 }; d.append(el('p', '', 'Dois times de 5, cada um na sua ala. Faça as tarefas e ache o espião do outro time, que está escondido com o seu uniforme.'), el('p', 'miudo', `Você e até 4 amigos ficam no mesmo time. Quem vence ganha 40 moedas e quem perde ganha 15, até ${moeda(q.dia)} por dia. Com menos de ${q.gente} pessoas, sem contar bonecos, vale metade.`));
   if (temSalas && lugarAberto('infiltracao')) d.append(botao('Procurar partida', 'forte', primeira('infiltracao', () => { modo = 'infiltracao'; classico({ modo: 'infiltracao' }); }))); d.append(botao('Treinar com bonecos', 'claro', primeira('infiltracao', () => { if (!ultimaCarga) treinoIlha('infiltracao'); }))); mostrar('loja', .24, [topo('Infiltração 5v5', partidas, () => 'infiltracao'), d]);
+}
+function telaCosmica() { // etapa 1: só treino, só o administrador vê
+  const d = el('section', 'lateral ilhinha'); d.append(el('p', '', 'Pegue a bandeira do outro time com rifle a laser e machado. Toque em Golpe ou segure o rifle para atirar; o botão pequeno troca de arma.'), el('p', 'miudo', 'Giro: gira com o machado, fere em volta e rouba vida. Escudo: poeira galática que segura os golpes. Chute: joga longe. Quem cai na água com a bandeira perde ela. Quem é eliminado volta em 15 segundos.'), botao('Treinar com bonecos', 'forte', () => { if (!ultimaCarga) treinoIlha('cosmica'); })); mostrar('loja', .24, [topo('Bandeira cósmica', partidas), d]);
 }
 async function painelIlha(k, dados) { // só o administrador: abre e fecha o evento
   const d = el('section', 'lateral'), r = el('p', 'recado'), diz = (t) => { r.textContent = t; r.hidden = !t; }; diz(''); d.append(r); const L = LUGAR[k]; mostrar('loja', .24, [topo(L.nome, administracao), d]);

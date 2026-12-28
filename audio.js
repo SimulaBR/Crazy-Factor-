@@ -1,6 +1,6 @@
 // Som dos animais, com distância e lado. O navegador só libera áudio depois de um toque: iniciar() vem do botão de entrar.
-import { SONS, VOLTA_CARRINHO } from './sons.js?v=261228124915';
-import { criarRadio } from './radio.js?v=261228124915';
+import { SONS, VOLTA_CARRINHO } from './sons.js?v=261228132711';
+import { criarRadio } from './radio.js?v=261228132711';
 
 let ctx = null, saida = null, ligado = true;
 const prontos = new Map();
@@ -104,6 +104,7 @@ export function chiado(nome, volume, lado = 0) {
 // magia da arena: bola de cada elemento, acerto, escudo, onda, ponto e torcida, tudo feito na hora
 let areia = null;
 const VOZ = { feitico: [['sine', 520, 980, .7, .1], ['triangle', 780, 1470, .6, .07, .12], ['sine', 1040, 1960, .5, .05, .26]], lanca: [['ar', 500, 3200, .35, .6], ['sine', 300, 1300, .3, .16]], fumaca: [['ar', 900, 220, 1.6, .7], ['sine', 180, 70, .5, .22]], corda: [['ar', 1600, 600, .3, .4], ['triangle', 210, 150, .22, .12, .1]], salto: [['ar', 400, 1500, .4, .6]], pouso: [['sine', 130, 38, .38, .6], ['ar', 700, 160, .3, .6]], peito: [['sine', 150, 62, .17, .6], ['ar', 420, 180, .08, .3]], espada: [['ar', 2600, 6200, .24, .5], ['triangle', 2300, 3100, .16, .04]], golpe: [['sine', 160, 40, .5, .5], ['ar', 5200, 900, .4, .6], ['triangle', 1900, 1500, .6, .09]], grito: [['sawtooth', 150, 210, .6, .12], ['ar', 700, 1300, .8, .5], ['triangle', 2400, 2900, .9, .05, .1]],
+  agua: [['ar', 900, 260, .5, .9], ['ar', 2600, 900, .35, .4, .08], ['sine', 240, 70, .3, .25]], laser: [['sawtooth', 1900, 260, .16, .075], ['sine', 900, 180, .2, .12], ['ar', 5200, 1800, .1, .22]], faisca: [['ar', 6200, 2600, .12, .4], ['square', 1300, 420, .07, .05]], corte: [['ar', 900, 3400, .22, .8], ['triangle', 320, 120, .16, .1]], machado: [['ar', 2400, 500, .16, .7], ['square', 190, 60, .16, .16]], giro: [['ar', 500, 1500, .5, .6], ['ar', 700, 1900, .5, .5, .5], ['ar', 700, 1900, .5, .5, 1.05], ['ar', 700, 1500, .6, .45, 1.6], ['sine', 140, 260, 2.2, .1]], chute: [['ar', 300, 900, .2, .6], ['sine', 150, 45, .22, .35, .2]], quebra: [['ar', 5200, 1200, .4, .6], ['triangle', 1500, 300, .4, .12]], recarga: [['square', 500, 700, .06, .05], ['ar', 2600, 3200, .08, .3, .5], ['square', 700, 1100, .08, .06, 1.4]], nasce: [['sine', 260, 1040, .7, .14], ['triangle', 520, 1560, .6, .07, .15]],
   bola0: [['sawtooth', 420, 120, .28, .1], ['ar', 900, 300, .3, .5]], bola1: [['triangle', 1500, 700, .22, .16], ['ar', 4200, 2600, .16, .25]], bola2: [['square', 1900, 240, .13, .07], ['ar', 6000, 3000, .09, .35]], bola3: [['ar', 700, 1900, .3, .7]], acerto: [['square', 240, 70, .13, .12], ['ar', 1800, 500, .12, .5]], parede: [['ar', 1400, 400, .1, .3]], escudo: [['sine', 330, 760, .3, .22], ['triangle', 660, 990, .3, .08]], impulso: [['ar', 500, 2600, .34, .7], ['sine', 260, 620, .26, .12]], onda: [['sine', 170, 42, .6, .42], ['ar', 1100, 180, .5, .8]], pegou: [['triangle', 660, 660, .1, .2], ['triangle', 990, 990, .22, .2, .1]], ponto: [['triangle', 523, 523, .12, .22], ['triangle', 659, 659, .12, .22, .12], ['triangle', 784, 784, .4, .24, .24]], torcida: [['ar', 900, 1500, 1.9, .55], ['ar', 1700, 1100, 1.5, .3, .15]] };
 export function magia(nome, volume, lado = 0) {
   if (!ctx || !ligado || ctx.state !== 'running' || volume < .02 || !VOZ[nome]) return;

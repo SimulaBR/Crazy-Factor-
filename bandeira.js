@@ -30,7 +30,7 @@ export function andar(p, dx, dz, muros = []) { // dá para descer de qualquer be
 }
 // ---------- caminho dos bonecos, em malha de 1 metro
 const NX = LX * 2, NZ = LZ * 2; let malha = null; const cx = (i) => i + .5 - LX, cz = (j) => j + .5 - LZ, ix = (x) => Math.max(0, Math.min(NX - 1, Math.floor(x + LX))), iz = (z) => Math.max(0, Math.min(NZ - 1, Math.floor(z + LZ)));
-function caminho(p, a, muros, custo) {
+export function caminho(p, a, muros, custo) {
   if (!malha) { malha = { l: new Uint8Array(NX * NZ), h: new Float32Array(NX * NZ) }; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { malha.l[j * NX + i] = solidoEm(cx(i), cz(j), RAIO + .02) ? 1 : 0; malha.h[j * NX + i] = altura(cx(i), cz(j)); } }
   const perto = (x, z) => { let m = -1, d = 9; for (let j = -3; j < 4; j++) for (let i = -3; i < 4; i++) { const u = ix(x) + i, v = iz(z) + j; if (u < 0 || v < 0 || u >= NX || v >= NZ || malha.l[v * NX + u]) continue; const e = Math.hypot(cx(u) - x, cz(v) - z) + Math.abs(malha.h[v * NX + u] - altura(x, z)) * 3; if (e < d) { d = e; m = v * NX + u; } } return m; }, s = perto(p.x, p.z), f = perto(a.x, a.z); if (s < 0 || f < 0) return null;
   const g = new Float32Array(NX * NZ).fill(1e9), de = new Int32Array(NX * NZ).fill(-1), hk = [s], hv = [0], fx = f % NX, fz = (f / NX) | 0; g[s] = 0;
