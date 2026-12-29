@@ -81,7 +81,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
     if (o.box) return boxe(o, dt); const l = loc(o), falta = L - o.volta;
     if (l > -45 && l < -12 && o.volta >= 1 && !o.fez && !o.fora && falta >= 1) { const c = o.comb * TANQUE[L]; if (o.pv !== o.volta) { o.pv = o.volta; if ((c < falta + .2 && c < 1.35) || o.quer === o.volta) { o.box = { ph: 0, t: 0, n0: o.n, T: 4.6 + sorte() * 2.2 }; return; } } }
     for (const q of grid) { if (q === o || q.box || (q.fora && abs(q.n) > 8) || (q.fl & 1)) continue; const d = q.prog - o.prog; if (d > 0 && d < 7 + o.v * .32 && abs(q.n - o.n) < 2.5) { if (o.v > q.v - 1 || d < 9) alvo = lim(q.n > 0 ? q.n - 3.1 : q.n + 3.1, -5.6, 5.6); if (d < 7.5 && abs(q.n - o.n) < 2) tv = min(tv, max(0, q.v - 1)); } else if (abs(d) < 6 && abs(q.n - alvo) < 2.4) alvo = q.n + (o.n > q.n ? 2.6 : -2.6); }
-    const a = o.v < tv ? min(15 * .95, 937 / max(o.v, 1)) - .0012 * o.v * o.v : -min(24 + .0045 * o.v * o.v, (o.v - tv) * 6); o.v = max(0, o.v + (o.v < tv ? min(a, (tv - o.v) * 4) : a) * dt);
+    const a = o.v < tv ? (1 - .11 * o.comb) * (min(11 * (1 + .0004 * o.v * o.v), 937 / max(o.v, 1)) - .0012 * o.v * o.v) : -min(24 + .0045 * o.v * o.v, (o.v - tv) * 6); o.v = max(0, o.v + (o.v < tv ? min(a, (tv - o.v) * 4) : a) * dt);
     const n0 = o.n; o.nv = mix(o.nv ?? 0, lim((alvo - o.n) * 1.4, -3.4, 3.4) * min(1, o.v / 12), min(1, dt * 4)); o.n = lim(o.n + o.nv * dt, o.fora ? -13.5 : -5.9, 5.9); const ds = o.v * dt; o.prog += ds; o.dh = ds > .01 ? -(o.n - n0) / ds * .8 : 0; o.fl = 32; if (w > .4) o.fl = 96; if (o.quebra && !o.fez && o.quebra - o.prog < 500) o.fl |= 512; gastar(o, ds);
   }
   function boxe(o, dt) { // entra na faixa, para na vaga, abastece e sai
