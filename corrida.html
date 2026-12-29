@@ -53,7 +53,7 @@ small{display:block;font-size:14px;font-weight:500;line-height:1.1}
 .ask{background:var(--teal)!important;color:#fff!important;opacity:1!important}#cact{white-space:nowrap;overflow:hidden;font-size:17px;padding:0 6px}#cact.buy{background:#fff;color:var(--ink)}#cact:disabled{opacity:1;color:var(--mut)}
 .set{display:grid;grid-template-columns:72px 42px minmax(0,1fr) 46px;gap:6px;align-items:center;font-weight:700;height:36px}.set input{width:100%;height:36px}#t-acerto .row .opt{padding:0 2px;font-size:16px;white-space:nowrap}
 .colr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font-weight:700}#sw{display:flex;gap:5px}#sw .auto{flex:1.5;background:var(--key)}#lv button{padding:4px 2px;line-height:1.1}
-#cmp{align-items:stretch}#cmp div{flex:1;text-align:center}#cmp small{color:var(--mut)}#cmp b{display:block;font-size:21px;line-height:1.1;font-weight:800}#cmp em{font-style:normal;font-weight:800;color:#5fd38f;font-size:16px}#cmp .eq{color:var(--mut);font-weight:500;font-size:14px}
+.colr[hidden]{display:none}#cmp{align-items:stretch}#cmp div{flex:1;text-align:center}#cmp small{color:var(--mut)}#cmp b{display:block;font-size:21px;line-height:1.1;font-weight:800}#cmp em{font-style:normal;font-weight:800;color:#5fd38f;font-size:16px}#cmp .eq{color:var(--mut);font-weight:500;font-size:14px}
 #t-corrida{gap:6px}#t-corrida .opt{min-height:37px;white-space:nowrap;padding:0 4px;font-size:16px}#onl{display:grid;gap:9px}#onl p{margin:0;line-height:1.25;font-weight:700}#onP,#onL{color:var(--mut);margin-top:7px!important}#onS.mal{color:#ff9d92}#t-corrida #onO .opt{font-size:14px;padding:0 1px}#onC{background:#fff;color:var(--ink)}#t-corrida #wxr .opt{font-size:15px;padding:0 1px}#t-corrida .pick b{font-size:19px}.lb{flex:0 0 auto;font-weight:700;padding-right:2px}[data-n]{padding:0!important}
 label.row{min-height:34px;font-weight:700}#t-carro label.row{min-height:30px}input[type=range]{flex:1;height:34px;accent-color:var(--gold);margin:0;touch-action:none}input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);margin:0}
 /* apresentação da corrida */
@@ -114,7 +114,7 @@ body.keys #pad,body.keys #gas,body.keys #brk,body.keys #rev{display:none}body.ke
    <div class="row nums"><div><b id="n1"></b> km/h<small>final</small></div><div><b id="n2"></b> km/h<small>na curva</small></div><div><b id="n3"></b> s<small>0 a 200</small></div></div>
   </div>
   <div class="tab" id="t-loja" hidden>
-   <div class="row"><button class="opt" data-shop="eng">Motor</button><button class="opt" data-shop="ty">Pneu</button><button class="opt" data-shop="crew">Equipe</button></div>
+   <div class="row"><button class="opt" data-shop="eng">Motor</button><button class="opt" data-shop="ty">Pneu</button><button class="opt" data-shop="crew">Equipe</button><button class="opt" data-shop="led">LED</button></div>
    <div class="row" id="lv"></div>
    <div class="colr"><span id="lc"></span><div id="sw"></div></div>
    <div class="row" id="cmp"></div>
@@ -167,5 +167,5 @@ body.keys #pad,body.keys #gas,body.keys #brk,body.keys #rev{display:none}body.ke
 <script>window.boot=n=>[...document.getElementById('five').children].forEach((e,i)=>e.className=i<n?'on':'');
 // posição provisória do palco enquanto o jogo carrega
 (()=>{const a=document.getElementById('app'),w=innerWidth,h=innerHeight;if(h>w&&matchMedia('(pointer:coarse)').matches){a.style.width=h+'px';a.style.height=w+'px';a.style.transform=`translate(${w}px,0) rotate(90deg)`}})();boot(1)</script>
-<script type="module" src="corrida.js?v=261229174500"></script>
+<script type="module" src="corrida.js?v=261229181500"></script>
 </body></html>
