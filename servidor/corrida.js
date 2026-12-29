@@ -14,7 +14,7 @@ const sorte = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, 
 
 export function criarCorrida({ pista, voltas, tempo } = {}) {
   let trk = Number.isInteger(pista) ? pista : floor(sorte() * PISTAS.length), L = voltas ?? (() => { const r = sorte(); return r < .45 ? 3 : r < .8 ? 5 : 10; })(), rt = -GRID, encerrado = false, fimEm = 0, primeiro = 0;
-  let jz = '', jzOn = false, jzEm = -99, jzVe = 0, band = 0, bandT = 0, folgaT = 0; // juiz; bandeira: 0 verde, 1 amarela, 2 vermelha, 3 safety car
+  let jz = '', jzOn = false, jzEm = -99, jzVe = 0, band = 0, bandT = 0, folgaT = 0, scAuto = 0, scUsos = 0; // juiz; bandeira: 0 verde, 1 amarela, 2 vermelha, 3 safety car
   const T = () => PISTAS[trk], N = () => T().v.length, LEN = () => T().len;
   // tempo da corrida: sorteado uma vez, igual em todos os celulares
   let ceu = tempo ?? (() => { const D = L * 62, r = sorte() < T().chuva, u = sorte(); return { ty: r ? ['molhada', 'vira', 'vira', 'seca'][floor(u * 4)] : u < .3 ? 'alarme' : 'seco', on: round(D * (.2 + .28 * sorte())), off: round(D * (.12 + .2 * sorte())) }; })();
@@ -44,7 +44,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
   const BANIDO = ['desclassificado', 'expulso'];
   function ordem(d) {
     if (J.f !== 'corrida' || !d || typeof d !== 'object') return; const o = outros.get(String(d.id ?? ''));
-    if (d.o === 'b' && [0, 1, 2, 3].includes(d.v)) { if (d.v !== band) { band = d.v; bandT = rt; } return; }
+    if (d.o === 'b' && [0, 1, 2, 3].includes(d.v)) { if (d.v !== band) { band = d.v; bandT = rt; } scAuto = 0; return; }
     if (!o || o.saiu) return; if (d.o === 'pen' && [5, 10, -5].includes(d.s)) o.pen = lim((o.pen ?? 0) + d.s, 0, 60);
     if (d.o === 'des' && !o.fora) { o.fora = 'desclassificado'; o.fl = 8; } if (d.o === 'exp' && o.fora !== 'expulso') { o.fora = 'expulso'; o.fl = 8; } if (d.o === 'ped') o.ped = 1;
   }
@@ -66,16 +66,18 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
   // capotou: volta parado na vaga do box, sem ganhar pista, e com quase todos já à frente. Na quarta vez, só assiste
   function capotou(o) {
     if (rt - (o.batido?.t ?? -99) < 13) { const q = grid.find((x) => x.id === o.batido.id); falta(q, 'derrubou'); } else falta(o, 'capotou'); // quem foi atingido não leva a culpa
-    o.tb = null; o.v = 0; o.vb = 0; o.caps = (o.caps ?? 0) + 1; if (o.caps > CAPOTES) { o.fora = 'acidente'; return; }
+    o.v = 0; o.vb = 0; o.caps = (o.caps ?? 0) + 1; if (o.caps > CAPOTES) { o.fora = 'acidente'; o.fl = 1032; return; } o.tb = null; // na quarta fica onde parou, até o guincho levar
     const b = vagaDe(o.i) - LARGADA; let k = max(0, floor((o.prog - b) / LEN())); const u = min(...grid.filter((q) => q !== o && !q.fora && !q.fez && !q.tb).map((q) => q.prog)); while (k > 0 && u < k * LEN() + b - 2200) k--;
     o.prog = k * LEN() + b; o.n = BOX.vaga; o.dh = 0; o.comb = 1; o.folga = 0; o.ult = rt; o.rz++; o.rzc = o.rz;
   }
 
   // ---------- carros do computador, e o carro de quem está sem internet
   function guiar(o, dt) {
+    if (o.fora === 'acidente') { o.v = 0; return; }
     const w = agua(), s = sDe(o), gr = 1 - .17 * w; let alvo = linha(s + o.v * .25), tv = vel(s + o.v * .06) * sqrt(gr) * o.sk;
     if (o.quebra && !o.fez && !o.fora) { const r = o.quebra - o.prog; if (r <= 0) o.fora = 'quebrou'; else if (r < 500) tv *= mix(.62, 1, r / 500); } // perde força, solta fumaça e encosta
     if (band) tv = band === 2 ? 0 : tv * .6; if (o.fez) tv = min(tv, 45); if (o.fora) { tv = abs(o.n) > 9 ? 0 : 17; alvo = -13.5; } if (rt < 3.5) alvo = o.n;
+    const X = o.fora ? null : grid.find((q) => { const d = q.prog - o.prog; return q.fora === 'acidente' && rt - q.foraT < 96 && abs(q.n) < 9 && d > -25 && d < 110; }); if (X) { const sg = X.n < 0 ? -1 : 1; tv = min(tv, X.prog - o.prog > 60 ? 38 : 24); alvo = sg * min(alvo * sg, max(X.n * sg - 7, -5.8)); }
     if (o.box) return boxe(o, dt); const l = loc(o), falta = L - o.volta;
     if (l > -45 && l < -12 && o.volta >= 1 && !o.fez && !o.fora && falta >= 1) { const c = o.comb * TANQUE[L]; if (o.pv !== o.volta) { o.pv = o.volta; if ((c < falta + .2 && c < 1.35) || o.quer === o.volta) { o.box = { ph: 0, t: 0, n0: o.n, T: 4.6 + sorte() * 2.2 }; return; } } }
     for (const q of grid) { if (q === o || q.box || (q.fora && abs(q.n) > 8) || (q.fl & 1)) continue; const d = q.prog - o.prog; if (d > 0 && d < 7 + o.v * .32 && abs(q.n - o.n) < 2.5) { if (o.v > q.v - 1 || d < 9) alvo = lim(q.n > 0 ? q.n - 3.1 : q.n + 3.1, -5.6, 5.6); if (d < 7.5 && abs(q.n - o.n) < 2) tv = min(tv, max(0, q.v - 1)); } else if (abs(d) < 6 && abs(q.n - alvo) < 2.4) alvo = q.n + (o.n > q.n ? 2.6 : -2.6); }
@@ -119,8 +121,12 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
     passo(dt) {
       if (J.f === 'espera' || encerrado) return; rt += dt;
       if (J.f === 'grid') { if (rt >= 0) { fase('corrida'); for (const o of outros.values()) { o.ult = rt + 2; o.solto = !o.ligado; } } return; }
-      if (band) { const q = band === 2 ? dt : dt * .5; folgaT += q; if (primeiro) primeiro += q; if ((!jzOn && rt - jzEm > 20) || (band === 2 && rt - bandT > 180)) { band = 0; bandT = rt; } } // juiz caiu ou esqueceu: volta a verde
+      if (band) { const q = band === 2 ? dt : dt * .5; folgaT += q; if (primeiro) primeiro += q; if ((!jzOn && !scAuto && rt - jzEm > 20) || (band === 2 && rt - bandT > 180)) { band = 0; bandT = rt; } } // juiz caiu ou esqueceu: volta a verde
       if (J.f === 'fim') { if (rt > fimEm) encerrado = true; return; }
+      // carro parado na pista: o safety car entra sozinho, espera o guincho e sai no fim da volta (no máximo duas voltas). O juiz pode tirar antes
+      const lid = grid.reduce((m, q) => (!q.fora && !q.fez && (!m || q.prog > m.prog) ? q : m), null);
+      for (const q of grid) if (q.fora && !q.foraT) { q.foraT = rt; if (q.fora === 'acidente' && abs(q.n) < 8.5 && scUsos < 2 + floor(L / 15) && lid && L * LEN() - lid.prog > LEN() * 1.4 && !grid.some((x) => x.fez)) { if (!band) { band = 3; bandT = rt; scAuto = 1; scUsos++; } else if (scAuto) scAuto = 1 + (rt - bandT) / 97; } }
+      if (scAuto && band === 3) { const t = rt - bandT, r = lid ? -loc(lid) : 0; if (!lid || grid.some((x) => x.fez) || (t > 97 * scAuto && r > 0 && r < 700) || t > 200) { band = 0; bandT = rt; scAuto = 0; } }
       for (const o of grid) {
         o.folga = min(3, o.folga + dt); if (!o.bot && !o.solto && (rt - o.ult > 2.5 || !o.ligado) && !o.fora) { o.solto = true; } // sumiu: o computador segura o carro até a pessoa voltar
         if (o.bot || o.solto || o.fora) { if (!o.bot && o.solto && !o.assumi) { o.assumi = true; o.rz++; o.sk = .84; o.v = max(0, o.v); o.n = lim(o.n, -5.9, 5.9); o.box = null; } guiar(o, dt); } else o.assumi = false;
@@ -141,7 +147,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
     },
     resumo() { const c = classifica(); return [...outros.values()].map((o) => ({ id: o.id, pos: c.indexOf(o) + 1, saiu: o.saiu ? 1 : 0, fora: o.fora, melhor: round(o.melhor * 1000), tempo: round(o.fez * 1000), faltas: o.faltas, ped: o.ped ?? 0, pen: o.pen ?? 0, gr: [...(o.gr ?? []), ...(o.fora === 'irregular' ? ['irregular'] : [])], av: o.gr?.length || o.fora === 'irregular' || o.fez || (!o.fora && !o.solto) ? 1 : 0, exp: o.fora === 'contramao' ? 1 : 0 })); },
     dados() { return { pista: trk, voltas: L }; },
-    guardar() { return { jz, band, bandT, folgaT, trk, L, ceu, rt, fimEm, primeiro, pronto: this.pronto ?? 0, J, g: grid.map((o) => ({ ...o })) }; },
-    voltar(g) { jz = g.jz ?? ''; band = g.band ?? 0; bandT = g.bandT ?? 0; folgaT = g.folgaT ?? 0; jzEm = g.rt; ({ trk, L, ceu, rt, fimEm, primeiro, J } = g); this.pronto = g.pronto; grid.length = 0; bots.length = 0; outros.clear(); for (const q of g.g) { const o = { ...q }; grid.push(o); if (o.bot) bots.push(o); else { o.ligado = false; o.solto = J.f === 'corrida'; outros.set(o.id, o); } } },
+    guardar() { return { jz, band, bandT, folgaT, scAuto, scUsos, trk, L, ceu, rt, fimEm, primeiro, pronto: this.pronto ?? 0, J, g: grid.map((o) => ({ ...o })) }; },
+    voltar(g) { jz = g.jz ?? ''; band = g.band ?? 0; bandT = g.bandT ?? 0; folgaT = g.folgaT ?? 0; scAuto = g.scAuto ?? 0; scUsos = g.scUsos ?? 0; jzEm = g.rt; ({ trk, L, ceu, rt, fimEm, primeiro, J } = g); this.pronto = g.pronto; grid.length = 0; bots.length = 0; outros.clear(); for (const q of g.g) { const o = { ...q }; grid.push(o); if (o.bot) bots.push(o); else { o.ligado = false; o.solto = J.f === 'corrida'; outros.set(o.id, o); } } },
   };
 }
