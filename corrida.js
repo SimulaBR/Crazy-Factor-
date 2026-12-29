@@ -1,8 +1,8 @@
 // Página da corrida: confere a conta, traz o progresso, carrega o jogo e devolve para o Crazy Factor.
 import * as S from './servidor.js?v=261229150840';
-import { lerCorrida, guardarCorrida, abrirCorrida, assinar, romper, criarConvite, testar } from './corridaConta.js?v=261229210000';
-import { criarRede, temRede } from './corridaRede.js?v=261229210000';
-const V = '261229210000', $ = (i) => document.getElementById(i), voltar = () => { location.href = './'; };
+import { lerCorrida, guardarCorrida, abrirCorrida, assinar, romper, criarConvite, testar, casos, decidir, licenca } from './corridaConta.js?v=261229220000';
+import { criarRede, temRede } from './corridaRede.js?v=261229220000';
+const V = '261229220000', $ = (i) => document.getElementById(i), voltar = () => { location.href = './'; };
 for (const b of document.querySelectorAll('[data-voltar]')) b.addEventListener('click', (e) => { e.stopPropagation(); mandar(true); voltar(); });
 
 // aviso que cobre a tela: conta pausada, tempo acabado, sem entrada
@@ -62,9 +62,24 @@ const arquivo = (k) => `modelos/corrida/${k}.js?v=${V}`;
     const c = $('abre'), b = $('abreB'), pinta = () => { b.textContent = todos ? 'Aberta para todos' : 'Só você vê'; b.setAttribute('aria-pressed', todos); }; let certo = false; c.hidden = false; pinta();
     b.onclick = async () => { if (!certo) { certo = true; b.textContent = todos ? 'Confirmar: fechar?' : 'Confirmar: abrir para todos?'; setTimeout(() => { if (certo) { certo = false; pinta(); } }, 8000); return; } certo = false; b.disabled = true; try { const r = await abrirCorrida(!todos); if (typeof r?.aberta === 'boolean') todos = r.aberta; pinta(); if (r?.erro) b.textContent = 'Não foi: confira o corrida.sql'; } catch { b.textContent = 'Não foi. Tente de novo'; } b.disabled = false; };
   }
+  if (online && ['administrador', 'moderador'].includes(eu.cargo)) equipe();
   if (admin && online) { // link para liberar uma segunda conta antes de abrir para todos
     const b = $('convida'); b.hidden = false; b.onclick = async () => { b.disabled = true; try { const x = await criarConvite(); if (!x?.convite) throw 0; const u = `${location.origin}${location.pathname}?teste=${x.convite}`; try { if (navigator.share) await navigator.share({ title: 'Teste da Corrida', url: u }); else throw 0; } catch { await navigator.clipboard.writeText(u).then(() => { b.textContent = 'Link copiado'; }, () => { prompt('Copie o link:', u); }); } } catch { b.textContent = 'Não foi. Tente de novo'; } b.disabled = false; };
   }
   try { window.boot(2); await script(arquivo('som')); await script(arquivo('placas')); await script(arquivo('modelos')); window.boot(3); await script(`corridaJogo.js?v=${V}`); if (mudou) mandar(); }
   catch (e) { console.error(e); parar('A corrida não abriu', 'Um arquivo não chegou. Confira a internet e tente de novo.', ['Tentar de novo', () => location.reload()]); }
 })();
+
+// ---------- painel da equipe: quem decide sobre a Superlicença são os administradores e moderadores
+const PISTA = ['Vale Kitsune', 'Porto Neon', 'Serra Alta', 'Baía dos Ventos'], FALTA = { capotou: 'capotou sozinho', derrubou: 'fez alguém capotar', batidas: 'bateu demais', contramao: 'contramão', abandono: 'abandonou', irregular: 'corrida irregular' };
+function equipe() {
+  const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, quando = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), faltas = (l) => (l ?? []).map((k) => FALTA[k] ?? k).join(', ') || 'nenhuma falta marcada pelo servidor';
+  const item = (nome, linha, bs) => { const d = el('div', null, 'eqi'), t = el('div'); t.append(el('b', nome), el('small', linha)); d.append(t); for (const [x, f] of bs) { const b = el('button', x); let pede = false; b.onclick = async () => { if (!pede) { pede = true; b.textContent = 'Confirmar?'; b.classList.add('ask'); setTimeout(() => { if (pede) { pede = false; b.textContent = x; b.classList.remove('ask'); } }, 4000); return; } pede = false; b.disabled = true; try { await f(); } catch { b.disabled = false; b.textContent = 'Não foi'; } }; d.append(b); } return d; };
+  const enche = (id, l, vazio) => $(id).replaceChildren(...(l.length ? l : [el('small', vazio)]));
+  const abre = async () => { $('eqp').hidden = false; enche('eqC', [], 'Carregando…'); enche('eqG', [], ''); try { const r = await casos(); if (r?.erro) throw 0;
+    enche('eqC', r.casos.map((c) => item(c.nick, `${quando(c.em)}, ${PISTA[c.pista] ?? ''}. Juiz: ${c.juiz}. ${faltas(c.gr)}.${c.lic ? '' : ' Já está sem licença.'}`, [['Tirar licença', async () => { if ((await decidir(c.id, true))?.erro) throw 0; abre(); }], ['Arquivar', async () => { if ((await decidir(c.id, false))?.erro) throw 0; abre(); }]])), 'Nenhum pedido aberto.');
+    enche('eqG', r.faltas.map((c) => item(c.nick, `${quando(c.em)}, ${PISTA[c.pista] ?? ''}: ${faltas(c.gr)}`, [])), 'Ninguém cometeu falta grave.'); } catch { enche('eqC', [], 'Não consegui carregar. Rode o corrida-online.sql novo no Supabase.'); } };
+  const mostra = (q) => { if (q?.erro === 'voce') return enche('eqR', [], 'Você não pode mudar a sua própria licença. Peça a um administrador.'); if (!q || q.erro) return enche('eqR', [], 'Não achei esse piloto. Só aparece quem já correu online.'); $('eqR').replaceChildren(item(q.nick, `${q.lic ? 'Tem a Superlicença' : `Sem licença, ${q.md.filter((x) => x === 1).length} de 4 limpas na MD5`}. ${q.c} corridas, ${q.v} vitórias.`, [q.lic ? ['Tirar licença', async () => mostra(await licenca(q.nick, false))] : ['Dar licença', async () => mostra(await licenca(q.nick, true))]])); };
+  $('eqL').hidden = false; $('eqB').onclick = () => { $('cfg').hidden = true; $('eqR').replaceChildren(); abre(); }; $('eqX').onclick = () => { $('eqp').hidden = true; };
+  $('eqF').onsubmit = async (e) => { e.preventDefault(); const n = $('eqN').value.trim(); if (!n) return; $('eqN').blur(); try { mostra(await licenca(n)); } catch { mostra(null); } };
+}

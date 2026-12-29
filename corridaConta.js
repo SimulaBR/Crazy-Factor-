@@ -13,3 +13,6 @@ export const guardarCorrida = (dados, n, vivo) => rpc('corrida_guardar', { p_dad
 export const abrirCorrida = (sim) => rpc('corrida_abrir', { p_sim: sim });
 export const assinar = (k) => rpc('corrida_assinar', { p_k: k }), romper = () => rpc('corrida_romper');
 export const criarConvite = () => rpc('corrida_convite'), testar = (c) => rpc('corrida_testar', { p_codigo: c });
+
+// painel da equipe (administradores e moderadores): pedidos dos juízes, faltas graves e licenças
+export const casos = () => rpc('corrida_casos'), decidir = (id, tirar) => rpc('corrida_decidir', { p_id: id, p_tirar: tirar }), licenca = (nick, dar = null) => rpc('corrida_licenca', { p_nick: nick, p_dar: dar });

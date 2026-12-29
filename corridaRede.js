@@ -1,7 +1,7 @@
 // Ligação da corrida com o servidor das partidas: a portaria (grupo e fila) e a sala (a corrida em si).
 import { vale } from './servidor.js?v=261229150840';
 import { SALAS } from './salas.js?v=261229150840';
-const base = SALAS.trim().replace(/\/+$/, '').replace(/^http/, 'ws'), VERSAO = 9;
+const base = SALAS.trim().replace(/\/+$/, '').replace(/^http/, 'ws'), VERSAO = 10;
 export const temRede = /^wss?:\/\//.test(base);
 function fio(rota, { abriu, chegou, caiu }) {
   const w = new WebSocket(base + rota); let ouvi = Date.now(), vivo = true;
@@ -34,7 +34,7 @@ export function criarRede() {
   R.desligar = () => { vez++; p?.fechar(); p = null; if (R.passo !== 'sala') R.passo = 'fora'; };
   const manda = (o) => { R.recado = ''; if (!p?.mandar(o)) { R.recado = 'Ligando ao servidor…'; R.ligar(); } diz(); };
   R.buscar = () => { R.volta = null; manda({ t: 'buscar', m: 'corrida', n: 0 }); }; R.parar = () => manda({ t: 'parar' }); R.ja = () => manda({ t: 'ja' });
-  R.encerrar = () => manda({ t: 'encerrar' }); R.opcoes = (o) => manda({ t: 'opcoes', ...o }); R.criar = () => manda({ t: 'criar' }); R.entrar = (c) => manda({ t: 'entrar', c }); R.sairGrupo = () => { R.grupo = { c: '', l: [] }; manda({ t: 'sair' }); };
+  R.juiz = (n) => manda({ t: 'juiz', n }); R.encerrar = () => manda({ t: 'encerrar' }); R.opcoes = (o) => manda({ t: 'opcoes', ...o }); R.criar = () => manda({ t: 'criar' }); R.entrar = (c) => manda({ t: 'entrar', c }); R.sairGrupo = () => { R.grupo = { c: '', l: [] }; manda({ t: 'sair' }); };
   setInterval(() => { const f = R.fila; if (R.passo === 'pronto' && R.grupo.cp && !R.grupo.cp.fim) return diz(); if (R.passo !== 'fila' || !f) return; f.falta = Math.max(0, Math.ceil((f.ate - Date.now()) / 1000)); f.ha = Math.round((Date.now() - f.desde) / 1000); diz(); }, 1000);
   // ---------- sala
   function entrarSala(d) { sala = { sala: d.sala, b: d.b }; R.volta = null; R.fila = null; tentouS = 0; desde = 0; R.passo = 'sala'; vez++; p?.fechar(); p = null; ligarSala(); diz(); }

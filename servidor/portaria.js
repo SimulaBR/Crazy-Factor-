@@ -29,7 +29,7 @@ export class Portaria {
     const h = agora(); a.n = h - (a.t ?? 0) > 5000 ? 1 : (a.n ?? 0) + 1; if (a.n === 1) a.t = h; f.serializeAttachment(a); if (a.n > 25) return;
     if (d.t === 'p') return this.mandar(f, { t: 'p' });
     if (d.t === 'oi') return this.oi(f, a, d); if (!a.id) return;
-    if (d.t === 'criar') return this.criar(f, a); if (d.t === 'entrar') return this.entrar(f, a, String(d.c ?? '')); if (d.t === 'sair') return this.sairGrupo(f, a); if (d.t === 'opcoes') return this.opcoes(f, a, d); if (d.t === 'encerrar') return this.encerrar(a);
+    if (d.t === 'criar') return this.criar(f, a); if (d.t === 'entrar') return this.entrar(f, a, String(d.c ?? '')); if (d.t === 'sair') return this.sairGrupo(f, a); if (d.t === 'opcoes') return this.opcoes(f, a, d); if (d.t === 'encerrar') return this.encerrar(a); if (d.t === 'juiz') return this.escolherJuiz(a, String(d.n ?? '').slice(0, 40));
     if (d.t === 'livre') { if (a.fora) { this.por(f, a, { fora: 0 }); await this.avisarGrupo(a.g); } return; }
     if (d.t === 'buscar') return this.buscar(f, a, TAMANHOS.includes(d.n) ? d.n : 0, MODOS.includes(d.m) ? d.m : 'classico'); if (d.t === 'menor') return this.menor(f, a, d.n); if (d.t === 'ja') return this.comecarJa(f, a); if (d.t === 'parar') return this.parar(a);
   }
@@ -67,7 +67,7 @@ export class Portaria {
   }
   async entrar(f, a, c, calado = false) {
     c = c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); const g = c.length === 6 && await this.s.get(`g:${c}`), diz = (e) => { if (!calado) this.mandar(f, { t: 'erro', e }); };
-    if (!g || agora() - g.em > DURA_GRUPO) return diz('codigo'); const l = this.todos().filter(([, b]) => b.g === c); if (l.length >= (g.op?.s ? GRADE : CHEIA) && a.g !== c) return diz('cheio'); if (l.some(([, b]) => b.busca)) return diz('buscando');
+    if (!g || agora() - g.em > DURA_GRUPO) return diz('codigo'); const l = this.todos().filter(([, b]) => b.g === c); if (l.length >= (g.op?.s ? GRADE + (g.j ? 1 : 0) : CHEIA) && a.g !== c) return diz('cheio'); if (l.some(([, b]) => b.busca)) return diz('buscando');
     if (a.busca) await this.parar(a, f); const antes = a.g; this.por(f, a, { g: c, busca: 0 }); if (antes && antes !== c) await this.avisarGrupo(antes); await this.avisarGrupo(c);
   }
   // corrida só entre amigos: o líder liga e desliga, e escolhe a pista (-1 = sorteada) e as voltas (0 = sorteadas)
@@ -77,11 +77,17 @@ export class Portaria {
   }
   // ---------- campeonato: 4 pistas em sequência, pontos somados aqui
   camp(g, eu) { const c = g.cp; if (!c) return null; return { n: c.n, de: PISTAS.length, on: c.on ? 1 : 0, fim: c.fim ? 1 : 0, parou: c.parou ?? 0, falta: c.on || c.fim ? 0 : Math.max(0, Math.ceil((c.prox - agora()) / 1000)), tab: this.tabela(c).map(([id, q]) => [q.n, q.p, id === eu ? 1 : 0, c.premio?.[id] ?? 0]), pago: c.pago ?? 0, conta: c.contas?.[eu] ?? null }; }
+  // juiz: alguém do grupo que assiste e manda na corrida, sem carro
+  async escolherJuiz(a, nick) {
+    if (!a.g || a.busca) return; const g = await this.s.get(`g:${a.g}`); if (!g || g.l !== a.id || !g.op?.s || (g.cp && g.cp.on)) return;
+    const q = nick && this.todos().find(([, b]) => b.g === a.g && b.nick === nick); if (q && (q[1].mp ?? 1) < 10) { for (const [f, b] of this.todos()) if (b.id === a.id) this.mandar(f, { t: 'erro', e: 'versao' }); return; }
+    g.j = q ? q[1].id : ''; await this.s.put(`g:${a.g}`, g); await this.avisarGrupo(a.g);
+  }
   tabela(c) { return Object.entries(c.pts).sort(([, a], [, b]) => b.p - a.p || b.v - a.v || a.m - b.m || a.u - b.u); } // empate: mais vitórias, melhor chegada, última corrida
   async marcar(c, quando) { const l = await this.s.get('camps') ?? {}; if (quando) l[c] = quando; else delete l[c]; await this.s.put('camps', l); if (quando) { const j = await this.s.getAlarm(); if (!j || j > quando) await this.s.setAlarm(quando); } }
   async etapa({ g: c, id: cp, n, res }) { // a sala conta como terminou a corrida
     const g = await this.s.get(`g:${c}`), k = g?.cp; if (!k || k.id !== cp || k.fim) return null; if (!k.on || k.n !== n) return this.camp(g, '');
-    for (const q of res) { const e = k.pts[q.uid] ??= { n: q.nick, p: 0, v: 0, m: 99, u: 99, f: 0 }, vale = !q.fora && !q.saiu; e.p += vale ? PONTOS[q.pos - 1] ?? 0 : 0; e.u = vale ? q.pos : 99; if (vale) { e.f++; e.m = Math.min(e.m, q.pos); if (q.pos === 1) e.v++; } }
+    for (const q of res) { const e = k.pts[q.uid] ??= { n: q.nick, p: 0, v: 0, m: 99, u: 99, f: 0 }, vale = !q.fora && !q.saiu; e.p += vale ? PONTOS[q.pos - 1] ?? 0 : 0; e.u = vale ? q.pos : 99; if (vale) { e.f++; e.m = Math.min(e.m, q.pos); if (q.pos === 1) e.v++; } if (q.fora === 'expulso') (k.ban ??= {})[q.uid] = 1; } // expulso pelo juiz não corre mais neste campeonato
     k.n++; k.on = 0; k.vazio = 0; g.em = agora(); if (k.n >= PISTAS.length) k.fim = 1; else k.prox = agora() + PAUSA; await this.s.put(`g:${c}`, g); await this.marcar(c, k.fim ? 0 : k.prox);
     if (k.fim) this.ctx.waitUntil?.(this.premiar(c, k)); await this.avisarGrupo(c); return this.camp(g, '');
   }
@@ -92,24 +98,24 @@ export class Portaria {
   }
   async correrEtapa(c) { // chegou a hora: leva quem estiver no grupo
     const g = await this.s.get(`g:${c}`), k = g?.cp; if (!k || k.fim || k.on) return this.marcar(c, 0);
-    const l = this.todos().filter(([, b]) => b.g === c && !b.fora && !b.busca && !(b.lim && agora() > b.lim));
-    if (l.length < 2) { if (++k.vazio > SEM_GENTE) { k.fim = 1; k.pago = 0; k.parou = 1; } else k.prox = agora() + PAUSA / 2; await this.s.put(`g:${c}`, g); await this.marcar(c, k.fim ? 0 : k.prox); return this.avisarGrupo(c); }
-    k.on = agora(); for (const [, b] of l) { k.pts[b.id] ??= { n: b.nick, p: 0, v: 0, m: 99, u: 99, f: 0 }; await this.s.put(`cg:${b.id}`, { g: c, cp: k.id, em: agora() }); } if (!l.some(([, b]) => b.id === g.l) && !this.todos().some(([, b]) => b.g === c && b.id === g.l)) g.l = l[0][1].id;
-    await this.s.put(`g:${c}`, g); await this.marcar(c, 0); await this.levar(l, l.length, 'corrida', { p: k.n, v: g.op?.v ?? 0, cp: { g: c, id: k.id, n: k.n } });
+    const l = this.todos().filter(([, b]) => b.g === c && !b.fora && !b.busca && !(b.lim && agora() > b.lim) && !k.ban?.[b.id]), corre = l.filter(([, b]) => b.id !== g.j);
+    if (corre.length < 2) { if (++k.vazio > SEM_GENTE) { k.fim = 1; k.pago = 0; k.parou = 1; } else k.prox = agora() + PAUSA / 2; await this.s.put(`g:${c}`, g); await this.marcar(c, k.fim ? 0 : k.prox); return this.avisarGrupo(c); }
+    k.on = agora(); for (const [, b] of l) { if (b.id !== g.j) k.pts[b.id] ??= { n: b.nick, p: 0, v: 0, m: 99, u: 99, f: 0 }; await this.s.put(`cg:${b.id}`, { g: c, cp: k.id, em: agora() }); } if (!l.some(([, b]) => b.id === g.l) && !this.todos().some(([, b]) => b.g === c && b.id === g.l)) g.l = l[0][1].id;
+    await this.s.put(`g:${c}`, g); await this.marcar(c, 0); await this.levar(l, l.length, 'corrida', { p: k.n, v: g.op?.v ?? 0, j: g.j ?? '', cp: { g: c, id: k.id, n: k.n } });
   }
   async encerrar(a) { const g = a.g && await this.s.get(`g:${a.g}`); if (!g?.cp || g.l !== a.id || g.cp.on) return; g.cp = null; await this.s.put(`g:${a.g}`, g); await this.marcar(a.g, 0); await this.avisarGrupo(a.g); }
   async sairGrupo(f, a) { const g = a.g; if (!g) return; await this.s.delete(`cg:${a.id}`); if (a.busca) await this.parar(a); this.por(f, a, { g: '', busca: 0 }); this.mandar(f, { t: 'grupo', c: '', l: [] }); await this.avisarGrupo(g); }
   async avisarGrupo(c) {
     if (!c) return; const l = this.todos().filter(([, b]) => b.g === c), g = await this.s.get(`g:${c}`); if (!g || !l.length) return;
     if (!l.some(([, b]) => b.id === g.l) && !(g.cp && !g.cp.fim && await this.s.get(`cg:${g.l}`))) { g.l = l[0][1].id; } g.em = agora(); await this.s.put(`g:${c}`, g); // o líder saiu: passa para o próximo
-    for (const [f, b] of l) this.mandar(f, { t: 'grupo', c, lider: b.id === g.l, op: g.op ?? null, cp: this.camp(g, b.id), l: l.map(([, q]) => ({ nick: q.nick, animal: q.animal, cor: q.cor, lider: q.id === g.l, eu: q.id === b.id, fora: !!q.fora })) });
+    for (const [f, b] of l) this.mandar(f, { t: 'grupo', c, lider: b.id === g.l, op: g.op ?? null, cp: this.camp(g, b.id), l: l.map(([, q]) => ({ nick: q.nick, animal: q.animal, cor: q.cor, lider: q.id === g.l, juiz: !!g.op?.s && q.id === g.j, eu: q.id === b.id, fora: !!q.fora })) });
   }
   // ---------- fila
   async buscar(f, a, tam, modo) { // tam: 8, 10, 14 ou 0 = tanto faz
     const passou = (b) => b.lim && agora() > b.lim; if (passou(a)) return this.mandar(f, { t: 'erro', e: 'pausa' });
-    let op = null; if (a.busca) return; let l = [[f, a]]; if (a.g) { const g = await this.s.get(`g:${a.g}`); if (g && g.l !== a.id) return this.mandar(f, { t: 'erro', e: 'lider' }); l = this.todos().filter(([, b]) => b.g === a.g && !b.fora && !passou(b)); if (modo === 'corrida' && g?.op?.s) op = g.op; }
-    this.por(f, a, { fora: 0 }); if (!l.some(([q]) => q === f)) l.push([f, a]); if (modo === 'rank' && l.length > DUPLA) return this.mandar(f, { t: 'erro', e: 'dupla' }); if (EVENTO[modo]) { tam = cabeDe(modo); if (l.length > turmaDe(modo)) return this.mandar(f, { t: 'erro', e: modo === 'infiltracao' ? 'quinteto' : 'quarteto' }); if (l.some(([, b]) => (b.mp ?? 1) < EVENTO[modo])) return this.mandar(f, { t: 'erro', e: 'versao' }); if (!(({ ilha: a.il, ruinas: a.ru, bandeira: a.ba, infiltracao: a.cr, cosmica: a.co, corrida: a.cd ? Infinity : 0 }[modo] ?? 0) > agora())) return this.mandar(f, { t: 'erro', e: 'ilha' }); } if (tam && l.length > tam) return this.mandar(f, { t: 'erro', e: 'grupao' }); if (op?.c && l.length > 1) { const g = await this.s.get(`g:${a.g}`); if (!g.cp || g.cp.fim) { g.cp = { id: crypto.randomUUID(), n: 0, on: 0, fim: 0, vazio: 0, prox: agora(), pts: {} }; await this.s.put(`g:${a.g}`, g); } else if (g.cp.on) return this.mandar(f, { t: 'erro', e: 'correndo' }); return this.correrEtapa(a.g); }
-    if (op) { if (l.length < 2) return this.mandar(f, { t: 'erro', e: 'poucos' }); return this.levar(l, l.length, modo, op); } // sala de amigos: não passa pela fila e não leva computador
+    let op = null; if (a.busca) return; let l = [[f, a]]; if (a.g) { const g = await this.s.get(`g:${a.g}`); if (g && g.l !== a.id) return this.mandar(f, { t: 'erro', e: 'lider' }); l = this.todos().filter(([, b]) => b.g === a.g && !b.fora && !passou(b)); if (modo === 'corrida' && g?.op?.s) op = { ...g.op, j: g.j ?? '' }; }
+    this.por(f, a, { fora: 0 }); if (!l.some(([q]) => q === f)) l.push([f, a]); if (modo === 'rank' && l.length > DUPLA) return this.mandar(f, { t: 'erro', e: 'dupla' }); if (EVENTO[modo]) { tam = cabeDe(modo); if (l.filter(([, b]) => !op?.j || b.id !== op.j).length > turmaDe(modo)) return this.mandar(f, { t: 'erro', e: modo === 'infiltracao' ? 'quinteto' : 'quarteto' }); if (l.some(([, b]) => (b.mp ?? 1) < EVENTO[modo])) return this.mandar(f, { t: 'erro', e: 'versao' }); if (!(({ ilha: a.il, ruinas: a.ru, bandeira: a.ba, infiltracao: a.cr, cosmica: a.co, corrida: a.cd ? Infinity : 0 }[modo] ?? 0) > agora())) return this.mandar(f, { t: 'erro', e: 'ilha' }); } if (tam && !op && l.length > tam) return this.mandar(f, { t: 'erro', e: 'grupao' }); const pilotos = op ? l.filter(([, b]) => b.id !== op.j).length : 0; if (op?.c && pilotos > 1) { const g = await this.s.get(`g:${a.g}`); if (!g.cp || g.cp.fim) { g.cp = { id: crypto.randomUUID(), n: 0, on: 0, fim: 0, vazio: 0, prox: agora(), pts: {} }; await this.s.put(`g:${a.g}`, g); } else if (g.cp.on) return this.mandar(f, { t: 'erro', e: 'correndo' }); return this.correrEtapa(a.g); }
+    if (op) { if (pilotos < 2) return this.mandar(f, { t: 'erro', e: 'poucos' }); return this.levar(l, l.length, modo, op); } // sala de amigos: não passa pela fila e não leva computador
     const h = agora(); for (const [q, b] of l) this.por(q, b, { busca: h, tam, modo }); await this.formar();
   }
   async parar(a, so = null) { const l = this.todos().filter(([, b]) => b.busca && (b.id === a.id || (a.g && b.g === a.g))); for (const [q, b] of l) { this.por(q, b, { busca: 0 }); if (q !== so) this.mandar(q, { t: 'parou' }); } a.busca = 0; this.avisarFila(); }
@@ -157,7 +163,7 @@ export class Portaria {
   }
   async abrir(vai, tam, modo, op = null) {
     if (EVENTO[modo]) tam = modo === 'corrida' ? (op ? vai.length : GRADE) : modo === 'infiltracao' ? CINCO : Math.max(ILHA_MIN, vai.length); // bonecos só completam até 8
-    const eqs = [], id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, tx: b.tx === 1, vz: b.vz === 1, vs: b.vs ?? 1, ck: b.ck ?? '', nv: b.nv === 1, b: hexa(16), eq: EVENTO[modo] ? (eqs.includes(b.g || b.id) ? eqs.indexOf(b.g || b.id) : eqs.push(b.g || b.id) - 1) : 0 })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
+    const eqs = [], id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, tx: b.tx === 1, vz: b.vz === 1, vs: b.vs ?? 1, ck: b.ck ?? '', nv: b.nv === 1, jz: !!op?.j && b.id === op.j, b: hexa(16), eq: EVENTO[modo] ? (eqs.includes(b.g || b.id) ? eqs.indexOf(b.g || b.id) : eqs.push(b.g || b.id) - 1) : 0 })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
     try {
       const mapa = EVENTO[modo] ? 0 : await this.mapa(vai), r = await this.env.SALA.get(this.env.SALA.idFromName(id), { locationHint: 'sam' }).fetch('https://sala/preparar', { method: 'POST', body: JSON.stringify({ id, modo, mapa, gente, bots: Math.max(0, tam - gente.length), ...(op ? { pista: op.p, voltas: op.v, cp: op.cp ?? null } : {}) }) }); if (!r.ok) throw new Error(`sala ${r.status}`);
       for (const [i, [f]] of vai.entries()) { await this.s.put(`j:${gente[i].uid}`, { sala: id, b: gente[i].b, em: agora() }); this.mandar(f, { t: 'sala', sala: id, b: gente[i].b, n: gente.length }); }
