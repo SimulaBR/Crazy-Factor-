@@ -1,0 +1,39 @@
+name: Robô que mantém o banco acordado
+# todo dia faz uma consulta pequena no Supabase, para o plano grátis não pausar por falta de uso.
+# Não lê nem muda dados de jogador: só pergunta se um nick está livre, como a tela de criar conta faz.
+on:
+  schedule:
+    - cron: '23 10 * * *' # 7h23 em Brasília
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write # só para renovar este próprio robô (o GitHub desliga os agendados depois de 60 dias sem mudança no repositório)
+concurrency:
+  group: acordar-banco
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: config.js
+          sparse-checkout-cone-mode: false
+      - name: Chamar o banco
+        run: |
+          pega() { sed -n "s/^export const $1 *= *['\"]\([^'\"]*\)['\"].*/\1/p" config.js | tr -d '[:space:]'; }
+          URL=$(pega ENDERECO); URL=${URL%/}; CHAVE=$(pega CHAVE)
+          [ -n "$URL" ] && [ -n "$CHAVE" ] || { echo "::error::Não achei o endereço ou a chave no config.js"; exit 1; }
+          for n in 1 2 3 4; do
+            c=$(curl -s -o /tmp/r -w '%{http_code}' --max-time 40 -X POST "$URL/rest/v1/rpc/nick_livre" -H "apikey: $CHAVE" -H 'Content-Type: application/json' -d '{"p_nick":"RoboAcordado"}' || true)
+            echo "Tentativa $n: resposta $c"
+            [ "$c" = 200 ] && { echo "Banco acordado."; exit 0; }
+            sleep $((n * 20))
+          done
+          echo "::error::O banco não respondeu (código $c). Se ele estiver pausado, abra o painel do Supabase e toque em Restore."
+          exit 1
+      - name: Renovar o agendamento
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/acordar-banco.yml/enable" && echo "Agendamento renovado."
