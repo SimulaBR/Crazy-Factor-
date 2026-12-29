@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.pages2.outputs.page_url || steps.pages3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +42,21 @@ jobs:
         if: steps.pacotes.outputs.tem == 'sim'
         with:
           path: _site
+      # às vezes o GitHub demora para enxergar o pacote que acabou de receber: espera e tenta de novo
       - id: pages
         if: steps.pacotes.outputs.tem == 'sim'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Esperar para a segunda tentativa
+        if: steps.pages.outcome == 'failure'
+        run: sleep 30
+      - id: pages2
+        if: steps.pages.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Esperar para a terceira tentativa
+        if: steps.pages2.outcome == 'failure'
+        run: sleep 90
+      - id: pages3
+        if: steps.pages2.outcome == 'failure'
         uses: actions/deploy-pages@v4
