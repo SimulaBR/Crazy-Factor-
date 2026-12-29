@@ -44,7 +44,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
     if (l > -45 && l < -12 && o.volta >= 1 && !o.fez && !o.fora && falta >= 1) { const c = o.comb * TANQUE[L]; if (o.pv !== o.volta) { o.pv = o.volta; if ((c < falta + .2 && c < 1.35) || o.quer === o.volta) { o.box = { ph: 0, t: 0, n0: o.n, T: 4.6 + sorte() * 2.2 }; return; } } }
     for (const q of grid) { if (q === o || q.box || (q.fora && abs(q.n) > 8) || (q.fl & 1)) continue; const d = q.prog - o.prog; if (d > 0 && d < 7 + o.v * .32 && abs(q.n - o.n) < 2.5) { if (o.v > q.v - 1 || d < 9) alvo = lim(q.n > 0 ? q.n - 3.1 : q.n + 3.1, -5.6, 5.6); if (d < 7.5 && abs(q.n - o.n) < 2) tv = min(tv, max(0, q.v - 1)); } else if (abs(d) < 6 && abs(q.n - alvo) < 2.4) alvo = q.n + (o.n > q.n ? 2.6 : -2.6); }
     const a = o.v < tv ? min(15 * .95, 937 / max(o.v, 1)) - .0012 * o.v * o.v : -min(24 + .0045 * o.v * o.v, (o.v - tv) * 6); o.v = max(0, o.v + (o.v < tv ? min(a, (tv - o.v) * 4) : a) * dt);
-    const n0 = o.n; o.n = lim(o.n + lim((alvo - o.n) * 1.4, -3.4, 3.4) * dt * min(1, o.v / 12), o.fora ? -13.5 : -5.9, 5.9); const ds = o.v * dt; o.prog += ds; o.dh = ds > .01 ? -(o.n - n0) / ds * .8 : 0; o.fl = 32; if (w > .4) o.fl = 96; gastar(o, ds);
+    const n0 = o.n; o.nv = mix(o.nv ?? 0, lim((alvo - o.n) * 1.4, -3.4, 3.4) * min(1, o.v / 12), min(1, dt * 4)); o.n = lim(o.n + o.nv * dt, o.fora ? -13.5 : -5.9, 5.9); const ds = o.v * dt; o.prog += ds; o.dh = ds > .01 ? -(o.n - n0) / ds * .8 : 0; o.fl = 32; if (w > .4) o.fl = 96; gastar(o, ds);
   }
   function boxe(o, dt) { // entra na faixa, para na vaga, abastece e sai
     const P = o.box, s = loc(o), b = vagaDe(o.i); let tv; if (P.ph === 1) { P.t += dt; o.v = 0; o.fl = 3 | 32; if (P.t >= P.T) { P.ph = 2; o.comb = 1; o.paradas++; } return; }
@@ -93,7 +93,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
     pacote(id) {
       const o = outros.get(id); if (!o || J.f === 'espera') return null; const p = { a: round(rt * 1000) / 1000, f: J.f, n: J.p };
       if (J.f === 'grid' || (o.contar ?? -99) > rt) p.ini = cartela();
-      if (J.f !== 'grid') p.c = grid.map((q) => [round(q.prog * 100) / 100, round(q.n * 100) / 100, round(q.v * 10) / 10, round(q.dh * 100) / 100, round(q.st * 100) / 100, q.fl | (q.fora ? 8 : 0) | (q.solto && !q.bot ? 2048 : 0), q.volta, q.fez ? round(q.fez * 10) / 10 : 0]);
+      if (J.f !== 'grid') p.c = grid.map((q) => [round(q.prog * 100) / 100, round(q.n * 100) / 100, round(q.v * 10) / 10, round(q.dh * 1000) / 1000, round(q.st * 100) / 100, q.fl | (q.fora ? 8 : 0) | (q.solto && !q.bot ? 2048 : 0), q.volta, q.fez ? round(q.fez * 10) / 10 : 0]);
       p.eu = { i: o.i, rz: o.rz, s: o.solto ? 1 : 0, comb: round(o.comb * 1000) / 1000, fora: o.fora };
       if (J.f === 'fim') { p.r = classifica().map((q) => [q.id, q.fora, q.melhor ? round(q.melhor * 10) / 10 : 0, q.fez ? round(q.fez * 10) / 10 : 0]); p.s = max(0, round(fimEm - rt)); }
       return p;
