@@ -9,7 +9,7 @@ function fio(rota, { abriu, chegou, caiu }) {
   w.onopen = () => { ouvi = Date.now(); abriu(); }; w.onmessage = (e) => { ouvi = Date.now(); if (typeof e.data !== 'string') return; let d; try { d = JSON.parse(e.data); } catch { return; } if (d?.t !== 'p' && vivo) chegou(d); }; w.onclose = (e) => fim(e.code); w.onerror = () => {};
   return { mandar(o) { if (w.readyState === 1 && w.bufferedAmount < 20000) { w.send(JSON.stringify(o)); return true; } return false; }, fechar() { if (!vivo) return; vivo = false; clearInterval(t); w.close(); } };
 }
-const ERRO = { sessao: 'Entre de novo na sua conta.', conta: 'Termine a sua conta no Crazy Factor.', outro: 'Sua conta foi aberta em outro lugar.', pausa: 'Sua conta está em pausa.', codigo: 'Esse código não existe ou venceu.', cheio: 'Esse grupo está cheio.', buscando: 'Esse grupo já está procurando corrida.', lider: 'Só quem criou o grupo pode procurar.', versao: 'Alguém do grupo ainda não abriu a Corrida.', ilha: 'O online está fechado agora.', quarteto: 'O grupo é grande demais.', grupao: 'O grupo é grande demais.', servidor: 'O servidor não respondeu. Tente de novo.' };
+const ERRO = { sessao: 'Entre de novo na sua conta.', conta: 'Termine a sua conta no Crazy Factor.', outro: 'Sua conta foi aberta em outro lugar.', pausa: 'Sua conta está em pausa.', codigo: 'Esse código não existe ou venceu.', cheio: 'Esse grupo está cheio.', buscando: 'Esse grupo já está procurando corrida.', lider: 'Só quem criou o grupo pode procurar.', versao: 'Alguém do grupo ainda não abriu a Corrida.', ilha: 'O online está fechado agora.', quarteto: 'O grupo é grande demais.', grupao: 'O grupo é grande demais.', poucos: 'Chame pelo menos mais uma pessoa para a sala de amigos.', servidor: 'O servidor não respondeu. Tente de novo.' };
 export function criarRede() {
   let p = null, vez = 0, tentou = 0, s = null, sala = null, tentouS = 0, desde = 0;
   const R = { passo: 'fora', grupo: { c: '', l: [] }, fila: null, volta: null, recado: '', aoMudar: null, aoPacote: null, aoFim: null, aoPago: null };
@@ -21,7 +21,7 @@ export function criarRede() {
       abriu: () => p.mandar({ t: 'oi', token, g: R.grupo.c, mp: VERSAO }),
       chegou: (d) => {
         if (d.t === 'pronto') { tentou = 0; R.recado = ''; if (R.passo === 'ligando') R.passo = 'pronto'; p.mandar({ t: 'livre' }); }
-        else if (d.t === 'grupo') R.grupo = { c: d.c ?? '', lider: !!d.lider, l: d.l ?? [] };
+        else if (d.t === 'grupo') R.grupo = { c: d.c ?? '', lider: !!d.lider, op: d.op ?? null, l: d.l ?? [] };
         else if (d.t === 'fila') { R.passo = 'fila'; const h = Date.now(); R.fila = { ...d, ate: h + d.falta * 1000, desde: h - d.ha * 1000 }; } else if (d.t === 'parou') { R.passo = 'pronto'; R.fila = null; }
         else if (d.t === 'volta') R.volta = { sala: d.sala, b: d.b }; else if (d.t === 'sala') return entrarSala(d);
         else if (d.t === 'erro') { R.recado = ERRO[d.e] ?? ERRO.servidor; if (['sessao', 'conta', 'outro', 'pausa'].includes(d.e)) { p?.fechar(); p = null; vez++; R.passo = 'fora'; } }
@@ -33,7 +33,7 @@ export function criarRede() {
   R.desligar = () => { vez++; p?.fechar(); p = null; if (R.passo !== 'sala') R.passo = 'fora'; };
   const manda = (o) => { R.recado = ''; if (!p?.mandar(o)) { R.recado = 'Ligando ao servidor…'; R.ligar(); } diz(); };
   R.buscar = () => { R.volta = null; manda({ t: 'buscar', m: 'corrida', n: 0 }); }; R.parar = () => manda({ t: 'parar' }); R.ja = () => manda({ t: 'ja' });
-  R.criar = () => manda({ t: 'criar' }); R.entrar = (c) => manda({ t: 'entrar', c }); R.sairGrupo = () => { R.grupo = { c: '', l: [] }; manda({ t: 'sair' }); };
+  R.opcoes = (o) => manda({ t: 'opcoes', ...o }); R.criar = () => manda({ t: 'criar' }); R.entrar = (c) => manda({ t: 'entrar', c }); R.sairGrupo = () => { R.grupo = { c: '', l: [] }; manda({ t: 'sair' }); };
   setInterval(() => { const f = R.fila; if (R.passo !== 'fila' || !f) return; f.falta = Math.max(0, Math.ceil((f.ate - Date.now()) / 1000)); f.ha = Math.round((Date.now() - f.desde) / 1000); diz(); }, 1000);
   // ---------- sala
   function entrarSala(d) { sala = { sala: d.sala, b: d.b }; R.volta = null; R.fila = null; tentouS = 0; desde = 0; R.passo = 'sala'; vez++; p?.fechar(); p = null; ligarSala(); diz(); }

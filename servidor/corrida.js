@@ -19,7 +19,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
   const outros = new Map(), bots = [], grid = [], todos = () => grid.length ? grid : [...outros.values()];
   const pega = (l, s) => { const n = l.length, f = ((s / PASSO) % n + n) % n, i = floor(f); return mix(l[i], l[(i + 1) % n], f - i); }, vel = (s) => pega(T().v, s) / 10, linha = (s) => pega(T().l, s) / 50;
   const sDe = (o) => LARGADA + o.prog, loc = (o) => { const s = ((sDe(o) % LEN()) + LEN()) % LEN(); return s > LEN() / 2 ? s - LEN() : s; };
-  const novo = (id, p, bot) => ({ id, bot, nome: p.nome, uid: p.uid ?? '', k: 'neon', cor: 0, ck: p.ck ?? '', i: -1, prog: 0, n: 0, v: 0, dh: 0, st: 0, fl: bot ? 0 : 32, volta: 0, t0: 0, melhor: 0, fez: 0, fora: '', saiu: false, ligado: bot, comb: 1, uso: 0, box: null, quer: false, rz: 0, solto: bot, ult: -99, folga: 1, faltas: 0, sk: .9, paradas: 0 });
+  const novo = (id, p, bot) => ({ id, bot, nome: p.nome, uid: p.uid ?? '', k: 'neon', cor: 0, ck: p.ck ?? '', nv: p.nv === true ? 1 : 0, i: -1, prog: 0, n: 0, v: 0, dh: 0, st: 0, fl: bot ? 0 : 32, volta: 0, t0: 0, melhor: 0, fez: 0, fora: '', saiu: false, ligado: bot, comb: 1, uso: 0, box: null, quer: false, rz: 0, solto: bot, ult: -99, folga: 1, faltas: 0, sk: .9, paradas: 0 });
   const fase = (f) => { J = { ...J, f, p: J.p + 1 }; };
 
   // ---------- quanto tempo, no mínimo, um carro perfeito levaria de um ponto ao outro
@@ -56,7 +56,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
   }
 
   const classifica = () => [...grid].sort((a, b) => (a.saiu !== b.saiu ? a.saiu - b.saiu : !a.fora !== !b.fora ? (a.fora ? 1 : -1) : a.fez && b.fez ? a.fez - b.fez : a.fez ? -1 : b.fez ? 1 : b.prog - a.prog));
-  const cartela = () => ({ trk, L, ceu, g: grid.map((o) => [o.id, o.nome, o.k, o.cor, o.bot ? 1 : 0]) });
+  const cartela = () => ({ trk, L, ceu, g: grid.map((o) => [o.id, o.nome, o.k, o.cor, o.bot ? 1 : 0, o.nv]) });
   return {
     get J() { return J; }, get encerrado() { return encerrado; }, get outros() { return outros; }, get tempo() { return rt; }, get grid() { return grid; }, classifica,
     pessoa(id, p) { outros.set(id, novo(id, p, false)); }, boneco(i, b) { bots.push(novo(`b${i}`, { nome: b.nome }, true)); }, regras() {}, livre() {},

@@ -13,7 +13,7 @@ const PASSO = 50, VOZ = 484, VOZES = 4, JUNTAR = 15000, CAIU = 120000, VAZIA = 9
 export const impostores = (n) => (n >= 13 ? 3 : n >= 9 ? 2 : 1);
 const agora = () => Date.now(), json = (o) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
 
-const motorDe = (g) => (g.modo === 'ilha' ? criarTesouro() : g.modo === 'ruinas' ? criarRuinas() : g.modo === 'bandeira' ? criarBandeira() : g.modo === 'cosmica' ? criarCosmica() : g.modo === 'infiltracao' ? criarInfiltracao() : g.modo === 'corrida' ? criarCorrida() : criarMotor({ ausente: CAIU, mapa: g.mapa ?? 0 }));
+const motorDe = (g) => (g.modo === 'ilha' ? criarTesouro() : g.modo === 'ruinas' ? criarRuinas() : g.modo === 'bandeira' ? criarBandeira() : g.modo === 'cosmica' ? criarCosmica() : g.modo === 'infiltracao' ? criarInfiltracao() : g.modo === 'corrida' ? criarCorrida({ pista: g.pista >= 0 ? g.pista : undefined, voltas: g.voltas || undefined }) : criarMotor({ ausente: CAIU, mapa: g.mapa ?? 0 }));
 export class Sala {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.m = null; this.g = null; this.fios = new Map();
@@ -27,10 +27,10 @@ export class Sala {
     if (!this.m) return new Response('Essa partida já acabou', { status: 410 });
     const par = new WebSocketPair(), [cliente, fio] = Object.values(par); fio.binaryType = 'arraybuffer'; fio.accept(); this.ouvir(fio); return new Response(null, { status: 101, webSocket: cliente });
   }
-  async preparar({ id, modo, mapa = 0, gente, bots }) {
+  async preparar({ id, modo, mapa = 0, gente, bots, pista = -1, voltas = 0 }) {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
-    this.g = { id, modo, mapa, criada: agora(), inicio: 0, gravada: false,
-      gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', eq: Number.isInteger(p.eq) ? p.eq : 0, vs: Number.isInteger(p.vs) ? p.vs | 1 : 1, ck: typeof p.ck === 'string' ? p.ck : '', tx: p.tx === true, vz: p.vz === true, afk: false, saiu: false, caiu: agora() })) };
+    this.g = { id, modo, mapa, pista, voltas, criada: agora(), inicio: 0, gravada: false,
+      gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', eq: Number.isInteger(p.eq) ? p.eq : 0, vs: Number.isInteger(p.vs) ? p.vs | 1 : 1, ck: typeof p.ck === 'string' ? p.ck : '', nv: p.nv === true, tx: p.tx === true, vz: p.vz === true, afk: false, saiu: false, caiu: agora() })) };
     const times = modo === 'bandeira' || modo === 'infiltracao' || modo === 'cosmica'; if (times) bots = this.doisTimes(modo === 'infiltracao' ? POR_TIME : MIN_TIME);
     this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') })); if (modo === 'ilha' || modo === 'ruinas') { const n = Math.max(0, ...this.g.gente.map((p) => p.eq)) + 1; this.g.bots.forEach((b, i) => { b.eq = n + (i >> 1); }); } if (times) { const n = [0, 1].map((t) => this.g.gente.filter((p) => p.eq === t).length); for (const b of this.g.bots) { b.eq = n[0] <= n[1] ? 0 : 1; n[b.eq]++; } }
     this.m = motorDe(this.g); this.povoar(); this.liberar(); await this.guardar(); this.rodar();
