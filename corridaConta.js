@@ -2,7 +2,7 @@
 import { vale, Falha } from './servidor.js?v=261229150840';
 import { ENDERECO, CHAVE } from './config.js?v=261229150840';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim();
-async function rpc(nome, corpo = {}, vivo = false) {
+export async function rpc(nome, corpo = {}, vivo = false) {
   const token = await vale(); let r;
   try { r = await fetch(`${base}/rest/v1/rpc/${nome}`, { method: 'POST', headers: { apikey: chave, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: vivo, ...(vivo ? {} : { signal: AbortSignal.timeout?.(20000) }) }); } catch { throw new Falha('internet'); }
   const d = await r.json().catch(() => null); if (r.ok) return d;
@@ -11,3 +11,5 @@ async function rpc(nome, corpo = {}, vivo = false) {
 export const lerCorrida = () => rpc('corrida_ler');
 export const guardarCorrida = (dados, n, vivo) => rpc('corrida_guardar', { p_dados: dados, p_n: n }, vivo);
 export const abrirCorrida = (sim) => rpc('corrida_abrir', { p_sim: sim });
+export const assinar = (k) => rpc('corrida_assinar', { p_k: k }), romper = () => rpc('corrida_romper');
+export const criarConvite = () => rpc('corrida_convite'), testar = (c) => rpc('corrida_testar', { p_codigo: c });
