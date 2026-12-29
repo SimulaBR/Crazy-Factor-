@@ -1,6 +1,7 @@
 // Corrida online: o juiz. Cada celular dirige o próprio carro e conta onde está; aqui se confere a velocidade, as voltas,
 // o combustível e a chegada, e aqui correm os carros do computador, iguais para todo mundo.
 import { PISTAS } from './corridaPistas.js';
+const CAPOTES = 3; // quantas vezes a pessoa pode voltar pelo box depois de capotar
 const QUEBRA = .07; // chance de cada carro do computador ficar sem motor numa corrida
 export const VAGAS = 15, GRID = 15, FIM = 40, PASSO = 3, LARGADA = 180, TANQUE = { 3: 3.7, 5: 3.6, 10: 6.5 };
 export const CARROS = ['neon', 'white', 'flecha', 'aero', 'bravo', 'fator', 'kitsune'], EQUIPES = ['bravo', 'fator', 'kitsune'];
@@ -35,6 +36,13 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
   function voltas_(o) {
     if (o.fora || o.fez) return; const v = floor(o.prog / LEN()) + 1; if (o.prog < 0 || v <= o.volta) return;
     if (o.volta > 0) { const t = rt - o.t0; if (!o.melhor || t < o.melhor) o.melhor = t; } o.t0 = rt; o.volta = v; if (v > L) { o.fez = rt; if (!primeiro && !o.bot) primeiro = rt; }
+  }
+
+  // capotou: volta parado na vaga do box, sem ganhar pista, e com quase todos já à frente. Na quarta vez, só assiste
+  function capotou(o) {
+    o.tb = null; o.v = 0; o.caps = (o.caps ?? 0) + 1; if (o.caps > CAPOTES) { o.fora = 'acidente'; return; }
+    const b = vagaDe(o.i) - LARGADA; let k = max(0, floor((o.prog - b) / LEN())); const u = min(...grid.filter((q) => q !== o && !q.fora && !q.fez && !q.tb).map((q) => q.prog)); while (k > 0 && u < k * LEN() + b - 2200) k--;
+    o.prog = k * LEN() + b; o.n = BOX.vaga; o.dh = 0; o.comb = 1; o.folga = 0; o.ult = rt; o.rz++; o.rzc = o.rz;
   }
 
   // ---------- carros do computador, e o carro de quem está sem internet
@@ -76,6 +84,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
       if (J.f === 'espera' || J.f === 'grid') { if (CARROS.includes(d.k) && (!EQUIPES.includes(d.k) || o.ck === d.k)) o.k = d.k; if (Number.isInteger(d.cor)) o.cor = lim(d.cor, 0, 5); if (Number.isInteger(d.led)) o.led = lim(d.led, 0, 3); }
       if (!Array.isArray(d.p) || J.f !== 'corrida' || o.saiu || o.fora) return; const [prog, n, v, dh, st, fl, rz] = d.p; if (rz !== o.rz) return; // ainda não voltou ao lugar certo
       const antes = o.prog; o.ult = rt; o.solto = false; if (Number.isFinite(prog)) andou(o, prog); o.v = num(v, -7, 116, 0); o.n = num(n, -18, 27, 0); o.dh = num(dh, -3.2, 3.2, 0); o.st = num(st, -1, 1, 0); o.fl = Number.isInteger(fl) ? fl & 2047 : 0;
+      o.tb = d.p.length > 8 ? [num(d.p[7], -99, 99, 0), num(d.p[8], 0, 30, .4)] : null; if (d.c === 1 && !o.fez) return capotou(o);
       if (o.fl & 8) o.fora = 'quebrou'; gastar(o, o.prog - antes); const l = loc(o);
       if ((o.fl & 2) && l > BOX.a && l < BOX.b && o.n > 17 && abs(o.v) < 2) { if (rt - (o.parou ??= rt) > 1.5 && o.comb < .98) { o.comb = 1; o.paradas++; } } else o.parou = undefined;
     },
@@ -95,8 +104,8 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
     pacote(id) {
       const o = outros.get(id); if (!o || J.f === 'espera') return null; const p = { a: round(rt * 1000) / 1000, f: J.f, n: J.p };
       if (J.f === 'grid' || (o.contar ?? -99) > rt) p.ini = cartela();
-      if (J.f !== 'grid') p.c = grid.map((q) => [round(q.prog * 100) / 100, round(q.n * 100) / 100, round(q.v * 10) / 10, round(q.dh * 1000) / 1000, round(q.st * 100) / 100, q.fl | (q.fora ? 8 : 0) | (q.solto && !q.bot ? 2048 : 0), q.volta, q.fez ? round(q.fez * 10) / 10 : 0]);
-      p.eu = { i: o.i, rz: o.rz, s: o.solto ? 1 : 0, comb: round(o.comb * 1000) / 1000, fora: o.fora };
+      if (J.f !== 'grid') p.c = grid.map((q) => [round(q.prog * 100) / 100, round(q.n * 100) / 100, round(q.v * 10) / 10, round(q.dh * 1000) / 1000, round(q.st * 100) / 100, q.fl | (q.fora ? 8 : 0) | (q.solto && !q.bot ? 2048 : 0), q.volta, q.fez ? round(q.fez * 10) / 10 : 0, ...(q.tb ? [round(q.tb[0] * 100) / 100, round(q.tb[1] * 100) / 100] : [])]);
+      p.eu = { i: o.i, rz: o.rz, s: o.solto ? 1 : 0, comb: round(o.comb * 1000) / 1000, fora: o.fora, ...(o.rzc === o.rz ? { cx: o.caps } : {}) };
       if (J.f === 'fim') { p.r = classifica().map((q) => [q.id, q.fora, q.melhor ? round(q.melhor * 10) / 10 : 0, q.fez ? round(q.fez * 10) / 10 : 0]); p.s = max(0, round(fimEm - rt)); }
       return p;
     },
