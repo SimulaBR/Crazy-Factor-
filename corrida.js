@@ -1,7 +1,7 @@
 // Página da corrida: confere a conta, traz o progresso, carrega o jogo e devolve para o Crazy Factor.
-import * as S from './servidor.js?v=261228143822';
-import { lerCorrida, guardarCorrida, abrirCorrida } from './corridaConta.js?v=261229142527';
-const V = '261229142527', $ = (i) => document.getElementById(i), voltar = () => { location.href = './'; };
+import * as S from './servidor.js?v=261229150840';
+import { lerCorrida, guardarCorrida, abrirCorrida } from './corridaConta.js?v=261229150840';
+const V = '261229150840', $ = (i) => document.getElementById(i), voltar = () => { location.href = './'; };
 for (const b of document.querySelectorAll('[data-voltar]')) b.addEventListener('click', (e) => { e.stopPropagation(); mandar(true); voltar(); });
 
 // aviso que cobre a tela: conta pausada, tempo acabado, sem entrada

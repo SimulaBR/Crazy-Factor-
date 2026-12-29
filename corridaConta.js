@@ -1,6 +1,6 @@
 // Modo Corrida: progresso guardado na conta. As moedas da corrida são separadas das moedas do Crazy Factor.
-import { vale, Falha } from './servidor.js?v=261228143822';
-import { ENDERECO, CHAVE } from './config.js?v=261228143822';
+import { vale, Falha } from './servidor.js?v=261229150840';
+import { ENDERECO, CHAVE } from './config.js?v=261229150840';
 const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim();
 async function rpc(nome, corpo = {}, vivo = false) {
   const token = await vale(); let r;

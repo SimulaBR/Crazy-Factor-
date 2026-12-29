@@ -1,5 +1,5 @@
 // Música de fundo: uma no lobby e outra nas partidas de bandeira. Toca direto do arquivo, sem carregar tudo antes. Cada uma tem o seu botão de silenciar.
-import * as Som from './audio.js?v=261228143822';
+import * as Som from './audio.js?v=261229150840';
 const FAIXA = { lobby: { arquivo: 'modelos/trilha-lobby.mp3', volume: .34 }, partida: { arquivo: 'modelos/trilha-partida.mp3', volume: .15 } }, abertas = {}; // partida mais baixa, para não cobrir os golpes
 let quer = '', vigia = 0;
 const chave = (k) => `nave-trilha-${k}`;

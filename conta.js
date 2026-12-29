@@ -1,16 +1,16 @@
 // Telas de conta (em pé, com teclado) e tela inicial (sempre deitada). O jogo (jogo.js) só avisa e obedece.
-import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261228143822';
-import { medalha, oficial, NIVEL } from './selos.js?v=261228143822';
-import { Voz, abrir as abrirSom } from './voz.js?v=261228143822';
-import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261228143822';
-import { CORES } from './trocaCor.js?v=261228143822';
-import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261228143822';
-import * as Trilha from './trilha.js?v=261228143822';
-import { comoJogar, antesDeJogar } from './ajuda.js?v=261228143822';
-import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261228143822';
-import * as S from './servidor.js?v=261228143822';
-import { lerCorrida } from './corridaConta.js?v=261229142527';
-import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261228143822';
+import { rankDe, imagem, imagemTemporada, estrelas, contar, ELOS, CORES_ELO } from './rank.js?v=261229150840';
+import { medalha, oficial, NIVEL } from './selos.js?v=261229150840';
+import { Voz, abrir as abrirSom } from './voz.js?v=261229150840';
+import { usarConta, entrarNaNave, entrarOnline, entrarIlha, treinarNaIlha, moedasDaIlha, moedasDaPartida, escolher, pintarTraje, traje, abrirVitrine, fecharVitrine, girarVitrine, pontoNaTela, fotoDePreso, somLigado, trocarSom, sairDoTreino, recadoNoJogo } from './jogo.js?v=261229150840';
+import { CORES } from './trocaCor.js?v=261229150840';
+import { bonito, cartaoPresente, mandarCartao, pixCopiaECola } from './presente.js?v=261229150840';
+import * as Trilha from './trilha.js?v=261229150840';
+import { comoJogar, antesDeJogar } from './ajuda.js?v=261229150840';
+import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261229150840';
+import * as S from './servidor.js?v=261229150840';
+import { lerCorrida } from './corridaConta.js?v=261229150840';
+import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261229150840';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const moeda = (n) => n.toLocaleString('pt-BR');
@@ -358,11 +358,12 @@ const PARADO = matchMedia('(prefers-reduced-motion:reduce)');
 const COROA = '<svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 5l5 4 5-8 5 8 5-4-2 12H4z" fill="#ffd34d" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#12a3a8"/></svg>';
 const GEMA = '<svg viewBox="0 0 24 20" aria-hidden="true"><path d="M6 1h12l5 6-11 12L1 7z" fill="#e0123f" stroke="#ffd56a" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 1l2 6 4-6 4 6 2-6 5 6h-7l-4 12L8 7H1z" fill="#ff6b88" opacity=".75"/><path d="M8 7h8l-4 12z" fill="#a80730"/></svg>';
 const ESTRELA = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.700 5.900 6.300.700-4.700 4.300 1.300 6.300L10 15l-5.600 3.200 1.300-6.300L1 7.600l6.300-.7z" fill="#e9d8ff"/></svg>';
-// foto do personagem com o selo dele; liberado na loja, ou de quem já comprou, a foto vira animação
-function retrato(id, aberta) {
-  const q = el('span', 'carinha'), i = el('img'), vivo = aberta && LIMITADO[id] && !PARADO.matches, fixa = `modelos/a_${id}.webp`, k = deRank(id);
+// foto do personagem com o selo dele. Nos raros a foto é uma animação, para todo mundo: baixa e toca só enquanto está à vista, porque cada uma pesa cerca de 1 MB
+const aVista = new IntersectionObserver((l) => { for (const { target: i, isIntersecting: v } of l) { if (!i.isConnected) { aVista.unobserve(i); continue; } const s = v ? i.dataset.vivo : i.dataset.fixa; if (!i.dataset.falhou && !i.src.endsWith(s)) i.src = s; } }, { threshold: .25 });
+function retrato(id) {
+  const q = el('span', 'carinha'), i = el('img'), vivo = LIMITADO[id] && !PARADO.matches && !navigator.connection?.saveData, fixa = `modelos/a_${id}.webp`, k = deRank(id);
   Object.assign(i, { alt: '', width: 96, height: 96, loading: 'lazy', decoding: 'async' }); q.classList.add('capa-toda');
-  i.addEventListener('error', () => { if (i.src.endsWith(fixa)) return i.remove(); i.src = fixa; }); i.src = vivo ? `modelos/v_${id}.webp` : fixa; q.append(i);
+  i.addEventListener('error', () => { if (i.src.endsWith(fixa)) return i.remove(); i.dataset.falhou = '1'; i.src = fixa; }); i.src = fixa; q.append(i); if (vivo) { i.dataset.vivo = `modelos/v_${id}.webp`; i.dataset.fixa = fixa; requestAnimationFrame(() => aVista.observe(i)); }
   if (k && imagemTemporada(k.temporada)) { const t = figura(imagemTemporada(k.temporada), `Prêmio da temporada ${k.temporada}`); t.className = 'temporada'; q.append(t); }
   if (LIMITADO[id]) { const c = el('span', `selo ${LIMITADO[id]}`); c.innerHTML = { mitico: GEMA, lendario: COROA }[LIMITADO[id]] ?? ESTRELA; c.append(SELO[LIMITADO[id]]); q.append(c); }
   return q;
@@ -379,7 +380,7 @@ function personagens() {
     if (v) return `À venda ${prazo(v.fim)}.${v.missao ? ` Ou de graça: ${v.missao.toLowerCase()}, ${v.feito} de ${v.meta}.` : ''}`; return SOBRE_LIMITADO[id] ?? SOBRE_LIMITADO[LIMITADO[id]] ?? '';
   };
   for (const p of [...(novo ? [] : aVenda().filter((x) => !eu.meus.includes(x.id))), ...eu.loja, ...eu.meus.filter((m) => !eu.loja.some((x) => x.id === m)).map((id) => ({ id, nome: nomeDe(id) })), ...(novo ? [] : Object.keys(NOVOS).filter((k) => !eu.loja.some((x) => x.id === k) && !eu.meus.includes(k) && !vendaDe(k)).map((id) => ({ id, nome: nomeDe(id) })))]) {
-    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; diz(sobre(p.id), true); escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(retrato(p.id, tem || !!vendaDe(p.id)), el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : LIMITADO[p.id] ? 'Fora da loja' : 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; if (LIMITADO[p.id]) b.classList.add(LIMITADO[p.id]); if (!tem && vendaDe(p.id)) b.classList.add('aberta'); g.append(b);
+    const tem = eu.meus.includes(p.id), b = botao('', tem ? 'tem' : '', () => { confirmar = ''; diz(sobre(p.id), true); escolher(p.id); pinta(); }); b.dataset.id = p.id; b.append(retrato(p.id), el('b', '', p.nome), el('small', '', tem ? 'Seu' : p.preco == null ? (deRank(p.id) ? `Rank S${deRank(p.id).temporada}` : LIMITADO[p.id] ? 'Fora da loja' : 'Em breve') : moeda(p.preco))); if (!tem && p.preco != null) b.lastChild.className = 'preco'; if (LIMITADO[p.id]) b.classList.add(LIMITADO[p.id]); if (!tem && vendaDe(p.id)) b.classList.add('aberta'); g.append(b);
   }
   async function agir() {
     if (comprando || ultimaCarga) return; const id = atual(), p = daLoja();
@@ -770,7 +771,7 @@ function verEventos(volta = inicio) {
   const d = el('section', 'lateral largo'), l = el('div', 'eventos'), lista = eu.desafios ?? []; d.append(l); if (!lista.length) l.append(el('p', 'explica', 'Nenhum evento aberto agora.'));
   for (const q of lista) {
     const x = el('article', q.ganhou ? 'ganhou' : ''), foto = el('div', 'premiado'), n = el('div'), p = el('progress'), vai = Date.parse(q.inicio) > Date.now(); p.max = q.meta; p.value = q.feito; p.setAttribute('aria-label', contaDe(q));
-    if (q.personagem) foto.append(retrato(q.personagem, true)); else foto.append(icone('presente')); foto.append(el('b', '', premioEvento(q)));
+    if (q.personagem) foto.append(retrato(q.personagem)); else foto.append(icone('presente')); foto.append(el('b', '', premioEvento(q)));
     n.append(el('h2', '', q.nome), el('p', '', `${q.para}: ${moeda(q.meta)}`), p, el('em', '', q.ganhou ? 'Completo! O cartão é seu.' : vai ? `Começa em ${diaBr((Date.parse(q.inicio) - Date.now()) / 864e5)}` : `${moeda(q.feito)} de ${moeda(q.meta)}, até ${ultimoDia(q.fim)}`), el('small', '', gentePedida(q.gente) + (q.missao === 'seguidas' ? ' Perder ou abandonar zera a sequência.' : ''))); x.append(foto, n); l.append(x);
   }
   if (lista.some((q) => q.personagem && eu.meus.includes(q.personagem) && !q.ganhou)) d.append(el('p', 'miudo', 'Se você já tem o personagem do prêmio, o cartão vem com metade do preço dele em moedas.'));
@@ -810,7 +811,7 @@ async function painelLoja(dados) {
   try {
     const a = dados?.lista ? dados : await S.adminLoja(); if (a.erro) { r.textContent = RECADO[a.erro] ?? RECADO.outro; return; }
     r.textContent = 'Toque no personagem para liberar ou tirar da loja.';
-    for (const q of a.lista) { const b = botao('', `${q.tipo}${q.aberta ? ' aberta' : ''}`, () => umaVenda(q, a)); b.append(retrato(q.id, q.aberta), el('b', '', q.nome), el('small', '', q.aberta ? `À venda ${prazo(q.fim)}` : 'Fechado')); g.append(b); }
+    for (const q of a.lista) { const b = botao('', `${q.tipo}${q.aberta ? ' aberta' : ''}`, () => umaVenda(q, a)); b.append(retrato(q.id), el('b', '', q.nome), el('small', '', q.aberta ? `À venda ${prazo(q.fim)}` : 'Fechado')); g.append(b); }
   } catch (e) { if (e.tipo === 'sessao') return telaEntrar(RECADO.sessao); r.textContent = e.tipo === 'falta' ? 'Rode o arquivo loja-e-rank.sql novo no Supabase.' : texto(e); }
 }
 const passos = (l, depois) => (nome, mostra, muda) => { const x = el('div'), t = el('b'), w = el('span'), pa = (s, k) => { const b = botao(s, '', () => { muda(k); depois(); }); b.setAttribute('aria-label', `${nome}: ${k < 0 ? 'menos' : 'mais'}`); return b; }; w.append(pa('−', -1), t, pa('+', 1)); x.append(el('small', '', nome), w); l.append(x); return () => { t.textContent = mostra(); }; };

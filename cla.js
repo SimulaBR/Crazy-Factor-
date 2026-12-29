@@ -1,6 +1,6 @@
 // Clãs: criar, procurar, entrar, cargos, avisos prontos e o painel do administrador. As peças de tela vêm do conta.js.
-import { logo, FORMAS, SIMBOLOS, TINTAS, PADRAO, partes } from './logo.js?v=261228143822';
-import * as S from './servidor.js?v=261228143822';
+import { logo, FORMAS, SIMBOLOS, TINTAS, PADRAO, partes } from './logo.js?v=261229150840';
+import * as S from './servidor.js?v=261229150840';
 export const FRASES = ['Vamos jogar hoje?', 'Bora de 5v5!', 'Estou no jogo agora', 'Hoje eu não consigo', 'Amanhã eu jogo', 'Falta um para o time', 'Bom jogo, pessoal!', 'Parabéns pela vitória!', 'Boas-vindas ao clã!', 'Obrigado!'];
 export const RECADO_CLA = {
   cla_nome: 'O nome precisa de 3 a 16 letras ou números, sem símbolos.', cla_sigla: 'A sigla precisa de 2 a 4 letras ou números, sem acento.', cla_palavra: 'Esse nome ou sigla não pode. Escolha outro.', cla_nome_usado: 'Já existe um clã com esse nome.', cla_sigla_usada: 'Essa sigla já é de outro clã.',

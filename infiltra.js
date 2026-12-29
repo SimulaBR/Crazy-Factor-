@@ -1,9 +1,9 @@
 // Infiltração Cruzada 5v5 no celular: botões, tarefas, provas, reunião e fim. As regras ficam em infiltracao.js e a arena em arenaEspelho.js.
 import * as THREE from 'three';
-import * as T from './infiltracao.js?v=261228143822';
-import { arena, mapa, LADO, brilho, placaNum } from './arenaEspelho.js?v=261228143822';
-import { JOGOS } from './tarefas.js?v=261228143822';
-import { criarCampo } from './campo.js?v=261228143822';
+import * as T from './infiltracao.js?v=261229150840';
+import { arena, mapa, LADO, brilho, placaNum } from './arenaEspelho.js?v=261229150840';
+import { JOGOS } from './tarefas.js?v=261229150840';
+import { criarCampo } from './campo.js?v=261229150840';
 const PI = Math.PI, L = T.LETRA, COR = ['#ff4b30', '#2f8fff'], COR3 = COR.map((c) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), .35)), CORPO = 'Uniforme', PRESO_POR = { tarefas: 'terminou todas as tarefas', ala: 'derrubou a ala inimiga', tempo: 'fez mais pontos', ouro: 'ganhou no ponto de ouro', todos: '' }, DESEMPATE = { prisao: 'prendeu o espião mais rápido', tarefas: 'fez mais tarefas', votos: 'errou menos votos', sorteio: 'ganhou no sorteio' };
 const ICONE = { matar: '<path d="M4 20l5-5M8 12l4 4L21 5V3h-2z"/>', sabotar: '<path d="M13 2L4 14h6l-2 8 11-13h-7z"/>', disfarce: '<path d="M2 8c4-2 16-2 20 0 0 8-5 9-8 6-1-1-3-1-4 0-3 3-8 2-8-6z"/>', avisar: '<path d="M3 9v6h4l7 5V4L7 9zM17 8c2 2 2 6 0 8M19.500 5c4 4 4 10 0 14" />' }, svg = (k) => `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round" aria-hidden="true">${ICONE[k]}</svg>`;
 
