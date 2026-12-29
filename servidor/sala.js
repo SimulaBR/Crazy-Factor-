@@ -27,9 +27,9 @@ export class Sala {
     if (!this.m) return new Response('Essa partida já acabou', { status: 410 });
     const par = new WebSocketPair(), [cliente, fio] = Object.values(par); fio.binaryType = 'arraybuffer'; fio.accept(); this.ouvir(fio); return new Response(null, { status: 101, webSocket: cliente });
   }
-  async preparar({ id, modo, mapa = 0, gente, bots, pista = -1, voltas = 0 }) {
+  async preparar({ id, modo, mapa = 0, gente, bots, pista = -1, voltas = 0, cp = null }) {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
-    this.g = { id, modo, mapa, pista, voltas, criada: agora(), inicio: 0, gravada: false,
+    this.g = { id, modo, mapa, pista, voltas, cp, criada: agora(), inicio: 0, gravada: false,
       gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', eq: Number.isInteger(p.eq) ? p.eq : 0, vs: Number.isInteger(p.vs) ? p.vs | 1 : 1, ck: typeof p.ck === 'string' ? p.ck : '', nv: p.nv === true, tx: p.tx === true, vz: p.vz === true, afk: false, saiu: false, caiu: agora() })) };
     const times = modo === 'bandeira' || modo === 'infiltracao' || modo === 'cosmica'; if (times) bots = this.doisTimes(modo === 'infiltracao' ? POR_TIME : MIN_TIME);
     this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') })); if (modo === 'ilha' || modo === 'ruinas') { const n = Math.max(0, ...this.g.gente.map((p) => p.eq)) + 1; this.g.bots.forEach((b, i) => { b.eq = n + (i >> 1); }); } if (times) { const n = [0, 1].map((t) => this.g.gente.filter((p) => p.eq === t).length); for (const b of this.g.bots) { b.eq = n[0] <= n[1] ? 0 : 1; n[b.eq]++; } }
@@ -97,7 +97,8 @@ export class Sala {
     this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) }); const tarefa = this.enviarResultado(dados, g.falas ?? []); this.ctx.waitUntil?.(tarefa);
   }
   gravarIlha() { // a ilha só paga: não conta vitória, abandono nem Rank
-    const { g, m } = this, r = new Map(m.resumo().map((q) => [q.id, q])); this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) });
+    const { g, m } = this, r = new Map(m.resumo().map((q) => [q.id, q]));
+    if (g.cp) { const fios = [...this.fios], t = this.portaria('/etapa', { ...g.cp, res: g.gente.map((p) => { const q = r.get(p.id); return { uid: p.uid, nick: p.nome, pos: q.pos, fora: q.fora, saiu: p.saiu ? 1 : 0 }; }) }).then((x) => x?.json()).then((cp) => { if (cp) for (const [id, f] of fios) this.mandar(f, { t: 'camp', cp: { ...cp, tab: cp.tab.map(([n, p]) => [n, p, n === g.gente.find((q) => q.id === id)?.nome ? 1 : 0, 0]) } }); }).catch((e) => console.error('etapa', e)); this.ctx.waitUntil?.(t); } this.portaria('/terminou', { sala: g.id, uids: g.gente.map((p) => p.uid) });
     const tarefa = this.pagarIlha({ id: g.id, segundos: Math.round((agora() - g.inicio) / 1000), bonecos: g.bots.length, ...(g.modo === 'corrida' ? m.dados() : {}), jogadores: g.gente.map((p) => { const q = r.get(p.id); if (g.modo === 'corrida') return { uid: p.uid, pos: q.pos, saiu: p.saiu ? 1 : 0, fora: q.fora, melhor: q.melhor, tempo: q.tempo, faltas: q.faltas }; return { uid: p.uid, eq: p.eq, saiu: q.saiu, moedas: q.moedas, ...(g.modo === 'infiltracao' ? { r: q.r, esp: q.esp === 1, tar: q.tar, prova: q.prova, elim: q.elim } : g.modo === 'bandeira' || g.modo === 'cosmica' ? { r: q.r, ponto: q.ponto, volta: q.volta, der: q.der } : g.modo === 'ruinas' ? { rel: q.rel } : { frag: q.frag }) }; }) }); this.ctx.waitUntil?.(tarefa);
   }
   async pagarIlha(p) {

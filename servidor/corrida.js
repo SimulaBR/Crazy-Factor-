@@ -1,6 +1,7 @@
 // Corrida online: o juiz. Cada celular dirige o próprio carro e conta onde está; aqui se confere a velocidade, as voltas,
 // o combustível e a chegada, e aqui correm os carros do computador, iguais para todo mundo.
 import { PISTAS } from './corridaPistas.js';
+const QUEBRA = .07; // chance de cada carro do computador ficar sem motor numa corrida
 export const VAGAS = 15, GRID = 15, FIM = 40, PASSO = 3, LARGADA = 180, TANQUE = { 3: 3.7, 5: 3.6, 10: 6.5 };
 export const CARROS = ['neon', 'white', 'flecha', 'aero', 'bravo', 'fator', 'kitsune'], EQUIPES = ['bravo', 'fator', 'kitsune'];
 const NOMES = ['Rocha', 'Keller', 'Moretti', 'Tanaka', 'Dubois', 'Lindqvist', 'Okafor', 'Barros', 'Novak', 'Sorensen', 'Ferraz', 'Haddad', 'Yilmaz', 'Costa', 'Salles'];
@@ -39,12 +40,13 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
   // ---------- carros do computador, e o carro de quem está sem internet
   function guiar(o, dt) {
     const w = agua(), s = sDe(o), gr = 1 - .17 * w; let alvo = linha(s + o.v * .25), tv = vel(s + o.v * .06) * sqrt(gr) * o.sk;
-    if (o.fez) tv = min(tv, 45); if (o.fora) { tv = 0; alvo = -13.5; } if (rt < 3.5) alvo = o.n;
+    if (o.quebra && !o.fez && !o.fora) { const r = o.quebra - o.prog; if (r <= 0) o.fora = 'quebrou'; else if (r < 500) tv *= mix(.62, 1, r / 500); } // perde força, solta fumaça e encosta
+    if (o.fez) tv = min(tv, 45); if (o.fora) { tv = abs(o.n) > 9 ? 0 : 17; alvo = -13.5; } if (rt < 3.5) alvo = o.n;
     if (o.box) return boxe(o, dt); const l = loc(o), falta = L - o.volta;
     if (l > -45 && l < -12 && o.volta >= 1 && !o.fez && !o.fora && falta >= 1) { const c = o.comb * TANQUE[L]; if (o.pv !== o.volta) { o.pv = o.volta; if ((c < falta + .2 && c < 1.35) || o.quer === o.volta) { o.box = { ph: 0, t: 0, n0: o.n, T: 4.6 + sorte() * 2.2 }; return; } } }
     for (const q of grid) { if (q === o || q.box || (q.fora && abs(q.n) > 8) || (q.fl & 1)) continue; const d = q.prog - o.prog; if (d > 0 && d < 7 + o.v * .32 && abs(q.n - o.n) < 2.5) { if (o.v > q.v - 1 || d < 9) alvo = lim(q.n > 0 ? q.n - 3.1 : q.n + 3.1, -5.6, 5.6); if (d < 7.5 && abs(q.n - o.n) < 2) tv = min(tv, max(0, q.v - 1)); } else if (abs(d) < 6 && abs(q.n - alvo) < 2.4) alvo = q.n + (o.n > q.n ? 2.6 : -2.6); }
     const a = o.v < tv ? min(15 * .95, 937 / max(o.v, 1)) - .0012 * o.v * o.v : -min(24 + .0045 * o.v * o.v, (o.v - tv) * 6); o.v = max(0, o.v + (o.v < tv ? min(a, (tv - o.v) * 4) : a) * dt);
-    const n0 = o.n; o.nv = mix(o.nv ?? 0, lim((alvo - o.n) * 1.4, -3.4, 3.4) * min(1, o.v / 12), min(1, dt * 4)); o.n = lim(o.n + o.nv * dt, o.fora ? -13.5 : -5.9, 5.9); const ds = o.v * dt; o.prog += ds; o.dh = ds > .01 ? -(o.n - n0) / ds * .8 : 0; o.fl = 32; if (w > .4) o.fl = 96; gastar(o, ds);
+    const n0 = o.n; o.nv = mix(o.nv ?? 0, lim((alvo - o.n) * 1.4, -3.4, 3.4) * min(1, o.v / 12), min(1, dt * 4)); o.n = lim(o.n + o.nv * dt, o.fora ? -13.5 : -5.9, 5.9); const ds = o.v * dt; o.prog += ds; o.dh = ds > .01 ? -(o.n - n0) / ds * .8 : 0; o.fl = 32; if (w > .4) o.fl = 96; if (o.quebra && !o.fez && o.quebra - o.prog < 500) o.fl |= 512; gastar(o, ds);
   }
   function boxe(o, dt) { // entra na faixa, para na vaga, abastece e sai
     const P = o.box, s = loc(o), b = vagaDe(o.i); let tv; if (P.ph === 1) { P.t += dt; o.v = 0; o.fl = 3 | 32; if (P.t >= P.T) { P.ph = 2; o.comb = 1; o.paradas++; } return; }
@@ -66,7 +68,7 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
       const gente = [...outros.values()], l = [...gente], nomes = NOMES.filter((n) => !gente.some((p) => p.nome === n)); let r = 0;
       bots.forEach((b, i) => { b.nome = nomes[i % nomes.length]; b.k = DELES[i % DELES.length]; b.cor = EQUIPES.includes(b.k) ? 0 : 1 + (i * 2 + 1) % 5; });
       const ord = [...l, ...bots].map((o) => [sorte(), o]).sort((a, b) => a[0] - b[0]).map(([, o]) => o); // grid sorteado, igual para todos
-      ord.forEach((o, i) => { o.i = i; o.prog = -10.6 - i * 9; o.n = i % 2 ? 3 : -3; grid.push(o); }); for (const o of grid) if (o.bot) { o.sk = .935 - r * .0085; r++; if (L >= 5 && sorte() < .3) o.quer = 1 + floor(sorte() * (L - 2)); }
+      ord.forEach((o, i) => { o.i = i; o.prog = -10.6 - i * 9; o.n = i % 2 ? 3 : -3; grid.push(o); }); for (const o of grid) if (o.bot) { if (sorte() < QUEBRA) o.quebra = L * LEN() * (.25 + .65 * sorte()); o.sk = .935 - r * .0085; r++; if (L >= 5 && sorte() < .3) o.quer = 1 + floor(sorte() * (L - 2)); }
       J = { ...J, j: gente.map((p) => p.id) }; fase('grid');
     },
     receber(id, d) {
