@@ -2,7 +2,7 @@
 import { ENDERECO, CHAVE } from '../config.js';
 import { PISTAS } from './corridaPistas.js';
 const PONTOS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], PAUSA = 60000, SEM_GENTE = 5; // campeonato: pausa entre as corridas e quantas vezes espera por gente antes de cancelar
-const LICENCA = 10; // corridas online terminadas para trocar a luz azul de novato pela vermelha
+const LICENCA = 10; // só vale enquanto o banco não tiver a prova da Superlicença (MD5)
 const MAPAS = 3, CHEIA = 14, PADRAO = 10, TAMANHOS = [14, 10, 8], ESPERA = 30000, SOZINHO = 9000, MODOS = ['classico', 'rank', 'ilha', 'ruinas', 'bandeira', 'infiltracao', 'cosmica', 'corrida'], EVENTO = { ilha: 4, ruinas: 5, bandeira: 6, infiltracao: 7, cosmica: 8, corrida: 9 }, GRADE = 15, ILHA = 16, CINCO = 10, VISUAIS = ['Tripulante', 'Ametista', 'Cristal', 'Farao', 'Cerbero', 'Felina', 'Lobo', 'Octo', 'Aurora', 'Stella'], cincoDe = (m) => m === 'infiltracao' || m === 'cosmica', cabeDe = (m) => (m === 'corrida' ? GRADE : cincoDe(m) ? CINCO : ILHA), turmaDe = (m) => (m === 'corrida' ? GRADE : m === 'infiltracao' ? 5 : TURMA), TURMA = 4, ILHA_MIN = 8, ESPERA_RANK = 60000, DUPLA = 2, GENTE = { 8: 6, 10: 7, 14: 10 }, // no Rank: mínimo de gente de verdade em cada tamanho
   DURA_GRUPO = 6 * 3600e3, DURA_VOLTA = 2 * 3600e3, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 // no 5v5 os grupos precisam caber em dois times de 5 sem separar amigos
@@ -57,7 +57,7 @@ export class Portaria {
     const rpc = (n, x = {}) => fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/${n}`, { method: 'POST', headers: { apikey: CHAVE.trim(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(x) });
     try {
       if (admin && this.env.CHAVE_PARTIDAS && !this.selado) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(this.env.CHAVE_PARTIDAS.trim()))), r = await rpc('corrida_servidor', { p_selo: [...h].map((b) => b.toString(16).padStart(2, '0')).join('') }); if (r.ok && (await r.json())?.ok) this.selado = true; else console.error('selo', r.status); }
-      const r = await rpc('corrida_ler'); if (!r.ok) return null; const q = await r.json(); return q?.online ? { pode: admin || q.aberta === true, ck: String(q.online.ct?.k ?? '').slice(0, 12), nv: !(q.online.c >= LICENCA) } : null;
+      const r = await rpc('corrida_ler'); if (!r.ok) return null; const q = await r.json(); return q?.online ? { pode: admin || q.aberta === true, ck: String(q.online.ct?.k ?? '').slice(0, 12), nv: !(q.online.lic ?? q.online.c >= LICENCA) } : null;
     } catch (e) { console.error('corrida', e); return null; }
   }
   // ---------- grupo de amigos
