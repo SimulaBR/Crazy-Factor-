@@ -1,0 +1,13 @@
+// Modo Corrida: progresso guardado na conta. As moedas da corrida são separadas das moedas do Crazy Factor.
+import { vale, Falha } from './servidor.js?v=261228143822';
+import { ENDERECO, CHAVE } from './config.js?v=261228143822';
+const base = ENDERECO.trim().replace(/\/+$/, ''), chave = CHAVE.trim();
+async function rpc(nome, corpo = {}, vivo = false) {
+  const token = await vale(); let r;
+  try { r = await fetch(`${base}/rest/v1/rpc/${nome}`, { method: 'POST', headers: { apikey: chave, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: vivo, ...(vivo ? {} : { signal: AbortSignal.timeout?.(20000) }) }); } catch { throw new Falha('internet'); }
+  const d = await r.json().catch(() => null); if (r.ok) return d;
+  throw new Falha(r.status === 401 ? 'sessao' : r.status === 404 || d?.code === 'PGRST202' ? 'falta' : 'servidor');
+}
+export const lerCorrida = () => rpc('corrida_ler');
+export const guardarCorrida = (dados, n, vivo) => rpc('corrida_guardar', { p_dados: dados, p_n: n }, vivo);
+export const abrirCorrida = (sim) => rpc('corrida_abrir', { p_sim: sim });
