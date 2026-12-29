@@ -22,7 +22,7 @@ export function criarRede() {
       abriu: () => p.mandar({ t: 'oi', token, g: R.grupo.c, mp: VERSAO }),
       chegou: (d) => {
         if (d.t === 'pronto') { tentou = 0; R.recado = ''; if (R.passo === 'ligando') R.passo = 'pronto'; p.mandar({ t: 'livre' }); }
-        else if (d.t === 'grupo') R.grupo = { c: d.c ?? '', lider: !!d.lider, op: d.op ?? null, cp: camp(d.cp), l: d.l ?? [] };
+        else if (d.t === 'grupo') R.grupo = { c: d.c ?? '', lider: !!d.lider, op: d.op ?? null, tv: d.tv ?? '', cp: camp(d.cp), l: d.l ?? [] };
         else if (d.t === 'fila') { R.passo = 'fila'; const h = Date.now(); R.fila = { ...d, ate: h + d.falta * 1000, desde: h - d.ha * 1000 }; } else if (d.t === 'parou') { R.passo = 'pronto'; R.fila = null; }
         else if (d.t === 'volta') R.volta = { sala: d.sala, b: d.b }; else if (d.t === 'sala') return entrarSala(d);
         else if (d.t === 'erro') { R.recado = ERRO[d.e] ?? ERRO.servidor; if (['sessao', 'conta', 'outro', 'pausa'].includes(d.e)) { p?.fechar(); p = null; vez++; R.passo = 'fora'; } }
@@ -34,7 +34,7 @@ export function criarRede() {
   R.desligar = () => { vez++; p?.fechar(); p = null; if (R.passo !== 'sala') R.passo = 'fora'; };
   const manda = (o) => { R.recado = ''; if (!p?.mandar(o)) { R.recado = 'Ligando ao servidor…'; R.ligar(); } diz(); };
   R.buscar = () => { R.volta = null; manda({ t: 'buscar', m: 'corrida', n: 0 }); }; R.parar = () => manda({ t: 'parar' }); R.ja = () => manda({ t: 'ja' });
-  R.juiz = (n) => manda({ t: 'juiz', n }); R.encerrar = () => manda({ t: 'encerrar' }); R.opcoes = (o) => manda({ t: 'opcoes', ...o }); R.criar = () => manda({ t: 'criar' }); R.entrar = (c) => manda({ t: 'entrar', c }); R.sairGrupo = () => { R.grupo = { c: '', l: [] }; manda({ t: 'sair' }); };
+  R.tv = (on) => manda({ t: 'tv', on: on ? 1 : 0 }); R.juiz = (n) => manda({ t: 'juiz', n }); R.encerrar = () => manda({ t: 'encerrar' }); R.opcoes = (o) => manda({ t: 'opcoes', ...o }); R.criar = () => manda({ t: 'criar' }); R.entrar = (c) => manda({ t: 'entrar', c }); R.sairGrupo = () => { R.grupo = { c: '', l: [] }; manda({ t: 'sair' }); };
   setInterval(() => { const f = R.fila; if (R.passo === 'pronto' && R.grupo.cp && !R.grupo.cp.fim) return diz(); if (R.passo !== 'fila' || !f) return; f.falta = Math.max(0, Math.ceil((f.ate - Date.now()) / 1000)); f.ha = Math.round((Date.now() - f.desde) / 1000); diz(); }, 1000);
   // ---------- sala
   function entrarSala(d) { sala = { sala: d.sala, b: d.b }; R.volta = null; R.fila = null; tentouS = 0; desde = 0; R.passo = 'sala'; vez++; p?.fechar(); p = null; ligarSala(); diz(); }
@@ -49,4 +49,14 @@ export function criarRede() {
   R.enviar = (d) => s?.mandar({ t: 'e', d }) ?? false;
   R.sairSala = (abandona) => { const f = s; if (abandona) f?.mandar({ t: 'sair' }); sala = null; s = null; R.meu = ''; R.passo = 'fora'; setTimeout(() => f?.fechar(), 300); };
   return R;
+}
+
+// Transmissão: abre sem conta, só com o link. Espera na portaria e acompanha cada corrida do grupo.
+export function criarTv(codigo) {
+  let p = null, s = null, sala = '', velha = '', tent = 0;
+  const R = { tv: true, passo: 'tv', grupo: { c: '', l: [], cp: null }, fila: null, volta: null, recado: '', meu: 'tv', enviar: () => false, buscar() {}, parar() {}, sairSala() {}, desligar() {} };
+  const espera = () => { if (p || s || R.fim) return; p = fio(`/ver/${codigo}`, { abriu: () => { tent = 0; R.recado = ''; R.aoEspera?.(); }, chegou: (d) => { if (d.t === 'tvfim') { R.fim = true; R.recado = 'A transmissão foi encerrada.'; } if (d.t === 'tv') { R.grupo.cp = camp(d.cp); if (d.sala && d.sala !== velha) return assiste(d.sala); } R.aoEspera?.(); }, caiu: (c) => { p = null; if (c === 4000) { R.fim = true; R.recado = 'A transmissão foi encerrada.'; R.aoEspera?.(); } if (s || R.fim) return; if (++tent > 2) R.recado = 'Este link não está transmitindo agora, ou já tem 10 pessoas assistindo.'; R.aoEspera?.(); setTimeout(espera, Math.min(30000, 2000 * 2 ** tent)); } }); };
+  const assiste = (id) => { sala = id; let teve = false; p?.fechar(); p = null; s = fio(`/assistir/${id}/${codigo}`, { abriu() {}, chegou: (d) => { if (d.t === 'q') { if (!teve) { teve = true; R.aoEntrarTv?.(); } R.aoPacote?.(d); } }, caiu: (c) => { s = null; if (c === 4005 || !teve || ++tent > 6) { velha = id; tent = 0; if (teve) R.aoAcabar?.(); return espera(); } setTimeout(() => assiste(id), 1500); } }); };
+  R.deixar = () => { if (!s) return; velha = sala; const f = s; s = null; f.fechar(); tent = 0; R.aoAcabar?.(); espera(); }; // mostrou o resultado: volta para a espera
+  R.ligar = espera; return R;
 }

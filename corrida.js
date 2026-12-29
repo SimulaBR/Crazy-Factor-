@@ -1,8 +1,8 @@
 // Página da corrida: confere a conta, traz o progresso, carrega o jogo e devolve para o Crazy Factor.
 import * as S from './servidor.js?v=261229150840';
-import { lerCorrida, guardarCorrida, abrirCorrida, assinar, romper, criarConvite, testar, casos, decidir, licenca } from './corridaConta.js?v=261229220000';
-import { criarRede, temRede } from './corridaRede.js?v=261229220000';
-const V = '261229220000', $ = (i) => document.getElementById(i), voltar = () => { location.href = './'; };
+import { lerCorrida, guardarCorrida, abrirCorrida, assinar, romper, criarConvite, testar, casos, decidir, licenca } from './corridaConta.js?v=261229230000';
+import { criarRede, criarTv, temRede } from './corridaRede.js?v=261229230000';
+const V = '261229230000', $ = (i) => document.getElementById(i), voltar = () => { location.href = './'; };
 for (const b of document.querySelectorAll('[data-voltar]')) b.addEventListener('click', (e) => { e.stopPropagation(); mandar(true); voltar(); });
 
 // aviso que cobre a tela: conta pausada, tempo acabado, sem entrada
@@ -42,7 +42,11 @@ setInterval(async () => {
 
 const script = (src) => new Promise((ok, erro) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => erro(new Error(src)); document.body.append(e); });
 const arquivo = (k) => `modelos/corrida/${k}.js?v=${V}`;
+const abreJogo = async () => { window.boot(2); await script(arquivo('som')); await script(arquivo('placas')); await script(arquivo('modelos')); window.boot(3); await script(`corridaJogo.js?v=${V}`); };
 (async () => {
+  // link da transmissão: não precisa de conta
+  const tv = (new URLSearchParams(location.search).get('assistir') ?? '').toUpperCase();
+  if (/^[A-Z0-9]{12}$/.test(tv) && temRede) { window.CORRIDA = { tv, nick: '', admin: false, arquivo, online: null, volta: false, rede: criarTv(tv), ler: () => null, gravar() {} }; try { await abreJogo(); } catch (e) { console.error(e); parar('A transmissão não abriu', 'Confira a internet e tente de novo.', ['Tentar de novo', () => location.reload()]); } return; }
   if (!S.temSessao()) return parar('Entre na sua conta', 'Volte ao Crazy Factor e entre para correr.');
   try { eu = await S.minhaConta(); } catch (e) { return parar(e.tipo === 'internet' ? 'Sem internet' : 'Não deu para entrar', e.tipo === 'internet' ? 'Confira a conexão e tente de novo.' : 'Volte ao Crazy Factor e entre na sua conta.', ['Tentar de novo', () => location.reload()]); }
   if (!eu || eu.erro) return parar('Termine a sua conta', 'Volte ao Crazy Factor e escolha o seu nick.');
@@ -66,7 +70,7 @@ const arquivo = (k) => `modelos/corrida/${k}.js?v=${V}`;
   if (admin && online) { // link para liberar uma segunda conta antes de abrir para todos
     const b = $('convida'); b.hidden = false; b.onclick = async () => { b.disabled = true; try { const x = await criarConvite(); if (!x?.convite) throw 0; const u = `${location.origin}${location.pathname}?teste=${x.convite}`; try { if (navigator.share) await navigator.share({ title: 'Teste da Corrida', url: u }); else throw 0; } catch { await navigator.clipboard.writeText(u).then(() => { b.textContent = 'Link copiado'; }, () => { prompt('Copie o link:', u); }); } } catch { b.textContent = 'Não foi. Tente de novo'; } b.disabled = false; };
   }
-  try { window.boot(2); await script(arquivo('som')); await script(arquivo('placas')); await script(arquivo('modelos')); window.boot(3); await script(`corridaJogo.js?v=${V}`); if (mudou) mandar(); }
+  try { await abreJogo(); if (mudou) mandar(); }
   catch (e) { console.error(e); parar('A corrida não abriu', 'Um arquivo não chegou. Confira a internet e tente de novo.', ['Tentar de novo', () => location.reload()]); }
 })();
 

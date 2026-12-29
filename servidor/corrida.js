@@ -130,12 +130,12 @@ export function criarCorrida({ pista, voltas, tempo } = {}) {
       if ((this.pronto && rt - this.pronto > 5) || (primeiro && rt - primeiro > 60) || rt > L * 130 + 60 + folgaT || !gente.length) { for (const o of grid) if (o.bot && !o.fez && !o.fora) o.fez = rt + max(0, L * LEN() - o.prog) / (LEN() / (o.melhor || 65)); // chegada estimada dos carros do computador
         const c = classifica(); J.w = c[0]?.id ?? ''; fimEm = rt + FIM; fase('fim'); }
     },
-    pacote(id) {
-      const o = outros.get(id) ?? (id === jz && jz ? { jz: 1, contar: jzVe, i: -1, rz: 0, comb: 1, fora: '' } : null); if (!o || J.f === 'espera') return null; const p = { a: round(rt * 1000) / 1000, f: J.f, n: J.p };
+    pacote(id, ini) {
+      const o = id === 'tv' ? { jz: 1, contar: ini ? 1e9 : -99, i: -1, rz: 0, comb: 1, fora: '' } : outros.get(id) ?? (id === jz && jz ? { jz: 1, contar: jzVe, i: -1, rz: 0, comb: 1, fora: '' } : null); if (!o || J.f === 'espera') return null; const p = { a: round(rt * 1000) / 1000, f: J.f, n: J.p };
       if (J.f === 'grid' || (o.contar ?? -99) > rt) p.ini = cartela();
       if (J.f !== 'grid') p.c = grid.map((q) => [round(q.prog * 100) / 100, round(q.n * 100) / 100, round(q.v * 10) / 10, round(q.dh * 1000) / 1000, round(q.st * 100) / 100, q.fl | (q.fora ? 8 : 0) | (q.solto && !q.bot ? 2048 : 0), q.volta, q.fez ? round(q.fez * 10) / 10 : 0, ...(q.tb ? [round(q.tb[0] * 100) / 100, round(q.tb[1] * 100) / 100] : [])]);
       p.eu = { i: o.i, rz: o.rz, s: o.solto ? 1 : 0, comb: round(o.comb * 1000) / 1000, fora: o.fora, ...(o.cm > CONTRA.aviso ? { cm: 1 } : {}), ...(o.gr?.length ? { gr: o.gr } : {}), ...(o.rzc === o.rz ? { cx: o.caps } : {}) };
-      if (band) p.b = band; if (o.pen) p.eu.pen = o.pen; if (o.jz) p.j = grid.filter((q) => !q.bot).map((q) => [q.id, q.gr ?? [], q.pen ?? 0, q.cm > CONTRA.aviso ? 1 : 0, q.ped ?? 0, q.fora]);
+      if (band) p.b = band; if (o.pen) p.eu.pen = o.pen; if (id === 'tv') p.j = grid.filter((q) => q.pen || q.fora).map((q) => [q.id, [], q.pen ?? 0, 0, 0, q.fora]); else if (o.jz) p.j = grid.filter((q) => !q.bot).map((q) => [q.id, q.gr ?? [], q.pen ?? 0, q.cm > CONTRA.aviso ? 1 : 0, q.ped ?? 0, q.fora]);
       if (J.f === 'fim') { p.r = classifica().map((q) => [q.id, q.fora, q.melhor ? round(q.melhor * 10) / 10 : 0, q.fez ? round(chegou(q) * 10) / 10 : 0, q.pen ?? 0]); p.s = max(0, round(fimEm - rt)); }
       return p;
     },

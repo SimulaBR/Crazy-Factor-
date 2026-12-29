@@ -16,7 +16,7 @@ const agora = () => Date.now(), json = (o) => new Response(JSON.stringify(o), { 
 const motorDe = (g) => (g.modo === 'ilha' ? criarTesouro() : g.modo === 'ruinas' ? criarRuinas() : g.modo === 'bandeira' ? criarBandeira() : g.modo === 'cosmica' ? criarCosmica() : g.modo === 'infiltracao' ? criarInfiltracao() : g.modo === 'corrida' ? criarCorrida({ pista: g.pista >= 0 ? g.pista : undefined, voltas: g.voltas || undefined }) : criarMotor({ ausente: CAIU, mapa: g.mapa ?? 0 }));
 export class Sala {
   constructor(ctx, env) {
-    this.ctx = ctx; this.env = env; this.m = null; this.g = null; this.fios = new Map();
+    this.ctx = ctx; this.env = env; this.m = null; this.g = null; this.fios = new Map(); this.telas = new Set();
     ctx.blockConcurrencyWhile(async () => { // o servidor reiniciou no meio da partida: continua de onde parou
       const g = await ctx.storage.get('partida'); if (!g) return; this.g = g; this.m = motorDe(g); if (g.motor) this.m.voltar(g.motor); else this.povoar(); this.liberar(); this.rodar();
     });
@@ -25,11 +25,16 @@ export class Sala {
     const u = new URL(req.url);
     if (u.pathname === '/preparar') { if (!this.g) await this.preparar(await req.json()); return json({ ok: true }); }
     if (!this.m) return new Response('Essa partida já acabou', { status: 410 });
+    if (u.pathname.startsWith('/assistir/')) { // transmissão: recebe a corrida e não manda nada
+      if (!this.g?.tv || u.pathname.slice(10) !== this.g.tv) return new Response('Transmissão encerrada', { status: 404 }); if (this.telas.size >= 10) return new Response('Lotada', { status: 429 });
+      const p = new WebSocketPair(), [cl, f] = Object.values(p); f.accept(); f.visto = agora(); this.telas.add(f); const sai = () => this.telas.delete(f); f.addEventListener('close', sai); f.addEventListener('error', sai); f.addEventListener('message', () => { if (agora() - f.visto > 3000) this.mandar(f, { t: 'p' }); f.visto = agora(); });
+      const q = this.m.pacote('tv', true); if (q) this.mandar(f, { t: 'q', ...q }); return new Response(null, { status: 101, webSocket: cl });
+    }
     const par = new WebSocketPair(), [cliente, fio] = Object.values(par); fio.binaryType = 'arraybuffer'; fio.accept(); this.ouvir(fio); return new Response(null, { status: 101, webSocket: cliente });
   }
-  async preparar({ id, modo, mapa = 0, gente, bots, pista = -1, voltas = 0, cp = null }) {
+  async preparar({ id, modo, mapa = 0, gente, bots, pista = -1, voltas = 0, cp = null, tv = '' }) {
     const usadas = new Set(), cs = Object.keys(CORES), livre = (c) => { const x = Object.hasOwn(CORES, c) && !usadas.has(c) ? c : cs.find((q) => !usadas.has(q)); usadas.add(x); return x; };
-    this.g = { id, modo, mapa, pista, voltas, cp, criada: agora(), inicio: 0, gravada: false,
+    this.g = { id, modo, mapa, pista, voltas, cp, tv, criada: agora(), inicio: 0, gravada: false,
       gente: gente.map((p, i) => ({ id: `p${i}`, uid: p.uid, b: p.b, nome: p.nick, animal: ANIMAIS.includes(p.animal) ? p.animal : ANIMAIS[0], cor: livre(p.cor), rk: Number.isInteger(p.rk) ? p.rk : null, cl: typeof p.cl === 'string' ? p.cl : '', eq: Number.isInteger(p.eq) ? p.eq : 0, vs: Number.isInteger(p.vs) ? p.vs | 1 : 1, ck: typeof p.ck === 'string' ? p.ck : '', nv: p.nv === true, jz: p.jz === true, tx: p.tx === true, vz: p.vz === true, afk: false, saiu: false, caiu: agora() })) };
     const times = modo === 'bandeira' || modo === 'infiltracao' || modo === 'cosmica'; if (times) bots = this.doisTimes(modo === 'infiltracao' ? POR_TIME : MIN_TIME);
     this.g.bots = Array.from({ length: bots }, (_, i) => ({ nome: NOMES_BOT[i], animal: ANIMAIS[i % DOS_BONECOS], cor: livre('') })); if (modo === 'ilha' || modo === 'ruinas') { const n = Math.max(0, ...this.g.gente.map((p) => p.eq)) + 1; this.g.bots.forEach((b, i) => { b.eq = n + (i >> 1); }); } if (times) { const n = [0, 1].map((t) => this.g.gente.filter((p) => p.eq === t).length); for (const b of this.g.bots) { b.eq = n[0] <= n[1] ? 0 : 1; n[b.eq]++; } }
@@ -86,6 +91,7 @@ export class Sala {
     if (m.J.f !== 'fim') for (const p of vivos) if (!this.fios.has(p.id) && m.J.d.includes(p.id) && !m.J.y.includes(p.id) && !m.J.c.some((c) => c[0] === p.id) && h - p.caiu > CAIU) p.afk = true;
     if (m.J.p !== this.faseVista && !m.encerrado) { this.faseVista = m.J.p; // a fase também muda por pedido de jogador, fora deste passo
       if (m.J.f === 'fim') this.gravar(); this.guardar(); }
+    if (this.telas.size && (this.vez + 1) % 2 === 0) { const q = m.pacote('tv'), x = q && JSON.stringify({ t: 'q', ...q }); for (const f of this.telas) { if (h - f.visto > 40000) { this.telas.delete(f); f.close(4002, 'sem sinal'); } else if (x) { try { f.send(x); } catch { this.telas.delete(f); } } } }
     if (++this.vez % 2 === 0) for (const [id, f] of this.fios) { const q = m.pacote(id); if (q) this.mandar(f, { t: 'q', ...q }); }
     const sozinha = !this.fios.size && g.gente.every((p) => p.saiu || h - p.caiu > VAZIA);
     if (m.encerrado || sozinha) { if (!g.gravada && g.inicio) { for (const p of g.gente) if (!m.J.d.includes(p.id)) p.afk = true; this.gravar(true); } this.fechar(); }
@@ -122,6 +128,6 @@ export class Sala {
   }
   fechar() {
     clearInterval(this.relogio); if (this.g) this.portaria('/terminou', { sala: this.g.id, uids: this.g.gente.map((p) => p.uid) }); for (const f of this.fios.values()) { try { f.close(4005, 'acabou'); } catch { /* já caiu */ } }
-    this.fios.clear(); this.m = null; this.g = null; this.ctx.waitUntil?.((async () => { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); })());
+    for (const f of this.telas) { try { f.close(4005, 'acabou'); } catch { /* já caiu */ } } this.telas.clear(); this.fios.clear(); this.m = null; this.g = null; this.ctx.waitUntil?.((async () => { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); })());
   }
 }

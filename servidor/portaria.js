@@ -2,6 +2,7 @@
 import { ENDERECO, CHAVE } from '../config.js';
 import { PISTAS } from './corridaPistas.js';
 const PONTOS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], PAUSA = 60000, SEM_GENTE = 5; // campeonato: pausa entre as corridas e quantas vezes espera por gente antes de cancelar
+const PLATEIA = 10; // quantos podem abrir o link da transmissão
 const LICENCA = 10; // só vale enquanto o banco não tiver a prova da Superlicença (MD5)
 const MAPAS = 3, CHEIA = 14, PADRAO = 10, TAMANHOS = [14, 10, 8], ESPERA = 30000, SOZINHO = 9000, MODOS = ['classico', 'rank', 'ilha', 'ruinas', 'bandeira', 'infiltracao', 'cosmica', 'corrida'], EVENTO = { ilha: 4, ruinas: 5, bandeira: 6, infiltracao: 7, cosmica: 8, corrida: 9 }, GRADE = 15, ILHA = 16, CINCO = 10, VISUAIS = ['Tripulante', 'Ametista', 'Cristal', 'Farao', 'Cerbero', 'Felina', 'Lobo', 'Octo', 'Aurora', 'Stella'], cincoDe = (m) => m === 'infiltracao' || m === 'cosmica', cabeDe = (m) => (m === 'corrida' ? GRADE : cincoDe(m) ? CINCO : ILHA), turmaDe = (m) => (m === 'corrida' ? GRADE : m === 'infiltracao' ? 5 : TURMA), TURMA = 4, ILHA_MIN = 8, ESPERA_RANK = 60000, DUPLA = 2, GENTE = { 8: 6, 10: 7, 14: 10 }, // no Rank: mínimo de gente de verdade em cada tamanho
   DURA_GRUPO = 6 * 3600e3, DURA_VOLTA = 2 * 3600e3, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -17,19 +18,34 @@ export class Portaria {
     if (u.pathname === '/rank') { const q = await req.json(); for (const [f, a] of this.todos()) if (Number.isInteger(q[a.id])) this.por(f, a, { rk: q[a.id] }); return new Response('ok'); }
     if (u.pathname === '/classes') { const q = await req.json(); for (const [id, c] of Object.entries(q)) { if (c) await this.s.put(`c:${id}`, { c, em: agora() }); else await this.s.delete(`c:${id}`); } return new Response('ok'); } // para a próxima partida não repetir
     if (u.pathname === '/terminou' || u.pathname === '/soltou') { const { sala, uids } = await req.json(); for (const id of uids) { const v = await this.s.get(`j:${id}`); if (v?.sala === sala) await this.s.delete(`j:${id}`); } return new Response('ok'); }
+    if (u.pathname.startsWith('/ver/')) { // quem assiste não tem conta: recebe só em que sala a corrida está e a tabela
+      const c = u.pathname.slice(5), v = await this.s.get(`tv:${c}`); if (!v) return new Response('Transmissão encerrada', { status: 404 }); if (this.telas(c).length >= PLATEIA) return new Response('Lotada', { status: 429 });
+      const p = new WebSocketPair(), [cl, f] = Object.values(p); this.ctx.acceptWebSocket(f); f.serializeAttachment({ id: '', tv: c, em: agora() }); await this.avisarTv(c, f); return new Response(null, { status: 101, webSocket: cl });
+    }
     if (u.pathname === '/etapa') return Response.json(await this.etapa(await req.json()));
     const par = new WebSocketPair(), [cliente, fio] = Object.values(par); this.ctx.acceptWebSocket(fio); fio.serializeAttachment({ id: '', em: agora() }); return new Response(null, { status: 101, webSocket: cliente });
   }
   todos() { return this.ctx.getWebSockets().map((f) => [f, f.deserializeAttachment() ?? {}]).filter(([, a]) => a.id && !a.velho); }
+  telas(c) { return this.ctx.getWebSockets().filter((f) => (f.deserializeAttachment() ?? {}).tv === c); }
+  async avisarTv(c, so) {
+    const v = await this.s.get(`tv:${c}`), fs = so ? [so] : this.telas(c); if (!v || !fs.length) return; const g = await this.s.get(`g:${v.g}`), cp = g?.cp ? this.camp(g, '') : null; if (cp) { cp.conta = null; cp.tab = cp.tab.map(([n, p]) => [n, p, 0, 0]); }
+    for (const f of fs) this.mandar(f, { t: 'tv', sala: v.sala ?? '', cp });
+  }
+  async transmitir(a, on) { // o líder liga e desliga o link
+    if (!a.g || a.busca) return; const g = await this.s.get(`g:${a.g}`); if (!g || g.l !== a.id || !g.op?.s) return;
+    if (on && !g.tv) { g.tv = codigo() + codigo(); await this.s.put(`tv:${g.tv}`, { g: a.g, sala: '', em: agora() }); }
+    if (!on && g.tv) { for (const f of this.telas(g.tv)) { this.mandar(f, { t: 'tvfim' }); try { f.close(4000, 'fim'); } catch { /* já caiu */ } } await this.s.delete(`tv:${g.tv}`); g.tv = ''; }
+    await this.s.put(`g:${a.g}`, g); await this.avisarGrupo(a.g);
+  }
   mandar(f, o) { try { f.send(JSON.stringify(o)); } catch { /* já caiu */ } }
   por(f, a, m) { Object.assign(a, m); f.serializeAttachment(a); }
 
   async webSocketMessage(f, txt) {
-    if (typeof txt !== 'string' || txt.length > 6000) return; let d; try { d = JSON.parse(txt); } catch { return; } const a = f.deserializeAttachment() ?? {}; if (!d || typeof d !== 'object' || a.velho) return;
+    if (typeof txt !== 'string' || txt.length > 6000) return; let d; try { d = JSON.parse(txt); } catch { return; } const a = f.deserializeAttachment() ?? {}; if (!d || typeof d !== 'object' || a.velho) return; if (a.tv) { if (d.t === 'p') this.mandar(f, { t: 'p' }); return; }
     const h = agora(); a.n = h - (a.t ?? 0) > 5000 ? 1 : (a.n ?? 0) + 1; if (a.n === 1) a.t = h; f.serializeAttachment(a); if (a.n > 25) return;
     if (d.t === 'p') return this.mandar(f, { t: 'p' });
     if (d.t === 'oi') return this.oi(f, a, d); if (!a.id) return;
-    if (d.t === 'criar') return this.criar(f, a); if (d.t === 'entrar') return this.entrar(f, a, String(d.c ?? '')); if (d.t === 'sair') return this.sairGrupo(f, a); if (d.t === 'opcoes') return this.opcoes(f, a, d); if (d.t === 'encerrar') return this.encerrar(a); if (d.t === 'juiz') return this.escolherJuiz(a, String(d.n ?? '').slice(0, 40));
+    if (d.t === 'criar') return this.criar(f, a); if (d.t === 'entrar') return this.entrar(f, a, String(d.c ?? '')); if (d.t === 'sair') return this.sairGrupo(f, a); if (d.t === 'opcoes') return this.opcoes(f, a, d); if (d.t === 'encerrar') return this.encerrar(a); if (d.t === 'tv') return this.transmitir(a, d.on === 1); if (d.t === 'juiz') return this.escolherJuiz(a, String(d.n ?? '').slice(0, 40));
     if (d.t === 'livre') { if (a.fora) { this.por(f, a, { fora: 0 }); await this.avisarGrupo(a.g); } return; }
     if (d.t === 'buscar') return this.buscar(f, a, TAMANHOS.includes(d.n) ? d.n : 0, MODOS.includes(d.m) ? d.m : 'classico'); if (d.t === 'menor') return this.menor(f, a, d.n); if (d.t === 'ja') return this.comecarJa(f, a); if (d.t === 'parar') return this.parar(a);
   }
@@ -101,19 +117,19 @@ export class Portaria {
     const l = this.todos().filter(([, b]) => b.g === c && !b.fora && !b.busca && !(b.lim && agora() > b.lim) && !k.ban?.[b.id]), corre = l.filter(([, b]) => b.id !== g.j);
     if (corre.length < 2) { if (++k.vazio > SEM_GENTE) { k.fim = 1; k.pago = 0; k.parou = 1; } else k.prox = agora() + PAUSA / 2; await this.s.put(`g:${c}`, g); await this.marcar(c, k.fim ? 0 : k.prox); return this.avisarGrupo(c); }
     k.on = agora(); for (const [, b] of l) { if (b.id !== g.j) k.pts[b.id] ??= { n: b.nick, p: 0, v: 0, m: 99, u: 99, f: 0 }; await this.s.put(`cg:${b.id}`, { g: c, cp: k.id, em: agora() }); } if (!l.some(([, b]) => b.id === g.l) && !this.todos().some(([, b]) => b.g === c && b.id === g.l)) g.l = l[0][1].id;
-    await this.s.put(`g:${c}`, g); await this.marcar(c, 0); await this.levar(l, l.length, 'corrida', { p: k.n, v: g.op?.v ?? 0, j: g.j ?? '', cp: { g: c, id: k.id, n: k.n } });
+    await this.s.put(`g:${c}`, g); await this.marcar(c, 0); await this.levar(l, l.length, 'corrida', { p: k.n, v: g.op?.v ?? 0, j: g.j ?? '', tv: g.tv ?? '', cp: { g: c, id: k.id, n: k.n } });
   }
   async encerrar(a) { const g = a.g && await this.s.get(`g:${a.g}`); if (!g?.cp || g.l !== a.id || g.cp.on) return; g.cp = null; await this.s.put(`g:${a.g}`, g); await this.marcar(a.g, 0); await this.avisarGrupo(a.g); }
   async sairGrupo(f, a) { const g = a.g; if (!g) return; await this.s.delete(`cg:${a.id}`); if (a.busca) await this.parar(a); this.por(f, a, { g: '', busca: 0 }); this.mandar(f, { t: 'grupo', c: '', l: [] }); await this.avisarGrupo(g); }
   async avisarGrupo(c) {
-    if (!c) return; const l = this.todos().filter(([, b]) => b.g === c), g = await this.s.get(`g:${c}`); if (!g || !l.length) return;
+    if (!c) return; const l = this.todos().filter(([, b]) => b.g === c), g = await this.s.get(`g:${c}`); if (g?.tv) await this.avisarTv(g.tv); if (!g || !l.length) return;
     if (!l.some(([, b]) => b.id === g.l) && !(g.cp && !g.cp.fim && await this.s.get(`cg:${g.l}`))) { g.l = l[0][1].id; } g.em = agora(); await this.s.put(`g:${c}`, g); // o líder saiu: passa para o próximo
-    for (const [f, b] of l) this.mandar(f, { t: 'grupo', c, lider: b.id === g.l, op: g.op ?? null, cp: this.camp(g, b.id), l: l.map(([, q]) => ({ nick: q.nick, animal: q.animal, cor: q.cor, lider: q.id === g.l, juiz: !!g.op?.s && q.id === g.j, eu: q.id === b.id, fora: !!q.fora })) });
+    for (const [f, b] of l) this.mandar(f, { t: 'grupo', c, lider: b.id === g.l, op: g.op ?? null, tv: g.op?.s && g.tv ? (b.id === g.l ? g.tv : '1') : '', cp: this.camp(g, b.id), l: l.map(([, q]) => ({ nick: q.nick, animal: q.animal, cor: q.cor, lider: q.id === g.l, juiz: !!g.op?.s && q.id === g.j, eu: q.id === b.id, fora: !!q.fora })) });
   }
   // ---------- fila
   async buscar(f, a, tam, modo) { // tam: 8, 10, 14 ou 0 = tanto faz
     const passou = (b) => b.lim && agora() > b.lim; if (passou(a)) return this.mandar(f, { t: 'erro', e: 'pausa' });
-    let op = null; if (a.busca) return; let l = [[f, a]]; if (a.g) { const g = await this.s.get(`g:${a.g}`); if (g && g.l !== a.id) return this.mandar(f, { t: 'erro', e: 'lider' }); l = this.todos().filter(([, b]) => b.g === a.g && !b.fora && !passou(b)); if (modo === 'corrida' && g?.op?.s) op = { ...g.op, j: g.j ?? '' }; }
+    let op = null; if (a.busca) return; let l = [[f, a]]; if (a.g) { const g = await this.s.get(`g:${a.g}`); if (g && g.l !== a.id) return this.mandar(f, { t: 'erro', e: 'lider' }); l = this.todos().filter(([, b]) => b.g === a.g && !b.fora && !passou(b)); if (modo === 'corrida' && g?.op?.s) op = { ...g.op, j: g.j ?? '', tv: g.tv ?? '' }; }
     this.por(f, a, { fora: 0 }); if (!l.some(([q]) => q === f)) l.push([f, a]); if (modo === 'rank' && l.length > DUPLA) return this.mandar(f, { t: 'erro', e: 'dupla' }); if (EVENTO[modo]) { tam = cabeDe(modo); if (l.filter(([, b]) => !op?.j || b.id !== op.j).length > turmaDe(modo)) return this.mandar(f, { t: 'erro', e: modo === 'infiltracao' ? 'quinteto' : 'quarteto' }); if (l.some(([, b]) => (b.mp ?? 1) < EVENTO[modo])) return this.mandar(f, { t: 'erro', e: 'versao' }); if (!(({ ilha: a.il, ruinas: a.ru, bandeira: a.ba, infiltracao: a.cr, cosmica: a.co, corrida: a.cd ? Infinity : 0 }[modo] ?? 0) > agora())) return this.mandar(f, { t: 'erro', e: 'ilha' }); } if (tam && !op && l.length > tam) return this.mandar(f, { t: 'erro', e: 'grupao' }); const pilotos = op ? l.filter(([, b]) => b.id !== op.j).length : 0; if (op?.c && pilotos > 1) { const g = await this.s.get(`g:${a.g}`); if (!g.cp || g.cp.fim) { g.cp = { id: crypto.randomUUID(), n: 0, on: 0, fim: 0, vazio: 0, prox: agora(), pts: {} }; await this.s.put(`g:${a.g}`, g); } else if (g.cp.on) return this.mandar(f, { t: 'erro', e: 'correndo' }); return this.correrEtapa(a.g); }
     if (op) { if (pilotos < 2) return this.mandar(f, { t: 'erro', e: 'poucos' }); return this.levar(l, l.length, modo, op); } // sala de amigos: não passa pela fila e não leva computador
     const h = agora(); for (const [q, b] of l) this.por(q, b, { busca: h, tam, modo }); await this.formar();
@@ -165,7 +181,8 @@ export class Portaria {
     if (EVENTO[modo]) tam = modo === 'corrida' ? (op ? vai.length : GRADE) : modo === 'infiltracao' ? CINCO : Math.max(ILHA_MIN, vai.length); // bonecos só completam até 8
     const eqs = [], id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, tx: b.tx === 1, vz: b.vz === 1, vs: b.vs ?? 1, ck: b.ck ?? '', nv: b.nv === 1, jz: !!op?.j && b.id === op.j, b: hexa(16), eq: EVENTO[modo] ? (eqs.includes(b.g || b.id) ? eqs.indexOf(b.g || b.id) : eqs.push(b.g || b.id) - 1) : 0 })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
     try {
-      const mapa = EVENTO[modo] ? 0 : await this.mapa(vai), r = await this.env.SALA.get(this.env.SALA.idFromName(id), { locationHint: 'sam' }).fetch('https://sala/preparar', { method: 'POST', body: JSON.stringify({ id, modo, mapa, gente, bots: Math.max(0, tam - gente.length), ...(op ? { pista: op.p, voltas: op.v, cp: op.cp ?? null } : {}) }) }); if (!r.ok) throw new Error(`sala ${r.status}`);
+      const mapa = EVENTO[modo] ? 0 : await this.mapa(vai), r = await this.env.SALA.get(this.env.SALA.idFromName(id), { locationHint: 'sam' }).fetch('https://sala/preparar', { method: 'POST', body: JSON.stringify({ id, modo, mapa, gente, bots: Math.max(0, tam - gente.length), ...(op ? { pista: op.p, voltas: op.v, cp: op.cp ?? null, tv: op.tv ?? '' } : {}) }) }); if (!r.ok) throw new Error(`sala ${r.status}`);
+      if (op?.tv) { const v = await this.s.get(`tv:${op.tv}`); if (v) { v.sala = id; v.em = agora(); await this.s.put(`tv:${op.tv}`, v); await this.avisarTv(op.tv); } }
       for (const [i, [f]] of vai.entries()) { await this.s.put(`j:${gente[i].uid}`, { sala: id, b: gente[i].b, em: agora() }); this.mandar(f, { t: 'sala', sala: id, b: gente[i].b, n: gente.length }); }
     } catch (e) { console.error('abrir', e); for (const [f] of vai) { this.por(f, f.deserializeAttachment(), { fora: 0 }); this.mandar(f, { t: 'parou' }); this.mandar(f, { t: 'erro', e: 'servidor' }); }
       if (op?.cp) { const g = await this.s.get(`g:${op.cp.g}`); if (g?.cp?.id === op.cp.id) { g.cp.on = 0; g.cp.prox = agora() + PAUSA / 2; await this.s.put(`g:${op.cp.g}`, g); await this.marcar(op.cp.g, g.cp.prox); await this.avisarGrupo(op.cp.g); } } }
