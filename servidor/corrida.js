@@ -111,7 +111,7 @@ export function criarCorrida({ pista, voltas, tempo, igual = false } = {}) {
     receber(id, d) {
       if (id === jz && jz) return ordem(d);
       const o = outros.get(id); if (!o) return;
-      if (J.f === 'espera' || J.f === 'grid') { if (CARROS.includes(d.k) && (!EQUIPES.includes(d.k) || o.ck === d.k)) o.k = d.k; if (Number.isInteger(d.cor)) o.cor = lim(d.cor, 0, 5); if (Number.isInteger(d.led)) o.led = lim(d.led, 0, 3); if ([0, 1, 2, 3].includes(d.eng)) o.eng = !d.eng || o.mt >> d.eng & 1 ? d.eng : 0; } // só vale o motor que está na conta
+      if (J.f === 'espera' || J.f === 'grid') { if (CARROS.includes(d.k) && (!EQUIPES.includes(d.k) || o.ck === d.k || o.ck === '*')) o.k = d.k; if (Number.isInteger(d.cor)) o.cor = lim(d.cor, 0, 5); if (Number.isInteger(d.led)) o.led = lim(d.led, 0, 3); if ([0, 1, 2, 3].includes(d.eng)) o.eng = !d.eng || o.mt >> d.eng & 1 ? d.eng : 0; } // só vale o motor que está na conta
       if (!Array.isArray(d.p) || J.f !== 'corrida' || o.saiu || o.fora) return; const [prog, n, v, dh, st, fl, rz] = d.p; if (rz !== o.rz) return; // ainda não voltou ao lugar certo
       const antes = o.prog, passou = rt - o.ult; o.ult = rt; o.solto = false; if (Number.isFinite(prog)) andou(o, prog); o.v = num(v, -7, 116, 0); o.n = num(n, -18, 27, 0); o.dh = num(dh, -3.2, 3.2, 0); o.st = num(st, -1, 1, 0); o.fl = Number.isInteger(fl) ? fl & 2047 : 0;
       o.tb = d.p.length > 8 ? [num(d.p[7], -99, 99, 0), num(d.p[8], 0, 30, .4), Number.isInteger(d.p[9]) ? d.p[9] & 31 : 0] : null; contramao(o, o.prog - antes, passou); if (o.fora) return; if (typeof d.h === 'string') bateram(o, d.h); if (d.c === 1 && !o.fez) return capotou(o);
