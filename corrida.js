@@ -1,8 +1,8 @@
 // Página da corrida: confere a conta, traz o progresso, carrega o jogo e devolve para o Crazy Factor.
 import * as S from './servidor.js?v=261229150840';
-import { lerCorrida, guardarCorrida, abrirCorrida, assinar, romper, criarConvite, testar, casos, decidir, licenca } from './corridaConta.js?v=261229310000';
-import { criarRede, criarTv, temRede } from './corridaRede.js?v=261229310000';
-const V = '261229310000', $ = (i) => document.getElementById(i), voltar = () => { location.href = './'; };
+import { lerCorrida, guardarCorrida, abrirCorrida, assinar, romper, criarConvite, testar, casos, decidir, licenca } from './corridaConta.js?v=261229320000';
+import { criarRede, criarTv, temRede } from './corridaRede.js?v=261229320000';
+const V = '261229320000', $ = (i) => document.getElementById(i), voltar = () => { location.href = './'; };
 for (const b of document.querySelectorAll('[data-voltar]')) b.addEventListener('click', (e) => { e.stopPropagation(); mandar(true); voltar(); });
 
 // aviso que cobre a tela: conta pausada, tempo acabado, sem entrada
@@ -20,11 +20,12 @@ const impedido = (r) => { if (r?.pode !== false) return false; parar(...(MOTIVO[
 // ---------- progresso: fica no aparelho na hora e vai para a conta logo depois
 let eu = null, chaveLocal = '', n = 0, naConta = false, texto = null, mudou = false, indo = false, relogio = 0;
 const local = (v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(chaveLocal)); localStorage.setItem(chaveLocal, JSON.stringify(v)); } catch { return null; } };
+let motorVisto = ''; const motorDe = (t) => { try { const d = JSON.parse(t); return JSON.stringify([d.own?.eng, d.free]); } catch { return ''; } };
 async function mandar(saindo = false) {
   clearTimeout(relogio); if (!naConta || !mudou || !texto || (indo && !saindo)) return; indo = true; mudou = false; const t = texto;
   try {
     const r = await guardarCorrida(JSON.parse(t), n, saindo);
-    if (Number.isInteger(r?.n) && !r.erro) { n = r.n; local({ t: texto, n, ok: !mudou }); }
+    if (Number.isInteger(r?.n) && !r.erro) { n = r.n; const m = motorDe(t); if (m !== motorVisto) { motorVisto = m; window.CORRIDA?.rede?.motor?.(); } local({ t: texto, n, ok: !mudou }); }
     else if (r?.erro === 'velho') { local({ t: JSON.stringify(r.dados), n: r.n, ok: true }); parar('Aberta em outro aparelho', 'A corrida foi jogada em outro aparelho com a sua conta. Abra de novo para continuar de onde ela parou.', ['Abrir de novo', () => location.reload()]); }
   } catch (e) { mudou = true; if (e.tipo === 'falta') naConta = false; else if (e.tipo === 'sessao') parar('Entre de novo', 'Sua entrada venceu. Volte ao Crazy Factor e entre na sua conta.'); }
   indo = false; if (mudou && naConta) relogio = setTimeout(mandar, 15000);

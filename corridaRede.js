@@ -31,6 +31,7 @@ export function criarRede() {
       caiu: () => { p = null; if (eu !== vez || R.passo === 'sala') return; R.fila = null; if (++tentou > 5) { R.recado = ERRO.servidor; return mudar('fora'); } mudar('ligando'); setTimeout(() => { if (eu === vez && !p) R.ligar(); }, Math.min(8000, 600 * 2 ** tentou)); },
     });
   };
+  R.motor = async () => { if (!p) return; try { p?.mandar({ t: 'motor', token: await vale() }); } catch { /* confere na próxima entrada */ } }; // comprou motor: a portaria olha a conta de novo
   R.desligar = () => { vez++; p?.fechar(); p = null; if (R.passo !== 'sala') R.passo = 'fora'; };
   const manda = (o) => { R.recado = ''; if (!p?.mandar(o)) { R.recado = 'Ligando ao servidor…'; R.ligar(); } diz(); };
   R.buscar = () => { R.volta = null; manda({ t: 'buscar', m: 'corrida', n: 0 }); }; R.parar = () => manda({ t: 'parar' }); R.ja = () => manda({ t: 'ja' });

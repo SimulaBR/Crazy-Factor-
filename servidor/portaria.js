@@ -4,6 +4,8 @@ import { PISTAS } from './corridaPistas.js';
 const PONTOS = [25, 20, 17, 15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2], PAUSA = 180000, JA = 5000, SEM_GENTE = 5; // campeonato: espera máxima entre as corridas, segundos depois que todos ficam prontos e quantas vezes espera por gente antes de cancelar
 const PLATEIA = 10; // quantos podem abrir o link da transmissão
 const LICENCA = 10; // só vale enquanto o banco não tiver a prova da Superlicença (MD5)
+// motores guardados na conta: um bit para cada um (K2 = 2, K3 = 4, K4 = 8). As moedas sem fim só valem para o administrador
+const motores = (d, admin) => (admin && d?.free === true ? 14 : (Array.isArray(d?.own?.eng) ? d.own.eng : []).reduce((n, i) => ([1, 2, 3].includes(i) ? n | (1 << i) : n), 0));
 const MAPAS = 3, CHEIA = 14, PADRAO = 10, TAMANHOS = [14, 10, 8], ESPERA = 30000, SOZINHO = 9000, MODOS = ['classico', 'rank', 'ilha', 'ruinas', 'bandeira', 'infiltracao', 'cosmica', 'corrida'], EVENTO = { ilha: 4, ruinas: 5, bandeira: 6, infiltracao: 7, cosmica: 8, corrida: 9 }, GRADE = 15, ILHA = 16, CINCO = 10, VISUAIS = ['Tripulante', 'Ametista', 'Cristal', 'Farao', 'Cerbero', 'Felina', 'Lobo', 'Octo', 'Aurora', 'Stella'], cincoDe = (m) => m === 'infiltracao' || m === 'cosmica', cabeDe = (m) => (m === 'corrida' ? GRADE : cincoDe(m) ? CINCO : ILHA), turmaDe = (m) => (m === 'corrida' ? GRADE : m === 'infiltracao' ? 5 : TURMA), TURMA = 4, ILHA_MIN = 8, ESPERA_RANK = 60000, DUPLA = 2, GENTE = { 8: 6, 10: 7, 14: 10 }, // no Rank: mínimo de gente de verdade em cada tamanho
   DURA_GRUPO = 6 * 3600e3, DURA_VOLTA = 2 * 3600e3, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 // no 5v5 os grupos precisam caber em dois times de 5 sem separar amigos
@@ -44,7 +46,7 @@ export class Portaria {
     if (typeof txt !== 'string' || txt.length > 6000) return; let d; try { d = JSON.parse(txt); } catch { return; } const a = f.deserializeAttachment() ?? {}; if (!d || typeof d !== 'object' || a.velho) return; if (a.tv) { if (d.t === 'p') this.mandar(f, { t: 'p' }); return; }
     const h = agora(); a.n = h - (a.t ?? 0) > 5000 ? 1 : (a.n ?? 0) + 1; if (a.n === 1) a.t = h; f.serializeAttachment(a); if (a.n > 25) return;
     if (d.t === 'p') return this.mandar(f, { t: 'p' });
-    if (d.t === 'oi') return this.oi(f, a, d); if (!a.id) return;
+    if (d.t === 'oi') return this.oi(f, a, d); if (!a.id) return; if (d.t === 'motor') return this.motor(f, a, d);
     if (d.t === 'criar') return this.criar(f, a); if (d.t === 'entrar') return this.entrar(f, a, String(d.c ?? '')); if (d.t === 'sair') return this.sairGrupo(f, a); if (d.t === 'opcoes') return this.opcoes(f, a, d); if (d.t === 'encerrar') return this.encerrar(a); if (d.t === 'pronto') return this.ficarPronto(a, d.on === 1); if (d.t === 'tv') return this.transmitir(a, d.on === 1); if (d.t === 'juiz') return this.escolherJuiz(a, String(d.n ?? '').slice(0, 40));
     if (d.t === 'livre') { if (a.fora) { this.por(f, a, { fora: 0 }); await this.avisarGrupo(a.g); } return; }
     if (d.t === 'buscar') return this.buscar(f, a, TAMANHOS.includes(d.n) ? d.n : 0, MODOS.includes(d.m) ? d.m : 'classico'); if (d.t === 'menor') return this.menor(f, a, d.n); if (d.t === 'ja') return this.comecarJa(f, a); if (d.t === 'parar') return this.parar(a);
@@ -64,7 +66,7 @@ export class Portaria {
     let id = ''; try { id = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch { /* sem número */ } if (typeof id !== 'string' || !id) return this.mandar(f, { t: 'erro', e: 'sessao' });
     const corre = (Number.isInteger(d.mp) ? d.mp : 1) >= 9 ? await this.corrida(token, c.cargo === 'administrador') : null;
     let g = ''; for (const [q, b] of this.todos()) if (b.id === id) { g = b.g || g; this.por(q, b, { velho: 1 }); this.mandar(q, { t: 'erro', e: 'outro' }); q.close(4001, 'outro aparelho'); }
-    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, mp: Number.isInteger(d.mp) ? d.mp : 1, il: Date.parse(c.ilha?.ate ?? '') || 0, ru: Date.parse(c.ilha?.ruinas?.ate ?? '') || 0, ba: Date.parse(c.ilha?.bandeira?.ate ?? '') || 0, cr: Date.parse(c.ilha?.infiltracao?.ate ?? '') || 0, co: Date.parse(c.ilha?.cosmica?.ate ?? '') || 0, vs: (Array.isArray(c.ilha?.cosmica?.meus) ? c.ilha.cosmica.meus : []).reduce((n, k) => (VISUAIS.includes(k) ? n | (1 << VISUAIS.indexOf(k)) : n), 1), tx: c.idade?.texto === true ? 1 : 0, vz: c.idade?.voz === true ? 1 : 0, rk, cd: corre?.pode ? 1 : 0, ck: corre?.ck ?? '', nv: corre?.nv ? 1 : 0, lim: Number.isInteger(c.regra?.resta) ? agora() + c.regra.resta * 1000 : 0, g: '', busca: 0 });
+    this.por(f, a, { id, nick: c.nick, animal: c.meus.includes(c.personagem) ? c.personagem : c.meus[0], cor: c.cor, mp: Number.isInteger(d.mp) ? d.mp : 1, il: Date.parse(c.ilha?.ate ?? '') || 0, ru: Date.parse(c.ilha?.ruinas?.ate ?? '') || 0, ba: Date.parse(c.ilha?.bandeira?.ate ?? '') || 0, cr: Date.parse(c.ilha?.infiltracao?.ate ?? '') || 0, co: Date.parse(c.ilha?.cosmica?.ate ?? '') || 0, vs: (Array.isArray(c.ilha?.cosmica?.meus) ? c.ilha.cosmica.meus : []).reduce((n, k) => (VISUAIS.includes(k) ? n | (1 << VISUAIS.indexOf(k)) : n), 1), tx: c.idade?.texto === true ? 1 : 0, vz: c.idade?.voz === true ? 1 : 0, rk, cd: corre?.pode ? 1 : 0, ck: corre?.ck ?? '', nv: corre?.nv ? 1 : 0, mt: corre?.mt ?? 0, ad: c.cargo === 'administrador' ? 1 : 0, lim: Number.isInteger(c.regra?.resta) ? agora() + c.regra.resta * 1000 : 0, g: '', busca: 0 });
     const v = await this.s.get(`j:${id}`); if (v && agora() - v.em < DURA_VOLTA) this.mandar(f, { t: 'volta', sala: v.sala, b: v.b });
     g = String(d.g || g || ''); if (!g) { const v = await this.s.get(`cg:${id}`); if (v && (await this.s.get(`g:${v.g}`))?.cp?.id === v.cp) g = v.g; } if (g) await this.entrar(f, a, g, true); if (!a.g) this.mandar(f, { t: 'grupo', c: '', l: [] }); this.mandar(f, { t: 'pronto' });
   }
@@ -73,8 +75,13 @@ export class Portaria {
     const rpc = (n, x = {}) => fetch(`${ENDERECO.trim().replace(/\/+$/, '')}/rest/v1/rpc/${n}`, { method: 'POST', headers: { apikey: CHAVE.trim(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(x) });
     try {
       if (admin && this.env.CHAVE_PARTIDAS && !this.selado) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(this.env.CHAVE_PARTIDAS.trim()))), r = await rpc('corrida_servidor', { p_selo: [...h].map((b) => b.toString(16).padStart(2, '0')).join('') }); if (r.ok && (await r.json())?.ok) this.selado = true; else console.error('selo', r.status); }
-      const r = await rpc('corrida_ler'); if (!r.ok) return null; const q = await r.json(); return q?.online ? { pode: admin || q.aberta === true, ck: String(q.online.ct?.k ?? '').slice(0, 12), nv: !(q.online.lic ?? q.online.c >= LICENCA) } : null;
+      const r = await rpc('corrida_ler'); if (!r.ok) return null; const q = await r.json(); return q?.online ? { pode: admin || q.aberta === true, ck: String(q.online.ct?.k ?? '').slice(0, 12), nv: !(q.online.lic ?? q.online.c >= LICENCA), mt: motores(q.dados, admin) } : null;
     } catch (e) { console.error('corrida', e); return null; }
+  }
+  // comprou motor agora: confere de novo, com a entrada da própria pessoa
+  async motor(f, a, d) {
+    if (agora() - (a.mo ?? 0) < 2000) return; this.por(f, a, { mo: agora() }); const token = String(d.token ?? ''); let id = ''; try { id = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch { /* sem número */ }
+    if (id !== a.id) return; const c = await this.corrida(token, a.ad === 1); if (c) this.por(f, a, { mt: c.mt });
   }
   // ---------- grupo de amigos
   async criar(f, a) {
@@ -191,7 +198,7 @@ export class Portaria {
   }
   async abrir(vai, tam, modo, op = null) {
     if (EVENTO[modo]) tam = modo === 'corrida' ? (op ? vai.length : GRADE) : modo === 'infiltracao' ? CINCO : Math.max(ILHA_MIN, vai.length); // bonecos só completam até 8
-    const eqs = [], id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, tx: b.tx === 1, vz: b.vz === 1, vs: b.vs ?? 1, ck: b.ck ?? '', nv: b.nv === 1, jz: !!op?.j && b.id === op.j, b: hexa(16), eq: EVENTO[modo] ? (eqs.includes(b.g || b.id) ? eqs.indexOf(b.g || b.id) : eqs.push(b.g || b.id) - 1) : 0 })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
+    const eqs = [], id = crypto.randomUUID(), gente = vai.map(([, b]) => ({ uid: b.id, nick: b.nick, animal: b.animal, cor: b.cor, rk: b.rk ?? null, tx: b.tx === 1, vz: b.vz === 1, vs: b.vs ?? 1, ck: b.ck ?? '', nv: b.nv === 1, mt: b.mt ?? 0, jz: !!op?.j && b.id === op.j, b: hexa(16), eq: EVENTO[modo] ? (eqs.includes(b.g || b.id) ? eqs.indexOf(b.g || b.id) : eqs.push(b.g || b.id) - 1) : 0 })); if (modo === 'classico') for (const p of gente) p.cl = (await this.s.get(`c:${p.uid}`))?.c ?? '';
     try {
       const mapa = EVENTO[modo] ? 0 : await this.mapa(vai), r = await this.env.SALA.get(this.env.SALA.idFromName(id), { locationHint: 'sam' }).fetch('https://sala/preparar', { method: 'POST', body: JSON.stringify({ id, modo, mapa, gente, bots: Math.max(0, tam - gente.length), ...(op ? { pista: op.p, voltas: op.v, cp: op.cp ?? null, tv: op.tv ?? '' } : {}) }) }); if (!r.ok) throw new Error(`sala ${r.status}`);
       if (op?.tv) { const v = await this.s.get(`tv:${op.tv}`); if (v) { v.sala = id; v.em = agora(); await this.s.put(`tv:${op.tv}`, v); await this.avisarTv(op.tv); } }
