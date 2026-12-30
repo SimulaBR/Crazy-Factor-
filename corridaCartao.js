@@ -1,5 +1,5 @@
 // Cartão de presente da Corrida: a arte, a tela do administrador e o resgate. Dá moedas da Corrida, separadas das do Crazy Factor.
-import { rpc } from './corridaConta.js?v=261230110000';
+import { rpc } from './corridaConta.js?v=261230120000';
 const $ = (i) => document.getElementById(i), num = (n) => Number(n).toLocaleString('pt-BR'), limpo = (t) => String(t ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12), data = (t) => new Date(t).toLocaleDateString('pt-BR');
 export const bonito = (c) => limpo(c).replace(/(.{4})(?=.)/g, '$1-');
 const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, bt = (x, f, c = 'opt') => { const b = el('button', x, c); b.type = 'button'; b.onclick = f; return b; };
@@ -23,7 +23,7 @@ export function resgate({ codigo = '', fechada = false } = {}) {
 }
 
 // ---------- arte
-let foto; const arte = () => foto ??= new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { foto = null; erro(new Error('arte')); }; i.src = 'modelos/corrida/cartao.jpg?v=261230110000'; });
+let foto; const arte = () => foto ??= new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { foto = null; erro(new Error('arte')); }; i.src = 'modelos/corrida/cartao.jpg?v=261230120000'; });
 export async function desenhar({ codigo, moedas, ate, para, usos }) {
   const f = await arte(); try { await Promise.all([document.fonts.load('800 40px "Saira Condensed"'), document.fonts.load('italic 800 40px "Saira Condensed"')]); } catch { /* usa a letra do aparelho */ }
   const c = document.createElement('canvas'), x = c.getContext('2d'), L = getComputedStyle(document.body).fontFamily, X = 1062, W = 482; c.width = 1600; c.height = 900; x.drawImage(f, 0, 0);
