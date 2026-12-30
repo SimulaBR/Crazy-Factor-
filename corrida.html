@@ -171,6 +171,7 @@ body.keys #pad,body.keys #gas,body.keys #brk,body.keys #rev{display:none}body.ke
  <div class="cfr"><label for="sens">Sensibilidade</label><div class="row"><small>leve</small><input type="range" id="sens" min="0.6" max="1.5" step="0.05"><small>rápida</small></div></div>
  <div class="cfr"><label for="op">Transparência</label><div class="row"><small>vidro</small><input type="range" id="op" min="15" max="100" step="5"><small>cheio</small></div></div>
  <div class="cfr"><span>Botões</span><div class="row"><button class="opt" id="cfgt">Mudar tamanho e lugar</button></div></div>
+ <div class="cfr"><span>Gráficos</span><div class="row"><button class="opt" id="gfx"></button></div></div>
  <div class="cfr"><span>Som</span><div class="row"><button class="opt" id="snd2" aria-pressed="true">Ligado</button></div></div>
  <div class="cfr" id="abre" hidden><span>Quem joga</span><div class="row"><button class="opt" id="abreB"></button><button class="opt" id="convida" hidden>Convidar para testar</button></div></div>
  <div class="cfr" id="gcL" hidden><span>Presentes</span><div class="row"><button class="opt" id="gcA">Cartões para enviar</button></div></div>
@@ -188,5 +189,5 @@ body.keys #pad,body.keys #gas,body.keys #brk,body.keys #rev{display:none}body.ke
 <script>window.boot=n=>[...document.getElementById('five').children].forEach((e,i)=>e.className=i<n?'on':'');
 // posição provisória do palco enquanto o jogo carrega
 (()=>{const a=document.getElementById('app'),w=innerWidth,h=innerHeight;if(h>w&&matchMedia('(pointer:coarse)').matches){a.style.width=h+'px';a.style.height=w+'px';a.style.transform=`translate(${w}px,0) rotate(90deg)`}})();boot(1)</script>
-<script type="module" src="corrida.js?v=261230100000"></script>
+<script type="module" src="corrida.js?v=261230110000"></script>
 </body></html>
