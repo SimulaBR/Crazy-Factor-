@@ -456,7 +456,7 @@ const NAMES=['Rocha','Keller','Moretti','Tanaka','Dubois','Lindqvist','Okafor','
 const RC=['','','','#5b6b7a','#e23126','#1f63c9','','','','#f0a911','#17a589','#8b45c4','#ff7ab0','#22a7c9'];
 // cores da linha do pneu: a primeira segue o composto
 const LC=['','#ff1f3d','#ff7a1a','#ffd21f','#25d07a','#22c3ff','#b06bff','#ffffff'],own={led:[0],eng:[0],tl:[0],crew:[0],car:['neon'],c_car:[0],c_eng:[0],c_line:[0],c_crew:[0]};
-const CTL=['pad','brk','gas','bst','rev','box'],CTN={pad:'Direção',brk:'Freio',gas:'Acelera',bst:'Turbo',rev:'Ré',box:'Box'},ctl=k=>S.ui[k]||{k:1,x:0,y:0};
+const CTL=['pad','brk','gas','bst','rev','box'],CTN={pad:'Direção',brk:'Freio',gas:'Acelera',bst:'Boost',rev:'Ré',box:'Box'},ctl=k=>S.ui[k]||{k:1,x:0,y:0};
 // fora do modo de teste, só vale o que foi comprado
 function clampOwned(){if(S.free)return;if(!own.car.includes(S.car))S.car='neon';for(const k of['eng','tl','crew'])if(!own[k].includes(S[k]))S[k]=max(...own[k]);for(const[a,b]of[['col','c_car'],['engC','c_eng'],['lineC','c_line'],['crewC','c_crew']])if(!own[b].includes(S[a]))S[a]=0;if(!ledTem(S.led))S.led=0;if(S.ct&&S.ct.free)S.ct=null}
 const S={ui:{},op:55,rec:0,dir:'volante',sens:1,hnd:0,mode:'menu',tab:'title',car:'neon',col:0,lvl:0,help:true,cam:0,laps:3,ty:'M',wing:0,gear:0,eng:0,tl:0,wx:'auto',trk:0,play:'champ',champ:null,led:0,pvL:-1,engC:0,lineC:0,crew:0,crewC:0,fl:100,shop:'eng',bal:1500,t:0,sound:true,free:false,ct:null,adm:'',wins:0,ban:{},view:null,ask:''};

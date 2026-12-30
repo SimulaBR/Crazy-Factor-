@@ -9,7 +9,7 @@ import * as Trilha from './trilha.js?v=261229150840';
 import { comoJogar, antesDeJogar } from './ajuda.js?v=261229150840';
 import { criarCla, RECADO_CLA, etiqueta } from './cla.js?v=261229150840';
 import * as S from './servidor.js?v=261229150840';
-import { lerCorrida } from './corridaConta.js?v=261230120000';
+import { lerCorrida } from './corridaConta.js?v=261230130000';
 import { temSalas, pendente, Portaria, RedeSala } from './online.js?v=261229150840';
 const $ = (id) => document.getElementById(id), painel = $('conta'), lobby = $('lobby');
 const el = (t, c = '', x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };

@@ -155,7 +155,7 @@ body.keys #pad,body.keys #gas,body.keys #brk,body.keys #rev{display:none}body.ke
  <div id="msg" role="status"></div>
  <div id="spd"><span class="chip" id="gear">N</span><span class="chip"><b id="kmh" style="display:inline-block">0</b> <small>km/h</small></span></div>
  <div id="pad" data-dir="volante" aria-label="Volante"><svg id="vol" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-46-62h92c22 0 40 14 46 36l4 20c2 14 0 30-6 44l-8 18c-4 9-12 12-20 10-9-2-14-10-14-19V22c0-6-4-10-10-10h-76c-6 0-10 4-10 10v25c0 9-5 17-14 19-8 2-16-1-20-10l-8-18c-6-14-8-30-6-44l4-20c6-22 24-36 46-36z" fill="#1b2026" stroke="#fff" stroke-width="5"/><path d="M-90-12c-3 14-1 28 4 40l8 18c3 6 8 8 13 7 6-1 9-6 9-12V16l-14-34zM90-12c3 14 1 28-4 40l-8 18c-3 6-8 8-13 7-6-1-9-6-9-12V16l14-34z" fill="#3a434d"/><rect x="-32" y="-48" width="64" height="34" rx="4" fill="#0a2f34" stroke="#17a3b0" stroke-width="3"/><path d="M-22-31h30" stroke="#5fe0ea" stroke-width="7"/><path d="M-6-62h12v9H-6z" fill="#f7b718"/><g><circle cx="-54" cy="-36" r="8" fill="#e02b20"/><circle cx="54" cy="-36" r="8" fill="#1f63c9"/><circle cx="-54" cy="-12" r="8" fill="#f7b718"/><circle cx="54" cy="-12" r="8" fill="#1c8a4c"/><circle cx="-18" cy="0" r="6" fill="#aeb7bf"/><circle cx="18" cy="0" r="6" fill="#aeb7bf"/></g></svg><div id="al" class="arr">◄</div><div id="ar" class="arr">►</div><div id="knob">◄ ►</div></div>
- <button class="ped" id="bst">Turbo<small>segure</small></button><button class="ped" id="rev" hidden>Ré</button><button class="ped" id="brk">Freio</button><button class="ped" id="gas">Acelera</button>
+ <button class="ped" id="bst">Boost<small>segure</small></button><button class="ped" id="rev" hidden>Ré</button><button class="ped" id="brk">Freio</button><button class="ped" id="gas">Acelera</button>
 </section>
 <div id="jz" hidden><div id="jzL"></div><div id="jzP" hidden><div class="jzh"><b id="jzN"></b><button id="jzX" aria-label="Fechar">✕</button></div><div class="jzg"><button data-jp="5">+5 s</button><button data-jp="10">+10 s</button><button data-jp="-5">Tirar 5 s</button></div><button data-jp="des">Desclassificar</button><button data-jp="exp">Expulsar</button><button data-jp="ped">Pedir a licença</button></div>
  <div id="jzB"><button data-jb="0" style="--c:#25b36a">Verde</button><button data-jb="1" style="--c:#f7b718">Amarela</button><button data-jb="3" style="--c:#ff8a1f">Safety car</button><button data-jb="2" style="--c:#e02b20">Vermelha</button></div>
@@ -189,5 +189,5 @@ body.keys #pad,body.keys #gas,body.keys #brk,body.keys #rev{display:none}body.ke
 <script>window.boot=n=>[...document.getElementById('five').children].forEach((e,i)=>e.className=i<n?'on':'');
 // posição provisória do palco enquanto o jogo carrega
 (()=>{const a=document.getElementById('app'),w=innerWidth,h=innerHeight;if(h>w&&matchMedia('(pointer:coarse)').matches){a.style.width=h+'px';a.style.height=w+'px';a.style.transform=`translate(${w}px,0) rotate(90deg)`}})();boot(1)</script>
-<script type="module" src="corrida.js?v=261230120000"></script>
+<script type="module" src="corrida.js?v=261230130000"></script>
 </body></html>
